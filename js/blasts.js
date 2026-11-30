@@ -1,7 +1,7 @@
-import { PAL } from './config.js?v=0.38.2';
-import { ROCK } from './gore.js?v=0.38.2';
-import { fillDisc } from './util.js?v=0.38.2';
-import { FINE, snapFine, crispOf } from './detail.js?v=0.38.2';
+import { PAL } from './config.js?v=0.38.3';
+import { ROCK } from './gore.js?v=0.38.3';
+import { fillDisc } from './util.js?v=0.38.3';
+import { FINE, snapFine, crispOf } from './detail.js?v=0.38.3';
 
 // Explosions, drawn as chunky pixel art in the warm palette (no neon, no
 // glow). A blast is a quick white-hot flash, a fireball that swells and cools
