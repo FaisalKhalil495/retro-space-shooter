@@ -1,4 +1,4 @@
-import { look } from './look.js?v=0.38.2';
+import { look } from './look.js?v=0.38.3';
 
 // The new look's effects (the look sample, after v0.37.0): light, staged
 // explosions, sparks, wreckage and tumbling wrecks. Nothing here changes

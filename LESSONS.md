@@ -639,6 +639,13 @@ rock, pickups reachable) before the first hand-over.
   a few a frame, in the order the level needs them, and have a test count
   pictures painted mid-play. A deliberate split-second pause on every big
   kill also reads as a stutter: keep it for the huge blasts only.
+- Enemy sets: the owner asked for more designs to compare, picked
+  "Crimson Blades" from a table of six (v0.38.2), then saw it in play and
+  asked for the previous design back (v0.38.3, the Slate Raiders). Lesson:
+  a still picture in a table isn't the same as the set moving in the game.
+  Next time, offer a short play of the top two (the test link's look
+  button can switch sets) before building one in, and keep the old set
+  one switch away so going back is quick.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
