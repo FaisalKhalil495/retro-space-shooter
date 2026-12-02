@@ -1,10 +1,10 @@
-import { VIEW_W, VIEW_H } from './config.js?v=0.38.3';
-import { seeded } from './util.js?v=0.38.3';
-import { rgba } from './detail.js?v=0.38.3';
-import { look } from './look.js?v=0.38.3';
-import { rockMesh, renderModel, hexMix } from './model.js?v=0.38.3';
-import { BELT_LIGHT } from './models.js?v=0.38.3';
-import { softLight } from './fx.js?v=0.38.3';
+import { VIEW_W, VIEW_H } from './config.js?v=0.38.4';
+import { seeded } from './util.js?v=0.38.4';
+import { rgba } from './detail.js?v=0.38.4';
+import { look } from './look.js?v=0.38.4';
+import { rockMesh, renderModel, hexMix } from './model.js?v=0.38.4';
+import { BELT_LIGHT } from './models.js?v=0.38.4';
+import { softLight } from './fx.js?v=0.38.4';
 
 // The Outer Belt in the new look (the look sample, after v0.37.0): seven
 // layers that move at different speeds, so space has depth:
@@ -164,6 +164,11 @@ export class Belt2 {
     for (let i = 0; i < 14; i++) this.motes.push({ x: r() * VIEW_W, y: r() * VIEW_H, speed: 46 + r() * 50, len: 2 + r() * 4 });
     this.near = null;
     this.nearT = 6 + r() * 6;
+    // calm: set by the game once a boss is coming. The big planetoid fades
+    // away (it's about Rockjaw's size and colour, and sat behind him looking
+    // like part of his body) and no near rock passes in front of the fight.
+    this.calm = false;
+    this.planetA = 1;
   }
 
   // The belt of rocks runs across the sky in a gentle wave.
@@ -181,6 +186,7 @@ export class Belt2 {
     this.cloudX = (this.cloudX + 2 * dt) % (VIEW_W * 2);
     this.sunX -= 0.6 * dt;
     if (this.sunX < -50) this.sunX = VIEW_W + 50;
+    this.planetA = this.calm ? Math.max(0, this.planetA - dt * 0.6) : Math.min(1, this.planetA + dt * 0.6);
     this.planetX -= 1.3 * dt;
     if (this.planetX < -90) this.planetX = VIEW_W + 30;
     for (const s of this.stars) {
@@ -214,7 +220,7 @@ export class Belt2 {
     if (this.near) {
       this.near.x -= 64 * dt;
       if (this.near.x < -90) this.near = null;
-    } else if ((this.nearT -= dt) <= 0) {
+    } else if ((this.nearT -= dt) <= 0 && !this.calm) {
       this.nearT = 9 + this.r() * 9;
       const top = this.r() < 0.5;
       // (only its edge comes on screen: it never covers the fight)
@@ -261,12 +267,15 @@ export class Belt2 {
     x.beginPath();
     x.arc(sx, sy, 5, 0, Math.PI * 2);
     x.fill();
+    if (this.planetA <= 0) return;
+    x.globalAlpha = this.planetA;
     const px = snap(this.planetX);
     put(S.planet, px, 66);
     S.chunks.forEach((ch, i) => {
       const drift = this.t * (0.25 + i * 0.08);
       put(ch, snap(px + 60 + i * 9 + drift + Math.sin(i * 2.3) * 6), snap(60 + i * 5.5 + Math.cos(i * 1.7) * 9 - drift * 0.4));
     });
+    x.globalAlpha = 1;
   }
 
   // Everything behind the fight.

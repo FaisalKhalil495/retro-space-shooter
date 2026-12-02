@@ -1,5 +1,5 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.38.3';
-import { buildShip, MAT as SHIP_MAT } from './shipmodel.js?v=0.38.3';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.38.4';
+import { buildShip, MAT as SHIP_MAT } from './shipmodel.js?v=0.38.4';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -259,6 +259,8 @@ function rockFrames(k, seed, size, r, n) {
 BAKERS.rockBig = (k) => ({ pad: 0, sets: [11, 23, 37].map((s) => rockFrames(k, s, 29, 9.9, 24)) });
 BAKERS.rockSmall = (k) => ({ pad: 0, sets: [3, 14, 29, 41].map((s) => rockFrames(k, s, 17, 5.7, 16)) });
 BAKERS.rockBit = (k) => ({ pad: 0, sets: [5, 9, 13].map((s) => rockFrames(k, s, 9, 3.3, 12)) });
+// Gravel (Rockjaw's spray, a burst rock's pebbles): tiny chips of stone.
+BAKERS.gravel = (k) => ({ pad: 0, sets: [7, 19].map((s) => rockFrames(k, s, 6, 2.0, 8)) });
 
 // A wreck: a model (or just some of its parts) tumbling, in `n` frames.
 const WRECKS = {
@@ -310,7 +312,7 @@ export function wreckArt(name, k) {
 // Paints pictures that will be needed soon, for at most `ms` milliseconds
 // (always at least one), in the order level 1 brings things on. Call it
 // once a frame; returns how many are still to paint.
-const WARM_ORDER = ['player', 'drifter', 'weaver', '!drifter', '!weaver', 'rockSmall', 'rockBit', 'seeker', '!seeker', 'gunner', '!gunner', 'carrier', '!carrier', 'rockBig', 'sniper', '!sniper', 'spinner', '!spinner', '!player'];
+const WARM_ORDER = ['player', 'drifter', 'weaver', '!drifter', '!weaver', 'rockSmall', 'rockBit', 'seeker', '!seeker', 'gunner', '!gunner', 'carrier', '!carrier', 'rockBig', 'sniper', '!sniper', 'spinner', '!spinner', '!player', 'gravel'];
 const queues = new Map();
 export function warm(k, ms) {
   let q = queues.get(k);

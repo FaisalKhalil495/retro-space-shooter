@@ -1,14 +1,14 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.38.3';
-import { sfx } from './audio.js?v=0.38.3';
-import { clamp, fillDisc } from './util.js?v=0.38.3';
-import { FINE, snapFine } from './detail.js?v=0.38.3';
-import { METAL, MOLTEN } from './gore.js?v=0.38.3';
-import { ICE_COLORS, slabImage } from './terrain.js?v=0.38.3';
-import { BOMB_DAMAGE } from './weapons.js?v=0.38.3';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.38.4';
+import { sfx } from './audio.js?v=0.38.4';
+import { clamp, fillDisc } from './util.js?v=0.38.4';
+import { FINE, snapFine } from './detail.js?v=0.38.4';
+import { METAL, MOLTEN } from './gore.js?v=0.38.4';
+import { ICE_COLORS, slabImage } from './terrain.js?v=0.38.4';
+import { BOMB_DAMAGE } from './weapons.js?v=0.38.4';
 import {
   WARDEN, WARDEN_W, WARDEN_H, HUB, PLATE_HP, PLATES, NOSE, HOLES, RING_FRAMES, TEETH,
   CORE, PLATE, RING, SECTOR, buildWardenArt, wardenAt, drawWardenCore, drawWardenPlates, toothTips, bladeFrame, BLADE_SIZE,
-} from './wardenart.js?v=0.38.3';
+} from './wardenart.js?v=0.38.4';
 
 // THE GLACIER WARDEN · KEEPER OF THE RING — boss of Frostring.
 //

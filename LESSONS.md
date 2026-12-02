@@ -646,6 +646,19 @@ rock, pickups reachable) before the first hand-over.
   Next time, offer a short play of the top two (the test link's look
   button can switch sets) before building one in, and keep the old set
   one switch away so going back is quick.
+- Finishing level 1, step 1, Rockjaw (v0.38.4): three designs on one
+  sheet (shut, open, last stage, and at play size beside the ship); the
+  owner chose "Faithful" over my pick. Lesson: for a boss players already
+  know, offer the faithful remake alongside the bold ones; it may win.
+- A boss-sized 3D picture takes about a third of a second to paint on a
+  phone. Painting it in slices (a generator that pauses after a fixed
+  amount of work, counted in pixels looked at, not triangles: a few huge
+  triangles were one long slice) and placing points with plain arithmetic
+  (thousands of small objects a picture made the browser pause to tidy
+  up) kept every slice short. Even so, painting every frame slowed a slow
+  phone's fight by a fifth; painting only in frames with time to spare,
+  and fast only when the picture is needed now, cost nothing measurable.
+  Never paint on the spot: show the nearest picture that's ready.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
