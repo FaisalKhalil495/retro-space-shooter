@@ -1,25 +1,26 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.4';
-import { SPRITES } from './sprites.js?v=0.38.4';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.4';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.4';
-import { Background } from './background.js?v=0.38.4';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.4';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.4';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.4';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.4';
-import { sfx } from './audio.js?v=0.38.4';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.4';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.4';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.4';
-import { Blasts } from './blasts.js?v=0.38.4';
-import { Speech } from './speech.js?v=0.38.4';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.4';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.4';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.4';
-import { look, isNew } from './look.js?v=0.38.4';
-import { Fx, SHARDS } from './fx.js?v=0.38.4';
-import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.4';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.4';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.5';
+import { SPRITES } from './sprites.js?v=0.38.5';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.5';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.5';
+import { Background } from './background.js?v=0.38.5';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.5';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.5';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.5';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.5';
+import { sfx } from './audio.js?v=0.38.5';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.5';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.5';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.5';
+import { Blasts } from './blasts.js?v=0.38.5';
+import { Speech } from './speech.js?v=0.38.5';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.5';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.5';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.5';
+import { look, isNew } from './look.js?v=0.38.5';
+import { Fx, SHARDS } from './fx.js?v=0.38.5';
+import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.5';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.5';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.5';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -60,7 +61,7 @@ function shotBody(size, layers) {
   }
   return canvas;
 }
-const SHOT_ART = {
+export const SHOT_ART = {
   orb: [PAL.amberLight, PAL.cream].map((core) => shotBody(4, [[PAL.redDark, 2], [PAL.red, 1.5], [core, 0.75]])),
   shell: [PAL.amberLight, PAL.cream].map((core) => shotBody(6, [[PAL.ink, 3], [PAL.red, 2.25], [core, 1]])),
   gravel: (() => {
@@ -172,6 +173,7 @@ export class Game {
     const boss = this.level.boss && ENEMY_TYPES[this.level.boss];
     if (boss && boss.prepare) boss.prepare();
     if (this.level.number !== 1) forgetRockjaw(); // (the new look's Rockjaw: big pictures, no longer needed)
+    if (isNew()) bulletArt(look.k); // (the new look's bullets, glints and "!" tags: painted now, never mid-play)
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
     if (this.startAt === 'checkpoint') {
@@ -352,7 +354,7 @@ export class Game {
   // round) or 'shell' (a heavy cannon shell).
   fireShot(x, y, angle, speed, kind = 'orb', byBoss = false) {
     speed *= this.level.shotSpeed || 1; // later levels shoot a little faster
-    const shot = { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, t: 0, kind, byBoss };
+    const shot = { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, t: 0, kind, byBoss, from: this.shooter ? this.shooter.T.sprite : null };
     this.enemyShots.push(shot);
     return shot;
   }
@@ -724,7 +726,9 @@ export class Game {
       e.flashCd = (e.flashCd || 0) - dt;
       const ex = e.x;
       const ey = e.y;
+      this.shooter = e; // (shots fired now remember who fired them: the new look gives each its own bullet)
       e.T.update(e, dt, this);
+      this.shooter = null;
       if (dt > 0) {
         // (how fast it's really moving: wrecks keep going the same way)
         e.dvx = (e.x - ex) / dt;
@@ -1265,7 +1269,16 @@ export class Game {
         ctx.drawImage(spr, 0, 0);
         ctx.restore();
       } else ctx.drawImage(spr, snap(e.x), snap(e.y));
-      if (e.charge && Math.floor(this.time * 20) % 2 === 0) {
+      const glints = model && this.level.number === 1 && bulletArt(look.k).glint[e.T.sprite];
+      if (e.charge && glints) {
+        // (the new look) A star of light at its gun in its bullet's colour,
+        // growing and blinking as fast as the old blink.
+        const m = e.T.sprite === 'spinner' ? { x: e.x + e.w / 2, y: e.y + e.h / 2 } : { x: e.flip ? e.x + e.w + 1 : e.x - 1, y: e.y + e.h / 2 };
+        const on = Math.floor(this.time * 20) % 2 === 0;
+        const f = glints[on ? 1 + (Math.floor(this.time * 10) % 2) : 0];
+        ctx.drawImage(f, snap(m.x - f.width / 2), snap(m.y - f.height / 2));
+        this.fx.glow(m.x, m.y, on ? 9 : 6, BULLET_LIGHT[e.T.sprite], on ? 0.7 : 0.35);
+      } else if (e.charge && Math.floor(this.time * 20) % 2 === 0) {
         // Blinking muzzle: a warning that this enemy is about to fire.
         // (An enemy whose gun isn't at its front-middle says where it is.)
         const m = e.T.muzzle ? e.T.muzzle(e) : { x: e.flip ? e.x + e.w : e.x - 2, y: e.y + e.h / 2 - 1 };
@@ -1283,7 +1296,10 @@ export class Game {
     for (const s of this.enemyShots) {
       const x = snap(s.x);
       const y = snap(s.y);
-      if (fresh) this.fx.glow(s.x, s.y, s.dmg > 1 ? 9 : 6, s.kind === 'gravel' ? 'warm' : 'red', s.kind === 'gravel' ? 0.22 : 0.5);
+      const own = fresh && this.level.number === 1 && s.kind !== 'gravel' && BULLET_LIGHT[s.from];
+      if (fresh) this.fx.glow(s.x, s.y, s.dmg > 1 ? 9 : 6, own || (s.kind === 'gravel' ? 'warm' : 'red'), s.kind === 'gravel' ? 0.22 : own ? 0.42 : 0.5);
+      // (the new look's level 1: each enemy's own bullet)
+      if (own && drawBullet(ctx, s, look.k, snap)) continue;
       // Shots are drawn in half-pixel steps (double detail).
       if (s.draw) {
         // (a boss's own kind of shot draws itself: Frostbreaker's drill shell)
@@ -1399,6 +1415,24 @@ export class Game {
 
     for (const m of this.markers) {
       if (Math.floor(m.t * 10) % 2) continue;
+      if (fresh) {
+        // (the new look) A glowing red tag, centred where the old one was,
+        // and an arrow the way the danger will go: down for something
+        // falling, up for something rising, into the screen for an ambush
+        // from behind.
+        const M = bulletArt(look.k).marker;
+        const cx = m.x + 0.5;
+        const cy = m.y + 3.5;
+        ctx.drawImage(M.tag, snap(cx - 6), snap(cy - 6));
+        const arrow = m.dir === 'left' ? [M.right, 9, 0] : m.dir === 'up' ? [M.up, 0, -8.5] : m.dir === 'right' ? [M.left, -9, 0] : [M.down, 0, 8.5];
+        const [a, ax, ay] = arrow;
+        // (kept on screen: a tag at the top edge points down into it)
+        const px = Math.min(VIEW_W - 3, Math.max(3, cx + ax));
+        const py = Math.min(VIEW_H - 3, Math.max(3, cy + ay));
+        ctx.drawImage(a, snap(px - 3), snap(py - 3));
+        this.fx.glow(cx, cy, 14, 'red', 0.55);
+        continue;
+      }
       const x = Math.round(m.x);
       const y = Math.round(m.y);
       // A red tag with rounded corners and a thin ink edge.

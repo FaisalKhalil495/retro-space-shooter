@@ -2915,6 +2915,86 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Level 1's bullets in the new look (v0.38.5): every bullet picture covers
+// the 3-pixel square that hurts (every heading and frame), and each of the
+// six shooters, left alone with your ship in front of it, fires its own
+// bullet, drawn as such (its "about to fire" glint too).
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=1&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const B = await import('/js/bullets.js' + v);
+    const out = { uncovered: [] };
+    const A = B.bulletArt(4);
+    for (const name of Object.keys(B.BULLET_COLOR)) {
+      A[name].forEach((pic, i) => {
+        const hi = pic.hi;
+        const k = hi.width / pic.width;
+        const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+        const c = hi.width / 2;
+        for (let y = Math.round(c - 1.5 * k); y < Math.round(c + 1.5 * k); y++) {
+          for (let x = Math.round(c - 1.5 * k); x < Math.round(c + 1.5 * k); x++) {
+            if (!d[(y * hi.width + x) * 4 + 3]) {
+              if (!out.uncovered.includes(name + i)) out.uncovered.push(name + i);
+            }
+          }
+        }
+      });
+    }
+    // Each shooter alone, your ship in front of it (invincible, not firing).
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const drawn = new Set();
+    const inner = ctx.drawImage;
+    const own = new Map();
+    for (const name of Object.keys(B.BULLET_COLOR)) {
+      A[name].forEach((p) => own.set(p, name));
+      A.glint[name].forEach((p) => own.set(p, 'glint:' + name));
+    }
+    ctx.drawImage = function (img, ...a) {
+      if (own.has(img)) drawn.add(own.get(img));
+      return inner.call(this, img, ...a);
+    };
+    out.fired = {};
+    for (const type of ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner']) {
+      g.enemies = [];
+      g.enemyShots = [];
+      g.runner.events = [];
+      g.player.x = 30;
+      const e = g.spawnEnemy(type, 160, 70);
+      for (let i = 0; i < 6 * 60; i++) {
+        g.player.invuln = 1;
+        g.player.y = e.y + e.h / 2 - g.player.h / 2;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        if (i % 3 === 0) g.draw(ctx, (n) => Math.round(n * 2) / 2);
+        if (g.enemyShots.some((s) => s.from === type)) break;
+      }
+      for (let i = 0; i < 12; i++) {
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        g.draw(ctx, (n) => Math.round(n * 2) / 2);
+      }
+      out.fired[type] = g.enemyShots.filter((s) => s.from === type).length;
+    }
+    out.drawn = [...drawn].sort();
+    return out;
+  });
+  const six = ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner'];
+  const ok = !r.uncovered.length && six.every((t) => r.fired[t] > 0 && r.drawn.includes(t) && r.drawn.includes('glint:' + t)) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  level 1 bullets in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

@@ -659,6 +659,12 @@ rock, pickups reachable) before the first hand-over.
   phone's fight by a fifth; painting only in frames with time to spare,
   and fast only when the picture is needed now, cost nothing measurable.
   Never paint on the spot: show the nearest picture that's ready.
+- Step 2, bullets (v0.38.5): the first draft had the pod's and the
+  gunship's bullets as two red capsules, and the sniper's looked like a
+  sausage; looking at the whole set side by side before sending caught
+  it. Lesson: for "each one different", check shape *and* colour pairwise,
+  and give heavy shots a heavy shape (a teardrop fireball) rather than a
+  bigger copy of a light one. The owner approved the fixed sheet as it was.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
