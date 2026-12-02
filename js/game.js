@@ -60,7 +60,7 @@ function shotBody(size, layers) {
   }
   return canvas;
 }
-const SHOT_ART = {
+export const SHOT_ART = {
   orb: [PAL.amberLight, PAL.cream].map((core) => shotBody(4, [[PAL.redDark, 2], [PAL.red, 1.5], [core, 0.75]])),
   shell: [PAL.amberLight, PAL.cream].map((core) => shotBody(6, [[PAL.ink, 3], [PAL.red, 2.25], [core, 1]])),
   gravel: (() => {
