@@ -1,7 +1,7 @@
 // The sheet of designs for your ship (tools/look/ship-designs.js) beside
 // today's: magnified, banking, turned to show its shape, and at play size
 // over level 1.
-// node tools/look/ship-sheet.mjs <out.jpg>
+// node tools/look/ship-sheet.mjs <out.jpg> [designs module, default ship-designs.js]
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -9,19 +9,20 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const { serve } = await import('../serve.mjs');
 const { server, base } = await serve();
 const out = process.argv[2];
+const mod = process.argv[3] || 'ship-designs.js';
 const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: 1900, height: 1200 } });
 page.on('pageerror', (e) => console.log('ERR', e.stack));
 page.on('console', (m) => m.type() === 'error' && console.log('LOG', m.text()));
 await page.goto(base + '?level=1&look=4');
 await page.waitForTimeout(500);
-const url = await page.evaluate(async () => {
+const url = await page.evaluate(async (mod) => {
   const v = new URL(document.querySelector('script[type=module]').src).search;
   const { useDetail } = await import('/js/detail.js' + v);
   const { renderModel, Mesh } = await import('/js/model.js' + v);
   const { BELT_LIGHT, art } = await import('/js/models.js' + v);
   const { buildShip, MAT } = await import('/js/shipmodel.js' + v);
-  const { DESIGNS } = await import('/tools/look/ship-designs.js');
+  const { DESIGNS } = await import('/tools/look/' + mod);
   // the game's picture of level 1, a little way in, without the score bar
   window.__ember.frozen = true;
   window.__ember.play();
@@ -51,7 +52,7 @@ const url = await page.evaluate(async () => {
     .concat(DESIGNS.map((d) => ({ ...d, mesh: d.build() })));
   const K = 4;
   const pic = (sh, spin, w = 26, h = 19, scale = 0.84) => renderModel(sh.mesh, { w, h, k: K, scale, cx: w / 2 + 0.3, cy: h / 2 + 0.3, spin, flip: false },
-    { ...BELT_LIGHT, mats: sh.mats, light: [0.2, 0.66, 0.72], flat: ['glow', 'energy', ...(sh.mats === DESIGNS[2].mats ? ['glass'] : [])] });
+    { ...BELT_LIGHT, mats: sh.mats, light: [0.2, 0.66, 0.72], flat: ['glow', 'energy', ...(sh.flatGlass ? ['glass'] : [])] });
 
   const Z = 15; // magnified
   const rowH = 330;
@@ -90,6 +91,22 @@ const url = await page.evaluate(async () => {
       });
     }
   };
+  // Soft light round its glowing parts (reactors, charges), added on top.
+  const shine = (sh, X, Y, z) => {
+    for (const [ex, ey, ez, r] of sh.lights || []) {
+      const fx = X + (ex * 0.84 + 0.3) * z;
+      const fy = Y + (0.3 - (ey * Math.cos(TILT) - ez * Math.sin(TILT)) * 0.84) * z;
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      const gr = x.createRadialGradient(fx, fy, 0, fx, fy, r * z);
+      gr.addColorStop(0, '#ffcf8a77');
+      gr.addColorStop(0.35, '#f2864e33');
+      gr.addColorStop(1, '#f2864e00');
+      x.fillStyle = gr;
+      x.fillRect(fx - r * z, fy - r * z, r * 2 * z, r * 2 * z);
+      x.restore();
+    }
+  };
   const put = (p, X, Y, z) => x.drawImage(p.hi || p, Math.round(X - (p.width * z) / 2), Math.round(Y - (p.height * z) / 2), p.width * z, p.height * z);
   ships.forEach((sh, i) => {
     const y0 = 20 + i * rowH;
@@ -105,6 +122,7 @@ const url = await page.evaluate(async () => {
     // big, level
     flames(sh, 240, cy, Z, 4);
     put(pic(sh, [['x', TILT]]), 240, cy, Z);
+    shine(sh, 240, cy, Z);
     // turned, to show its shape
     put(pic(sh, [['y', -0.75], ['x', 0.55]], 30, 26), 640, cy, Z * 0.72);
     // from above
@@ -125,6 +143,7 @@ const url = await page.evaluate(async () => {
     const sy = y0 + 76 + (rowH - 90) / 2;
     flames(sh, sx, sy, P, 6);
     put(p, sx, sy, P);
+    shine(sh, sx, sy, P);
     // its shots
     x.fillStyle = '#f2cf8a';
     for (let k = 0; k < 3; k++) x.fillRect(sx + 120 + k * 90, sy + 5, 30, 8);
@@ -138,7 +157,7 @@ const url = await page.evaluate(async () => {
     x.fillText('AT PLAY SIZE', PX, y0 + 300);
   });
   return c.toDataURL('image/jpeg', 0.9);
-});
+}, mod);
 fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
 await b.close();
 server.close();

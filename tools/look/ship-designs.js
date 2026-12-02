@@ -166,6 +166,6 @@ const SPECTER_MATS = {
 export const DESIGNS = [
   { name: 'A  SPEAR', what: 'SLEEK INTERCEPTOR: NEEDLE NOSE, SLIT VISOR, DELTA WINGS, TWIN PLASMA ENGINES', build: spear, mats: SPEAR_MATS, engines: [[-10.8, 0.9, -1], [-10.8, 0.9, 1]], flame: ['#c8553f', '#f2864e', '#ffcf8a', '#fff6e0'], size: 1.3 },
   { name: 'B  TALON', what: 'PREDATOR: HOOKED ARMOURED NOSE, GULL WINGS WITH LIGHT BLADES, ENGINES ON ITS BACK', build: talon, mats: TALON_MATS, engines: [[-10.7, 2.5, -1.25], [-10.7, 2.5, 1.25]], flame: ['#c8553f', '#f2864e', '#ffcf8a', '#fff6e0'], size: 1.3 },
-  { name: 'C  VANGUARD', what: 'HEAVY GUNSHIP: TWIN RAIL CANNONS PAST THE NOSE, ARMOURED COCKPIT, BIG THRUSTERS', build: vanguard, mats: VANGUARD_MATS, engines: [[-11.3, 0.6, -1.2], [-11.3, 0.6, 1.2]], flame: ['#c8553f', '#f2864e', '#ffcf8a', '#fff6e0'], size: 1.8 },
+  { name: 'C  VANGUARD', what: 'HEAVY GUNSHIP: TWIN RAIL CANNONS PAST THE NOSE, ARMOURED COCKPIT, BIG THRUSTERS', build: vanguard, mats: VANGUARD_MATS, flatGlass: true, engines: [[-11.3, 0.6, -1.2], [-11.3, 0.6, 1.2]], flame: ['#c8553f', '#f2864e', '#ffcf8a', '#fff6e0'], size: 1.8 },
   { name: 'D  SPECTER', what: 'STEALTH HUNTER: FLAT CHINED BODY, SHARK-FIN BLADE, SEAMS OF LIGHT, ONE WIDE ENGINE', build: specter, mats: SPECTER_MATS, engines: [[-11.1, 0.2, 0]], flame: ['#3a5a94', '#6f94cc', '#c6d8f2', '#f6faff'], size: 1.6 },
 ];
