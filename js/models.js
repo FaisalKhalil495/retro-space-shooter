@@ -304,6 +304,35 @@ export function art(name, k) {
   if (!set) baked.set(k, (set = {}));
   return set[name] || (set[name] = BAKERS[name](k));
 }
+// Your ship small, for the lives in the score bar (12 x 8).
+export function lifeShip(k) {
+  const key = 'life@' + k;
+  if (!baked.has(key)) {
+    const m = new Mesh();
+    m.tris = buildShip();
+    // seen a little more from above than in play (so its wings show),
+    // with a dark outline so it reads at this size
+    const pic = frame(m, k, 12, 8, 0, [['x', 0.6]], { scale: 0.55, flip: false, look: SHIP_LOOK, dx: 0.2, dy: 0.2 });
+    const hi = pic.hi;
+    const ink = document.createElement('canvas');
+    ink.width = hi.width;
+    ink.height = hi.height;
+    const c = ink.getContext('2d');
+    c.drawImage(hi, 0, 0);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = '#0e1222';
+    c.fillRect(0, 0, ink.width, ink.height);
+    const out = document.createElement('canvas');
+    out.width = hi.width;
+    out.height = hi.height;
+    const o = out.getContext('2d');
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) o.drawImage(ink, dx, dy);
+    o.drawImage(hi, 0, 0);
+    pic.hi = out;
+    baked.set(key, pic);
+  }
+  return baked.get(key);
+}
 export function wreckArt(name, k) {
   const key = 'wreck:' + name + '@' + k;
   if (!baked.has(key)) baked.set(key, wreckFrames(name, k));

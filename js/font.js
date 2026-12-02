@@ -67,14 +67,16 @@ export function textWidth(str, px = 1) {
   return str.length ? (str.length * ADVANCE - 1) * px : 0;
 }
 
-// Draw text with its top-left at (x, y). px = size of one font pixel.
-export function drawText(ctx, str, x, y, color, px = 1) {
+// Draw text with its top-left at (x, y). px = size of one font pixel;
+// weight: how thick the lines are (1 = normal; more makes an outline to
+// draw the text over).
+export function drawText(ctx, str, x, y, color, px = 1, weight = 1) {
   const s = String(str).toUpperCase();
   const m = crispOf(ctx); // (plain numbers: no garbage per letter)
   const k = px * FINE; // one step of a letter's grid
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = STROKE;
+  ctx.lineWidth = STROKE * weight;
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'miter';
   ctx.miterLimit = 1.6; // sharp corners get trimmed, never spiky
@@ -89,8 +91,8 @@ export function drawText(ctx, str, x, y, color, px = 1) {
   ctx.restore();
 }
 
-export function drawTextCentered(ctx, str, cx, y, color, px = 1) {
-  drawText(ctx, str, snapFine(cx - textWidth(str, px) / 2), y, color, px);
+export function drawTextCentered(ctx, str, cx, y, color, px = 1, weight = 1) {
+  drawText(ctx, str, snapFine(cx - textWidth(str, px) / 2), y, color, px, weight);
 }
 
 // For the tests: which characters have a letter.
