@@ -37,6 +37,13 @@ await page.evaluate(() => {
 await page.waitForTimeout(600);
 for (const t of times) {
   await page.evaluate((t) => window.__run(t), t);
+  // (the game paints Rockjaw's pictures a slice at a time while it draws;
+  // the frozen game hardly draws, so finish them here)
+  await page.evaluate(async (k) => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { paintRockjaw } = await import('/js/rockjawart.js' + v);
+    while (paintRockjaw(k, 1000));
+  }, +lk > 1 ? +lk : 2);
   await page.waitForTimeout(120);
   await page.screenshot({ path: `${out}/look${lk}-${String(t).padStart(3, '0')}.png`, clip: { x: 160, y: 0, width: 595, height: 412 } });
 }

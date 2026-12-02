@@ -2815,6 +2815,106 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Rockjaw in the new look (v0.38.4): his pictures cover the whole circle
+// that hurts (shut, open, every stage, rolling), nothing of his is ever
+// painted on the spot (until a picture is ready the nearest ready one, or
+// his old picture, stands in), his halves are ready for his death, and in
+// the game (?look=4, straight to the boss) he's drawn from them with no
+// script errors, through to his death.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=1&look=4&start=boss');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const RJ = await import('/js/rockjawart.js' + v);
+    const M = await import('/js/model.js' + v);
+    const { ROCKJAW } = await import('/js/rockart.js' + v);
+    const out = {};
+    // Nothing is painted on the spot: asking for a picture of a fineness
+    // never painted gives none, and paints nothing.
+    const before = M.bakeCount();
+    out.onTheSpot = RJ.jawPicture(3, 0, 0) === null && M.bakeCount() === before;
+    while (RJ.paintRockjaw(4, 1000));
+    const s = RJ.rockjawArt(4);
+    out.allReady = s.jaws.every((j) => j.ready()) && s.roll.ready() && s.halves.every((h) => h.ready());
+    // Coverage of the circle that hurts (radius 0.93 of his 27), centred.
+    const R = ROCKJAW.radius * 0.93;
+    let worst = 1;
+    for (const set of [...s.jaws, s.roll]) {
+      for (const pic of set.pics) {
+        const hi = pic.hi;
+        const k = hi.width / pic.width;
+        const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+        const c = hi.width / 2;
+        let inside = 0;
+        let covered = 0;
+        for (let y = 0; y < hi.height; y++) {
+          for (let x = 0; x < hi.width; x++) {
+            if (Math.hypot(x + 0.5 - c, y + 0.5 - c) > R * k) continue;
+            inside++;
+            if (d[(y * hi.width + x) * 4 + 3]) covered++;
+          }
+        }
+        worst = Math.min(worst, covered / inside);
+      }
+    }
+    out.coverage = Math.round(worst * 1000) / 1000;
+    // Play the fight (invincible, not shooting) and kill him.
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const step = (secs) => {
+      for (let i = 0; i < secs * 60; i++) {
+        g.player.invuln = 1;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        if (i % 6 === 0) g.draw(ctx, (n) => Math.round(n * 2) / 2);
+      }
+    };
+    step(16);
+    const e = g.boss;
+    out.boss = !!e;
+    if (e) {
+      // (drawn from his new pictures: his old ones are never drawn)
+      const old = new Set([...ROCKJAW.frames.flat(), ...ROCKJAW.flash]);
+      let oldDrawn = 0;
+      const inner = ctx.drawImage;
+      ctx.drawImage = function (img, ...a) {
+        if (old.has(img)) oldDrawn++;
+        return inner.call(this, img, ...a);
+      };
+      for (const [phase, attack] of [[1, 'charge'], [2, 'gravel'], [3, 'roll'], [3, 'inhale']]) {
+        e.phase = phase;
+        e.mode = 'fight';
+        e.attack = { name: attack, t: 0 };
+        step(2.5);
+      }
+      e.hp = 0;
+      e.mode = 'dying';
+      e.timer = 0;
+      e.attack = null;
+      e.angle = 0;
+      step(3.2);
+      out.oldDrawn = oldDrawn;
+      out.died = e.dead === true;
+      out.halvesFlying = g.fx.pieces.filter((p) => p.art.frames === s.halves[0] || p.art.frames === s.halves[1]).length;
+      ctx.drawImage = inner;
+    }
+    return out;
+  });
+  const ok = r.onTheSpot && r.allReady && r.coverage >= 0.97 && r.boss && r.oldDrawn === 0 && r.died && r.halvesFlying === 2 && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Rockjaw in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

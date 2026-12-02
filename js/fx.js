@@ -1,4 +1,4 @@
-import { look } from './look.js?v=0.38.3';
+import { look } from './look.js?v=0.38.4';
 
 // The new look's effects (the look sample, after v0.37.0): light, staged
 // explosions, sparks, wreckage and tumbling wrecks. Nothing here changes
@@ -149,6 +149,11 @@ export class Fx {
     if (size >= 1.4) this.stop = Math.max(this.stop, Math.min(0.07, 0.02 + size * 0.02));
   }
 
+  // A shockwave ring on its own (a roar).
+  shock(x, y, R, life = 0.5) {
+    this.rings.push({ x, y, R, t: 0, life });
+  }
+
   // Shards of something that broke up (smoking: each trails a wisp).
   debris(x, y, n, palette, speed = 60, smoking = false) {
     const rnd = Math.random;
@@ -163,7 +168,7 @@ export class Fx {
   }
 
   // A puff of dust (a rock breaking up, a shot stopping on stone or ice).
-  dust(x, y, size = 0.6, palette = DUST) {
+  dust(x, y, size = 0.6, palette = DUST, light = true) {
     const rnd = Math.random;
     const n = Math.round(5 + size * 7);
     for (let i = 0; i < n; i++) {
@@ -171,7 +176,7 @@ export class Fx {
       const v = (8 + rnd() * 30) * (0.5 + size * 0.6);
       this.blobs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (2 + size * 3) * (0.5 + rnd() * 0.6), t: 0, fire: 0, smoke: 0.45 + rnd() * 0.5, pal: palette });
     }
-    this.flash(x, y, 10 + size * 14, 'pale', 0.35, 0.12);
+    if (light) this.flash(x, y, 10 + size * 14, 'pale', 0.35, 0.12);
   }
 
   // Sparks where a shot lands. kind: 'metal', 'rock', 'ice', 'flesh', 'block'

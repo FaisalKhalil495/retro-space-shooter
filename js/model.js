@@ -1,4 +1,4 @@
-import { rgba } from './detail.js?v=0.38.3';
+import { rgba } from './detail.js?v=0.38.4';
 
 // The new look's art pipeline (the look sample, after v0.37.0): small 3D
 // models drawn as pixel art. A model is a list of triangles, each with a
@@ -125,7 +125,7 @@ export class Mesh {
 
   // Another mesh's triangles, moved by fn(point) (and optionally renamed).
   add(mesh, fn = (p) => p, rename = (n) => n) {
-    for (const [a, b, c, mat, part] of mesh.tris) this.tris.push([fn(a), fn(b), fn(c), mat, rename(part)]);
+    for (const [a, b, c, mat, part, out] of mesh.tris) this.tris.push([fn(a), fn(b), fn(c), mat, rename(part), out]);
     return this;
   }
 
@@ -207,6 +207,20 @@ let bakes = 0;
 // in the middle of play).
 export const bakeCount = () => bakes;
 export function renderModel(mesh, view, look) {
+  const steps = renderSteps(mesh, view, look);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+// The same, a slice at a time: a generator that pauses (yields) every so
+// often, so a big picture (a boss) can be painted over several frames
+// without holding any of them up. Its last value is the picture.
+//   view.noFlash: no pale copy for the hit blink.
+//   A triangle with a sixth entry `out` set is wound facing outwards (seen
+//   from the camera, anticlockwise): it's skipped when it faces away, which
+//   halves the work for a big closed body.
+export function* renderSteps(mesh, view, look) {
   bakes++;
   const k = view.k;
   const W = Math.ceil(view.w * k);
@@ -223,38 +237,77 @@ export function renderModel(mesh, view, look) {
   const sc = view.scale * k;
   const ox = view.cx * k;
   const oy = view.cy * k;
-  const place = (p) => {
-    // (turned to face left first, then tilted: so a craft facing either
-    // way is seen a little from above, never from below)
-    let q = view.flip ? [-p[0], p[1], -p[2]] : p;
+  // The turn as a matrix, worked out once (turned to face left first, then
+  // tilted: so a craft facing either way is seen a little from above, never
+  // from below); points are then placed with plain arithmetic, making no
+  // garbage (thousands of small objects a picture made a phone pause).
+  const axisOf = (v) => {
+    let q = view.flip ? [-v[0], v[1], -v[2]] : v;
     for (const [axis, ang] of spin) q = turn(q, axis, ang);
-    return { x: ox + q[0] * sc, y: oy - q[1] * sc, z: q[2], r: q };
+    return q;
   };
-  for (const [a, b, c, mat, pname] of mesh.tris) {
-    const A = place(a);
-    const B = place(b);
-    const C = place(c);
-    let n = V.norm(V.cross(V.sub(B.r, A.r), V.sub(C.r, A.r)));
-    if (n[2] < 0) n = [-n[0], -n[1], -n[2]]; // face the camera
-    const lit = Math.max(0, V.dot(n, light));
-    const rimLit = rim && V.dot(n, rim) > 0.5 && n[2] < 0.75 ? 1 : 0;
+  const [m00, m10, m20] = axisOf([1, 0, 0]);
+  const [m01, m11, m21] = axisOf([0, 1, 0]);
+  const [m02, m12, m22] = axisOf([0, 0, 1]);
+  const [lx, ly, lz] = light;
+  const [rx, ry, rz] = rim || [0, 0, 0];
+  // (it pauses after about the same amount of work each time, counted in
+  // pixels looked at: a few big triangles cost as much as many small ones)
+  let work = 0;
+  for (const [a, b, c, mat, pname, out] of mesh.tris) {
+    if (work > 24000) {
+      work = 0;
+      yield;
+    }
+    work += 40;
+    const ax = m00 * a[0] + m01 * a[1] + m02 * a[2];
+    const ay = m10 * a[0] + m11 * a[1] + m12 * a[2];
+    const az = m20 * a[0] + m21 * a[1] + m22 * a[2];
+    const bx = m00 * b[0] + m01 * b[1] + m02 * b[2];
+    const by = m10 * b[0] + m11 * b[1] + m12 * b[2];
+    const bz = m20 * b[0] + m21 * b[1] + m22 * b[2];
+    const cx = m00 * c[0] + m01 * c[1] + m02 * c[2];
+    const cy = m10 * c[0] + m11 * c[1] + m12 * c[2];
+    const cz = m20 * c[0] + m21 * c[1] + m22 * c[2];
+    const ux = bx - ax, uy = by - ay, uz = bz - az;
+    const vx = cx - ax, vy = cy - ay, vz = cz - az;
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl;
+    ny /= nl;
+    nz /= nl;
+    if (out && nz < -0.02) continue; // (facing away: hidden)
+    if (nz < 0) {
+      // face the camera
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    }
+    const lit = Math.max(0, nx * lx + ny * ly + nz * lz);
+    const rimLit = rim && nx * rx + ny * ry + nz * rz > 0.5 && nz < 0.75 ? 1 : 0;
     let id = partIds.get(pname);
     if (id === undefined) partIds.set(pname, (id = partIds.size));
-    const minX = Math.max(0, Math.floor(Math.min(A.x, B.x, C.x)));
-    const maxX = Math.min(W - 1, Math.ceil(Math.max(A.x, B.x, C.x)));
-    const minY = Math.max(0, Math.floor(Math.min(A.y, B.y, C.y)));
-    const maxY = Math.min(H - 1, Math.ceil(Math.max(A.y, B.y, C.y)));
-    const area = (B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y);
+    const Ax = ox + ax * sc, Ay = oy - ay * sc, Az = az;
+    const Bx = ox + bx * sc, By = oy - by * sc, Bz = bz;
+    const Cx = ox + cx * sc, Cy = oy - cy * sc, Cz = cz;
+    const minX = Math.max(0, Math.floor(Math.min(Ax, Bx, Cx)));
+    const maxX = Math.min(W - 1, Math.ceil(Math.max(Ax, Bx, Cx)));
+    const minY = Math.max(0, Math.floor(Math.min(Ay, By, Cy)));
+    const maxY = Math.min(H - 1, Math.ceil(Math.max(Ay, By, Cy)));
+    const area = (Bx - Ax) * (Cy - Ay) - (Cx - Ax) * (By - Ay);
     if (Math.abs(area) < 1e-6) continue;
+    work += (maxX - minX + 1) * (maxY - minY + 1);
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const px = x + 0.5;
         const py = y + 0.5;
-        const w0 = ((B.x - px) * (C.y - py) - (C.x - px) * (B.y - py)) / area;
-        const w1 = ((C.x - px) * (A.y - py) - (A.x - px) * (C.y - py)) / area;
+        const w0 = ((Bx - px) * (Cy - py) - (Cx - px) * (By - py)) / area;
+        const w1 = ((Cx - px) * (Ay - py) - (Ax - px) * (Cy - py)) / area;
         const w2 = 1 - w0 - w1;
         if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
-        const z = w0 * A.z + w1 * B.z + w2 * C.z;
+        const z = w0 * Az + w1 * Bz + w2 * Cz;
         const i = y * W + x;
         if (z > zbuf[i]) {
           zbuf[i] = z;
@@ -283,6 +336,7 @@ export function renderModel(mesh, view, look) {
   };
   const seams = look.seams !== false;
   for (let y = 0; y < H; y++) {
+    if (y % 24 === 23) yield;
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (part[i] < 0) continue;
@@ -320,6 +374,7 @@ export function renderModel(mesh, view, look) {
       buf[i] = col(mat, level, () => ramp[level]);
     }
   }
+  yield;
   c2.putImageData(img, 0, 0);
   const wrap = (sharp) => {
     const canvas = document.createElement('canvas');
@@ -329,7 +384,12 @@ export function renderModel(mesh, view, look) {
     return canvas;
   };
   const out = wrap(hi);
+  if (view.noFlash) {
+    out.flash = out;
+    return out;
+  }
   // The pale version for the hit blink.
+  yield;
   const fl = document.createElement('canvas');
   fl.width = W;
   fl.height = H;

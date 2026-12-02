@@ -1,8 +1,12 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.3';
-import { ROCKJAW } from './rockart.js?v=0.38.3';
-import { sfx } from './audio.js?v=0.38.3';
-import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.3';
-import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.3';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.4';
+import { ROCKJAW } from './rockart.js?v=0.38.4';
+import { sfx } from './audio.js?v=0.38.4';
+import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.4';
+import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.4';
+import { look, isNew } from './look.js?v=0.38.4';
+import { SHARDS } from './fx.js?v=0.38.4';
+import { art } from './models.js?v=0.38.4';
+import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.38.4';
 
 // ROCKJAW · THE LIVING ASTEROID — boss of The Outer Belt.
 //
@@ -91,6 +95,7 @@ const ATTACKS = {
         a.bite = a.t;
         e.jaw = 0;
         sfx.snap();
+        snapDust(e, g);
         g.shake = Math.max(g.shake, 4);
         const pc = g.playerCenter();
         const m = mouth(e);
@@ -151,6 +156,10 @@ const ATTACKS = {
       }
       sfx.explode(0.5);
       g.shake = Math.max(g.shake, 2);
+      if (isNew()) {
+        g.fx.flash(m.x, m.y, 22, 'warm', 0.6, 0.15);
+        g.fx.dust(m.x, m.y, 0.5);
+      }
     }
     return a.t > 1.8;
   },
@@ -263,7 +272,7 @@ const ATTACKS = {
         const d = Math.hypot(m.x - sx, m.y - sy) || 1;
         g.particles.push({
           x: sx, y: sy, vx: ((m.x - sx) / d) * 140, vy: ((m.y - sy) / d) * 140,
-          life: d / 140, max: d / 140, color: g.rand() < 0.5 ? '#6d6a73' : '#4d3f45', size: 1, noDrag: true,
+          life: d / 140, max: d / 140, color: isNew() ? (g.rand() < 0.5 ? '#a28c7f' : '#6f5d5f') : g.rand() < 0.5 ? '#6d6a73' : '#4d3f45', size: 1, noDrag: true,
         });
       }
       return false;
@@ -274,6 +283,7 @@ const ATTACKS = {
       e.jaw = 0;
       sfx.snap();
       g.shake = Math.max(g.shake, 5);
+      snapDust(e, g);
     }
     return a.t > dur + 0.85;
   },
@@ -306,6 +316,7 @@ const ATTACKS = {
     const after = center(e);
     e.angle -= Math.hypot(after.x - before.x, after.y - before.y) / R;
     g.shake = Math.max(g.shake, 1);
+    if (isNew() && Math.random() < 0.2) g.fx.dust(after.x + (Math.random() - 0.5) * R, after.y + (Math.random() - 0.5) * R, 0.35, undefined, false);
     a.fire -= dt;
     if (a.fire <= 0 && a.i < a.path.length - 1) {
       a.fire = 0.28;
@@ -321,7 +332,7 @@ const ATTACKS = {
   },
 
   // Looks exactly like a Rock Burst... then snaps shut early and charges.
-  fakeout(e, a, dt) {
+  fakeout(e, a, dt, g) {
     if (!a.started) {
       a.started = true;
       sfx.rumble();
@@ -336,6 +347,7 @@ const ATTACKS = {
       a.snapped = true;
       e.jaw = 0;
       sfx.snap();
+      snapDust(e, g);
       e.queued = { name: 'charge', fast: true };
       return true;
     }
@@ -413,6 +425,13 @@ export const ROCKJAW_TYPE = {
           sfx.roar();
           g.shake = 7;
           g.showTitle(ROCKJAW_TYPE);
+          if (isNew()) {
+            // (the new look: his roar rolls out as a shockwave)
+            const m = mouth(e);
+            g.fx.shock(m.x, m.y, 120, 0.8);
+            g.fx.shock(m.x, m.y, 70, 0.5);
+            g.fx.flash(m.x, m.y, 40, 'red', 0.55, 0.5);
+          }
         }
         break;
       }
@@ -541,8 +560,15 @@ export const ROCKJAW_TYPE = {
       sfx.roar();
       g.shake = 8;
       g.flash = 0.12;
-      g.gore.chunks(c.x, c.y, 26, ROCK, 120, false);
-      g.gore.chunks(c.x, c.y, 12, MOLTEN, 90, false);
+      if (isNew()) {
+        // (the new look: lit rock and lava flying off him)
+        g.fx.explode(c.x + R * 0.3, c.y - R * 0.3, 0.9, { shards: SHARDS.rock });
+        g.fx.shock(c.x, c.y, 90, 0.6);
+        rockBits(g, c.x, c.y, 6, 70);
+      } else {
+        g.gore.chunks(c.x, c.y, 26, ROCK, 120, false);
+        g.gore.chunks(c.x, c.y, 12, MOLTEN, 90, false);
+      }
       g.gore.blood(c.x - R * 0.5, c.y, 40, 110, Math.PI, 2.2);
       if (next === 2) {
         // His eye gets blown out.
@@ -551,13 +577,21 @@ export const ROCKJAW_TYPE = {
         g.gore.blood(ex, ey, 45, 120, -Math.PI * 0.75, 1.6);
         g.gore.chunks(ex, ey, 8, FLESH, 80);
         sfx.splat();
+        if (isNew()) g.fx.flash(ex, ey, 16, 'red', 0.7, 0.3);
       }
       g.say(e, next === 2 ? 'MY FUCKING EYE!' : 'NOW I EAT YOU WHOLE', 'roar');
       g.stageBonus(e, next);
     }
   },
 
+  // His new-look pictures are big: they're painted a slice at a time as
+  // the level goes on (Game.draw), starting now.
+  prepare() {
+    if (isNew()) rockjawArt(look.k);
+  },
+
   draw(e, ctx, snap, g) {
+    if (isNew() && drawNew(e, ctx, snap, g)) return;
     const stage = Math.min(2, e.phase - 1);
     const i = Math.round(clamp(e.jaw, 0, 1) * 3);
     const img = e.flash > 0 ? ROCKJAW.flash[i] : ROCKJAW.frames[stage][i];
@@ -587,6 +621,94 @@ export const ROCKJAW_TYPE = {
   },
 };
 
+// ---- the new look ----
+// Draws him from his 3D model's pictures (rockjawart.js). Returns false if
+// none is painted yet (then his old picture is drawn).
+function drawNew(e, ctx, snap, g) {
+  const k = look.k;
+  const stage = Math.min(2, e.phase - 1);
+  const pic = jawPicture(k, stage, e.jaw);
+  if (!pic) return false;
+  const fx = g.fx;
+  const wx = e.wobble ? Math.round((Math.random() - 0.5) * 2 * e.wobble) : 0;
+  const wy = e.wobble ? Math.round((Math.random() - 0.5) * 2 * e.wobble) : 0;
+  const c = center(e);
+  const cx = c.x + wx;
+  const cy = c.y + wy;
+  const half = NEW_SIZE / 2;
+  const fine = (v) => Math.round(v * k) / k;
+  if (e.angle) {
+    // Rolling: really turning, his light staying on the sun's side.
+    const roll = rockjawArt(k).roll;
+    const turn = (((-e.angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const f = stage === 2 ? roll.get(Math.round((turn / (Math.PI * 2)) * ROLL_STEPS) % ROLL_STEPS) : null;
+    if (f) ctx.drawImage(f, snap(cx - half), snap(cy - half));
+    else {
+      ctx.save();
+      ctx.translate(snap(cx), snap(cy));
+      ctx.rotate(e.angle);
+      ctx.drawImage(pic, -half, -half);
+      ctx.restore();
+    }
+    return true;
+  }
+  ctx.drawImage(pic, snap(cx - half), snap(cy - half));
+  if (e.flash > 0) {
+    // Hit: a pale wash over him (a solid pale shape that big was glaring).
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(pic.flash, snap(cx - half), snap(cy - half));
+    ctx.globalAlpha = 1;
+    return true;
+  }
+  const mouthOpen = Math.round(clamp(e.jaw, 0, 1) * (JAW_STEPS - 1)) / (JAW_STEPS - 1);
+  const eye = eyeSpot(mouthOpen);
+  const ex = cx + eye.x;
+  const ey = cy + eye.y;
+  if (stage === 0) {
+    // His eye follows you: a slit pupil and a glint, drawn live.
+    const pc = g.playerCenter();
+    const dx = clamp((pc.x - ex) / 60, -0.6, 0.6);
+    const dy = clamp((pc.y - ey) / 50, -0.45, 0.45);
+    ctx.fillStyle = '#120608';
+    ctx.fillRect(fine(ex + dx - 1.6), fine(ey + dy - 0.35), 3.25, 0.75);
+    ctx.fillStyle = '#fff1cf';
+    ctx.fillRect(fine(ex + 0.6), fine(ey - 0.9), 0.5, 0.5);
+    // A charge is coming: the eye blazes (a warning).
+    if (e.eyeFlash && Math.floor(g.time * 16) % 2 === 0) {
+      ctx.fillStyle = '#efe3cf';
+      ctx.fillRect(fine(ex - 2.2), fine(ey - 1), 4.5, 2);
+      ctx.fillRect(fine(ex - 1.7), fine(ey - 1.5), 3.5, 3);
+    }
+    if (e.eyeFlash) fx.glow(ex, ey, 12, 'red', 0.6);
+  } else if (e.eyeFlash) {
+    // (no eye left: the socket glows instead)
+    fx.glow(ex, ey, 11, 'red', Math.floor(g.time * 16) % 2 === 0 ? 0.75 : 0.35);
+  }
+  // His throat glows as he opens up; his lava cracks pulse like breathing.
+  const m = mouth(e);
+  if (e.jaw > 0.15) fx.glow(m.x + 6 + wx, m.y + wy, 6 + e.jaw * 9, 'red', 0.32 * e.jaw);
+  cracksAt(stage).forEach((p, i) => fx.glow(cx + p.x, cy + p.y, 5, 'warm', 0.16 + 0.12 * Math.sin(g.time * 2.4 + i * 1.7)));
+  return true;
+}
+
+// (the new look) A puff of dust and a pale flash as his jaws slam shut.
+function snapDust(e, g) {
+  if (!isNew()) return;
+  const m = mouth(e);
+  g.fx.dust(m.x + 3, m.y, 0.8);
+  g.fx.flash(m.x + 3, m.y, 18, 'pale', 0.45, 0.1);
+}
+
+// (the new look) Lit pieces of rock tumbling away from him.
+function rockBits(g, x, y, n, speed) {
+  const bits = art('rockBit', look.k).sets;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = speed * (0.4 + Math.random() * 0.6);
+    g.fx.piece({ frames: bits[i % bits.length] }, x + Math.cos(a) * 8, y + Math.sin(a) * 8, Math.cos(a) * v, Math.sin(a) * v, { life: 0.7 + Math.random() * 0.6, burn: false, blast: 0, spin: 8 + Math.random() * 8, pull: 0 });
+  }
+}
+
 function startAttack(e, g) {
   const options = MOVESETS[e.phase].filter((n) => n !== e.last);
   const name = options[Math.floor(g.rand() * options.length)];
@@ -600,8 +722,12 @@ function smashRocks(e, g, reach) {
     if (o === e || o.dead || !o.type.startsWith('rock')) continue;
     if (Math.hypot(o.x + o.w / 2 - c.x, o.y + o.h / 2 - c.y) < reach) {
       o.dead = true;
-      g.burst(o.x + o.w / 2, o.y + o.h / 2, 14, 90);
-      g.gore.chunks(o.x + o.w / 2, o.y + o.h / 2, 10, ROCK, 110, false);
+      if (isNew()) {
+        g.newDeath(o, o.type === 'rockBig' ? 1 : 0.6, o.x + o.w / 2, o.y + o.h / 2);
+      } else {
+        g.burst(o.x + o.w / 2, o.y + o.h / 2, 14, 90);
+        g.gore.chunks(o.x + o.w / 2, o.y + o.h / 2, 10, ROCK, 110, false);
+      }
       sfx.explode(1);
       g.shake = Math.max(g.shake, 4);
     }
@@ -625,7 +751,10 @@ function dying(e, dt, g) {
     const y = c.y + Math.sin(a) * d;
     g.gore.blood(x, y, 12, 90);
     g.gore.chunks(x, y, 3, g.rand() < 0.5 ? FLESH : MOLTEN, 80);
-    g.burst(x, y, 6, 50);
+    if (isNew()) {
+      // (the new look: lava bursting out of him)
+      g.fx.explode(x, y, 0.3, { shards: SHARDS.rock });
+    } else g.burst(x, y, 6, 50);
     if (g.rand() < 0.5) sfx.splat();
     else sfx.explode(0.6);
   }
@@ -637,14 +766,27 @@ function dying(e, dt, g) {
     g.gore.piece(m.x, m.y, TOOTH.rows, TOOTH.colors, -60 - g.rand() * 40, (g.rand() - 0.5) * 80, 10);
   }
   if (e.timer > 2.9) {
-    const img = ROCKJAW.frames[2][0];
-    const half = Math.floor(e.h / 2);
-    g.gore.corpse(img, 0, 0, e.w, half, c.x, c.y - half / 2, -24, -38, -1.6);
-    g.gore.corpse(img, 0, half, e.w, e.h - half, c.x, c.y + half / 2, -12, 30, 1.3);
+    const halves = isNew() ? rockjawArt(look.k).halves : null;
+    if (halves && halves[0].ready() && halves[1].ready()) {
+      // (the new look: he splits into two lit halves that tumble away, and
+      // his molten heart blows)
+      g.fx.piece({ frames: halves[0] }, c.x, c.y - R * 0.35, -24, -38, { life: 1.7, burn: true, blast: 1.1, spin: 5, pull: 12, shards: SHARDS.rock });
+      g.fx.piece({ frames: halves[1] }, c.x, c.y + R * 0.35, -12, 30, { life: 1.9, burn: true, blast: 1.1, spin: 4, pull: 12, shards: SHARDS.rock });
+      g.fx.explode(c.x, c.y, 1.6, { shards: SHARDS.rock });
+      g.fx.shock(c.x, c.y, 150, 0.9);
+      rockBits(g, c.x, c.y, 10, 110);
+    } else {
+      const img = ROCKJAW.frames[2][0];
+      const half = Math.floor(e.h / 2);
+      g.gore.corpse(img, 0, 0, e.w, half, c.x, c.y - half / 2, -24, -38, -1.6);
+      g.gore.corpse(img, 0, half, e.w, e.h - half, c.x, c.y + half / 2, -12, 30, 1.3);
+    }
     g.gore.blood(c.x, c.y, 130, 150);
     g.gore.chunks(c.x, c.y, 40, FLESH, 130);
-    g.gore.chunks(c.x, c.y, 20, MOLTEN, 110, false);
-    g.gore.chunks(c.x, c.y, 24, ROCK, 120, false);
+    if (!isNew()) {
+      g.gore.chunks(c.x, c.y, 20, MOLTEN, 110, false);
+      g.gore.chunks(c.x, c.y, 24, ROCK, 120, false);
+    }
     g.gore.smear(c.x - 30, c.y, 2.2);
     g.flash = 0.3;
     g.shake = 9;

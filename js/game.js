@@ -1,24 +1,25 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.3';
-import { SPRITES } from './sprites.js?v=0.38.3';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.3';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.3';
-import { Background } from './background.js?v=0.38.3';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.3';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.3';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.3';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.3';
-import { sfx } from './audio.js?v=0.38.3';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.3';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.3';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.3';
-import { Blasts } from './blasts.js?v=0.38.3';
-import { Speech } from './speech.js?v=0.38.3';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.3';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.3';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.3';
-import { look, isNew } from './look.js?v=0.38.3';
-import { Fx, SHARDS } from './fx.js?v=0.38.3';
-import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.3';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.4';
+import { SPRITES } from './sprites.js?v=0.38.4';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.4';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.4';
+import { Background } from './background.js?v=0.38.4';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.4';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.4';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.4';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.4';
+import { sfx } from './audio.js?v=0.38.4';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.4';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.4';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.4';
+import { Blasts } from './blasts.js?v=0.38.4';
+import { Speech } from './speech.js?v=0.38.4';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.4';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.4';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.4';
+import { look, isNew } from './look.js?v=0.38.4';
+import { Fx, SHARDS } from './fx.js?v=0.38.4';
+import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.4';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.4';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -170,6 +171,7 @@ export class Game {
     // the level starts, rather than as it arrives (a pause mid-game).
     const boss = this.level.boss && ENEMY_TYPES[this.level.boss];
     if (boss && boss.prepare) boss.prepare();
+    if (this.level.number !== 1) forgetRockjaw(); // (the new look's Rockjaw: big pictures, no longer needed)
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
     if (this.startAt === 'checkpoint') {
@@ -582,6 +584,7 @@ export class Game {
       this.fx.update(dt);
     }
     this.time += dt;
+    if (this.bg.b2) this.bg.b2.calm = !!this.boss || this.reachedBoss; // (the new look's belt: keep big scenery out of a boss fight)
     this.bg.update(dt);
     this.updateEffects(dt);
 
@@ -1210,7 +1213,20 @@ export class Game {
   draw(ctx, snap) {
     // The new look's pictures are painted a few a frame, ahead of need
     // (more in the quiet moment as a level starts).
-    if (isNew() && this.level.number === 1) warm(look.k, this.time < 1.8 ? 9 : 2.5);
+    if (isNew() && this.level.number === 1) {
+      // Rockjaw's big pictures are painted a slice at a time: once the
+      // enemies' pictures are done, or sooner once his warning has started.
+      // Quickly (and before anything else) only while the stage he's in, or
+      // about to reach, isn't painted yet; otherwise only in frames with
+      // time to spare (a phone already struggling keeps every millisecond
+      // for the fight: painting regardless slowed a slow phone's fight).
+      const near = this.boss || this.reachedBoss;
+      const stage = this.boss && this.boss.phase ? Math.min(2, this.boss.phase - 1) : 0;
+      const behind = near && (!rockjawReady(look.k, stage) || (this.boss && this.boss.hp < this.boss.maxHp * (0.9 - stage * 0.33) && stage < 2 && !rockjawReady(look.k, stage + 1)));
+      const left = behind ? 1 : warm(look.k, this.time < 1.8 ? 9 : 2.5);
+      const spare = this.fx.pace < 24;
+      if ((!left || near) && (behind || spare)) paintRockjaw(look.k, behind ? 6 : 2.5);
+    }
     ctx.save();
     if (this.shake > 0) ctx.translate(snap(this.shakeX || 0), snap(this.shakeY || 0));
     this.bg.draw(ctx, snap);
@@ -1267,7 +1283,7 @@ export class Game {
     for (const s of this.enemyShots) {
       const x = snap(s.x);
       const y = snap(s.y);
-      if (fresh) this.fx.glow(s.x, s.y, s.dmg > 1 ? 9 : 6, 'red', 0.5);
+      if (fresh) this.fx.glow(s.x, s.y, s.dmg > 1 ? 9 : 6, s.kind === 'gravel' ? 'warm' : 'red', s.kind === 'gravel' ? 0.22 : 0.5);
       // Shots are drawn in half-pixel steps (double detail).
       if (s.draw) {
         // (a boss's own kind of shot draws itself: Frostbreaker's drill shell)
@@ -1280,8 +1296,12 @@ export class Game {
         continue;
       }
       if (s.kind === 'gravel') {
-        // A chip of rock.
-        ctx.drawImage(SHOT_ART.gravel, x - 2, y - 2);
+        // A chip of rock (the new look: a tumbling stone, lit like the rest).
+        if (fresh) {
+          const sets = art('gravel', look.k).sets;
+          const set = sets[s.chip ?? (s.chip = Math.floor(Math.random() * sets.length))];
+          ctx.drawImage(set.get(Math.floor(s.t * 14) % set.length), x - 3, y - 3);
+        } else ctx.drawImage(SHOT_ART.gravel, x - 2, y - 2);
         continue;
       }
       if (s.kind === 'shell') {

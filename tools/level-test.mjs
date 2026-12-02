@@ -3,6 +3,7 @@
 // the level scripts, pickups, special weapons and the boss all work and each
 // level can be finished.
 // Run: node tools/level-test.mjs <screenshot-dir>
+// LOOK=4 (say) plays it in the new look (the look sample).
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 
@@ -18,7 +19,7 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto(base);
+await page.goto(base + (process.env.LOOK ? '?look=' + process.env.LOOK : ''));
 await page.waitForTimeout(300);
 // The game's dice come from a seed, so a run can be replayed exactly: a
 // fresh seed each time (for variety), printed; replay one with SEED=n.

@@ -7,227 +7,30 @@
 // the front-left opening like today's (a wedge from his middle), the eye
 // above it. Built like the game's models: one unit = one game pixel, y up,
 // z towards the camera, the mouth towards -x.
-import { Mesh, V, turn } from '../../js/model.js';
+import { Mesh, V } from '../../js/model.js';
+import { R, bowl, hash, dir, waves, jawsSteps, cheek, bend, jawAngle, cone, teeth, eye, cracked, RIM, flatRamp, SHARED, rockjawJaws, rockjawMesh, LOOK as FAITHFUL_LOOK, VIEW_SPIN } from '../../js/rockjawart.js';
+export { R, VIEW_SPIN };
 
-export const R = 27;
-// How deep the mouth is hollowed at a point of the jaws' cut face.
-export const bowl = (x, z) => {
-  const q = 1 - (x * x + z * z) / (R * R * 0.8);
-  const front = Math.min(1, Math.max(0, (R * 0.25 - x) / (R * 0.4)));
-  return q > 0 ? R * 0.33 * q * front : 0;
+// (the game builds him a slice at a time; here he's built in one go)
+const run = (gen) => {
+  let r = gen.next();
+  while (!r.done) r = gen.next();
+  return r.value;
 };
-
-// ---- a lumpy ball, split into two jaws ----
-function icosphere(detail) {
-  const t = (1 + Math.sqrt(5)) / 2;
-  let verts = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(V.norm);
-  let faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-  for (let d = 0; d < detail; d++) {
-    const mid = new Map();
-    const midpoint = (a, b) => {
-      const key = a < b ? a + ':' + b : b + ':' + a;
-      if (!mid.has(key)) {
-        verts.push(V.norm(V.mix(verts[a], verts[b], 0.5)));
-        mid.set(key, verts.length - 1);
-      }
-      return mid.get(key);
-    };
-    const next = [];
-    for (const [a, b, c] of faces) {
-      const ab = midpoint(a, b);
-      const bc = midpoint(b, c);
-      const ca = midpoint(c, a);
-      next.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
-    }
-    faces = next;
-  }
-  return { verts, faces };
-}
-const hash = (n, seed) => {
-  const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-};
-const dir = (x, y, z) => V.norm([x, y, z]);
-
-// A smooth wobble over the ball (for lumps and crack lines).
-function waves(seed, count, fMin, fMax, amp) {
-  const w = [];
-  for (let i = 0; i < count; i++) w.push([dir(hash(i * 3, seed) - 0.5, hash(i * 3 + 1, seed) - 0.5, hash(i * 3 + 2, seed) - 0.5), fMin + hash(i + 40, seed) * (fMax - fMin), amp * (0.6 + hash(i + 60, seed) * 0.8), hash(i + 80, seed) * 6]);
-  return (v) => w.reduce((s, [d, f, a, ph]) => s + Math.sin(V.dot(v, d) * f + ph) * a, 0);
-}
-
-// Builds a creature from a spec:
-//   radius(v): distance from the middle for a direction v
-//   skin(v, n): material of the face at direction v (n: its index)
-//   jaw: half-opening angle (radians) each side of the mouth line
-//   extras(m, up, low): adds teeth, eye etc. to the upper / lower jaw meshes
-//   (each built shut, then turned about the middle).
-function creature({ detail = 5, radius, skin, cut = 'gum', jaw, extras, lower = (p) => p, upper = (p) => p }) {
-  const { verts, faces } = icosphere(detail);
-  const pos = verts.map((v) => V.mul(v, radius(v)));
-  const up = new Mesh();
-  const low = new Mesh();
-  faces.forEach((f, i) => {
-    const c = V.norm(V.add(V.add(verts[f[0]], verts[f[1]]), verts[f[2]]));
-    const mat = skin(c, i);
-    for (const [mesh, sgn] of [[up, 1], [low, -1]]) {
-      const all = f.every((j) => pos[j][1] * sgn < 0);
-      // (faces from the other half, pressed flat into the jaw's cut face,
-      // and that face hollowed into a mouth: the floor dips, the roof arches)
-      const pts = f.map((j) => {
-        const [x, y, z] = pos[j];
-        if (y * sgn >= 0) return [x, y, z];
-        return [x, all ? -sgn * bowl(x, z) : 0, z];
-      });
-      mesh.tri(pts[0], pts[1], pts[2], all ? cut : mat, all ? 'cut' + (sgn > 0 ? 'U' : 'L') : (sgn > 0 ? 'u' : 'l') + i);
-    }
-  });
-  extras(up, low);
-  const m = new Mesh();
-  // The far cheek: the back of the mouth you see between the jaws.
-  const zc = -R * 0.5;
-  const rc = R * 0.82;
-  const N = 14;
-  for (let i = 0; i < N; i++) {
-    const a0 = Math.PI - 0.75 + (1.5 * i) / N;
-    const a1 = Math.PI - 0.75 + (1.5 * (i + 1)) / N;
-    for (const [r0, r1, mat] of [[0, 0.45, 'thr0'], [0.45, 1, 'thr1']]) {
-      const p = (r, a) => [Math.cos(a) * rc * r, Math.sin(a) * rc * r, zc];
-      m.quad(p(r0, a0), p(r1, a0), p(r1, a1), p(r0, a1), mat, 'cheek');
-    }
-  }
-  // The jaws bend open at the front; the back of his head stays whole (a
-  // rigid turn left a crease across his back where the halves met).
-  const bend = (p, a) => {
-    const t = Math.min(1, Math.max(0, (R * 0.3 - p[0]) / (R * 0.55)));
-    return turn(p, 'z', a * t * t * (3 - 2 * t));
-  };
+function creature({ radius, skin, cut = 'gum', jaw, extras, lower = (p) => p, upper = (p) => p }) {
+  const { up, low } = run(jawsSteps({ radius, skin, cut, extras }));
+  const m = cheek();
   m.add(up, (p) => upper(bend(p, -jaw)));
   m.add(low, (p) => lower(bend(p, jaw)));
   return m;
 }
 
-// A cone (a tooth, a horn, a spike) from `base` along `d`.
-function cone(m, base, d, len, rad, mat, part, n = 5) {
-  const ax = V.norm(d);
-  const u = V.norm(Math.abs(ax[1]) < 0.9 ? V.cross(ax, [0, 1, 0]) : V.cross(ax, [1, 0, 0]));
-  const w = V.cross(ax, u);
-  const c = new Mesh().lathe([[0, rad, rad], [len * 0.6, rad * 0.55, rad * 0.55], [len, 0.05, 0.05]], n, mat, part);
-  m.add(c, (p) => V.add(base, V.add(V.mul(ax, p[0]), V.add(V.mul(u, p[2]), V.mul(w, p[1])))));
-}
-
-// Teeth along both jaws' rims (the edge of the cut face) on the front half,
-// pointing into the mouth. ang: where round the rim (pi = the tip of the
-// mouth, less = towards the camera).
-function teeth(up, low, { count, from = 1.75, to = 4.3, len, rad, mat = 'tooth', inset = 0.9, missing = [], lowerLen = len, rimR = (a) => R, lean = 0.25 }) {
-  for (let i = 0; i < count; i++) {
-    if (missing.includes(i)) continue;
-    const a = from + ((to - from) * i) / (count - 1);
-    const r = rimR(a) * inset;
-    const base = [Math.cos(a) * r, 0, Math.sin(a) * r];
-    const inward = V.norm([-Math.cos(a) * lean, 0, -Math.sin(a) * lean]);
-    const L = (i % 2 ? 0.75 : 1) * len;
-    const LL = (i % 2 ? 1 : 0.75) * lowerLen;
-    cone(up, V.add(base, [0, 0.3, 0]), V.add([0, -1, 0], inward), L, rad, mat, 'toothU' + i);
-    // (the lower jaw's teeth sit between the upper ones, so they interlock)
-    const b = a + (to - from) / (count - 1) / 2;
-    const rb = rimR(b) * inset;
-    const inwardL = V.norm([-Math.cos(b) * lean, 0, -Math.sin(b) * lean]);
-    if (i < count - 1) cone(low, [Math.cos(b) * rb, -0.3, Math.sin(b) * rb], V.add([0, 1, 0], inwardL), LL, rad, mat, 'toothL' + i);
-  }
-}
-
-// An eye on the ball's surface at direction `at`: a ball half sunk in a
-// socket, a slit pupil, a glint. Once shot out: a bloody hole.
-function eye(m, at, r, rad, { look = 'eye', pupil = 'pupil', slit = 'v', gone = false }) {
-  const p = V.mul(at, r - rad * 0.35);
-  if (gone) {
-    m.ball(V.mul(at, r - rad * 0.2), rad * 1.05, 'socket', 'socket', { n: 8, m: 5, squash: [1.3, 0.8, 0.6] });
-    m.ball(V.mul(at, r + 0.2), rad * 0.55, 'blood', 'sockBlood', { n: 6, m: 3, squash: [1, 0.6, 0.4] });
-    return;
-  }
-  m.ball(p, rad, look, 'eye', { n: 10, m: 6, squash: [1.3, 0.8, 0.8] });
-  const front = V.mul(at, r + rad * 0.45);
-  if (slit === 'v') m.box(V.add(front, [-0.35, -rad * 0.7, -0.2]), V.add(front, [0.35, rad * 0.7, 0.3]), pupil, 'pupil');
-  else if (slit === 'h') m.box(V.add(front, [-rad * 0.9, -0.3, -0.2]), V.add(front, [rad * 0.9, 0.3, 0.3]), pupil, 'pupil');
-  m.box(V.add(front, [rad * 0.3, rad * 0.25, 0.4]), V.add(front, [rad * 0.65, rad * 0.55, 0.6]), 'glint', 'glint');
-}
-
-// Lava crack lines over the stone (more of them as he's damaged).
-function cracked(seed, level) {
-  if (!level) return () => 0;
-  const a = waves(seed, 3, 2.5, 4.5, 1);
-  const b = waves(seed + 7, 3, 3, 5, 1);
-  return (v) => {
-    const t = Math.abs(a(v));
-    const u = Math.abs(b(v));
-    if (t < 0.045 || (level > 1 && u < 0.04)) return 2;
-    if (t < 0.1 || (level > 1 && u < 0.085)) return 1;
-    return 0;
-  };
-}
-
-const RIM = { light: [0.55, 0.7, 0.45], rim: [0.8, 0.5, -0.33], rimColor: '#ffcf8a', faceted: true, dither: 0.5, floor: 0, base: 0.4, gain: 4.4, ink: '#090a14' };
-const flatRamp = (c) => [c, c, c, c, c];
-const SHARED = {
-  gum: ['#2c0c12', '#4e1519', '#76232a', '#9e3a3a', '#c45a52'],
-  tongue: ['#3d1014', '#6a1f24', '#94333a', '#b94b4b', '#d6756c'],
-  thr0: flatRamp('#170609'),
-  thr1: flatRamp('#3a0f14'),
-  tooth: ['#5c5248', '#8f8170', '#c2b39a', '#e3d6bc', '#f8efdc'],
-  pupil: flatRamp('#120608'),
-  glint: flatRamp('#fff1cf'),
-  socket: ['#120407', '#2a080c', '#470f14', '#6a1a1e', '#8a2a2a'],
-  blood: ['#2a0709', '#4a0d10', '#6e1518', '#8e2024', '#a8302e'],
-  lava: flatRamp('#f2864e'),
-  lavaEdge: flatRamp('#a8401f'),
-};
-
 // ============================================================ 1 Faithful
-// Today's Rockjaw rebuilt as lit stone: grey-mauve rock, craters, a heavy
-// brow over a slit red eye, tapering fangs, a raw red throat.
+// Today's Rockjaw rebuilt as lit stone (the owner's pick: now the game's own
+// model, js/rockjawart.js).
 function faithful(mouth, damage) {
-  const lump = waves(9137, 7, 1.5, 6, 0.045);
-  const eyeAt = dir(-0.42, 0.55, 0.72);
-  const browAt = dir(-0.36, 0.72, 0.6);
-  const craters = [dir(0.4, 0.3, 0.86), dir(0.15, -0.55, 0.82), dir(0.7, -0.1, 0.7), dir(0.55, 0.65, 0.5), dir(-0.1, -0.85, 0.5)];
-  const crack = cracked(31, damage);
-  const radius = (v) => {
-    let k = 1 + lump(v);
-    const b = 1 - V.dot(v, browAt);
-    if (b < 0.07) k += (1 - b / 0.07) * 0.13; // the brow
-    for (const c of craters) {
-      const d = 1 - V.dot(v, c);
-      if (d < 0.02) k -= (1 - d / 0.02) * 0.05;
-      else if (d < 0.03) k += 0.012;
-    }
-    const e = 1 - V.dot(v, eyeAt);
-    if (e < 0.02) k -= (1 - e / 0.02) * 0.08; // the socket
-    if (damage > 1) k -= Math.max(0, 1 - (1 - V.dot(v, dir(0.6, 0.6, 0.5))) / 0.06) ** 2 * 0.12; // a chunk blown off
-    return R * k;
-  };
-  const skin = (v) => {
-    const c = crack(v);
-    if (c === 2) return 'lava';
-    if (c === 1) return 'lavaEdge';
-    const b = 1 - V.dot(v, browAt);
-    return b < 0.05 && V.dot(v, eyeAt) < 0.985 ? 'brow' : 'rock';
-  };
-  const jaw = 0.03 + mouth * 0.6;
-  return creature({
-    radius, skin, jaw,
-    extras: (up, low) => {
-      teeth(up, low, { count: 7, len: 4.2, rad: 1.05, missing: damage === 0 ? [] : damage === 1 ? [3] : [1, 3, 5] });
-      eye(up, eyeAt, radius(eyeAt), 2.3, { gone: damage > 0, slit: 'h' });
-      low.ball([-R * 0.32, 1 - bowl(-R * 0.32, -R * 0.08), -R * 0.08], R * 0.3, 'tongue', 'tongue', { n: 12, m: 4, squash: [1.25, 0.22, 0.75], from: 0, to: Math.PI / 2 });
-    },
-  });
+  return run(rockjawMesh(run(rockjawJaws(damage, true)), mouth));
 }
-const FAITHFUL_LOOK = {
-  ...RIM,
-  mats: { ...SHARED, rock: ['#1a151c', '#2e2630', '#4a3e45', '#6f5d5f', '#9c8580'], brow: ['#100c12', '#1f1a22', '#332a33', '#4b3e44', '#6a5856'], eye: flatRamp('#d4523c') },
-  flat: ['thr0', 'thr1', 'pupil', 'glint', 'lava', 'lavaEdge', 'eye'],
-};
 
 // ============================================================ 2 Deep-sea
 // An anglerfish of a rock: blue-black basalt, a jutting underbite with long
@@ -256,7 +59,7 @@ function deepSea(mouth, damage) {
     for (const s of spots) if (1 - V.dot(v, s) < 0.0011) return 'spot';
     return v[1] < -0.35 ? 'belly' : 'rock';
   };
-  const jaw = 0.03 + mouth * 0.6;
+  const jaw = jawAngle(mouth);
   return creature({
     radius, skin, jaw, cut: 'gumDeep',
     // the lower jaw juts out past the upper (an underbite)
@@ -338,7 +141,7 @@ function armoured(mouth, damage) {
     if (edge <= 0.022 || lost.includes(id)) return damage > 0 && edge < 0.012 ? 'lava' : 'magma';
     return 'plate';
   };
-  const jaw = 0.03 + mouth * 0.6;
+  const jaw = jawAngle(mouth);
   // a longer snout: the front of both jaws stretched forward
   const snout = (p) => (p[0] < -R * 0.2 ? [p[0] + (p[0] + R * 0.2) * 0.13, p[1] * 0.9, p[2]] : p);
   return creature({
@@ -374,5 +177,3 @@ export const DESIGNS = [
   { name: 'DEEP-SEA PREDATOR', build: deepSea, look: DEEP_LOOK },
   { name: 'ARMOURED BEAST', build: armoured, look: ARMOUR_LOOK },
 ];
-// How he's seen: turned a little so his mouth faces you.
-export const VIEW_SPIN = [['y', 0.32], ['x', 0.12]];
