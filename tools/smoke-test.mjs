@@ -2995,6 +2995,90 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Pickups and special weapons in the new look (v0.38.6): every orb and
+// capsule is drawn from its new picture and still collected by flying into
+// it, the shield, drone and rockets are drawn from theirs, and the bomb and
+// laser run through without a script error.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=1&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const G = await import('/js/gear.js' + v);
+    const { look } = await import('/js/look.js' + v);
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const A = G.gearArt(look.k);
+    const names = new Map();
+    for (const [kind, pics] of Object.entries(A.orb)) pics.forEach((p) => names.set(p, 'orb:' + kind));
+    for (const [kind, pics] of Object.entries(A.capsule)) pics.forEach((p) => names.set(p, 'cap:' + kind));
+    A.drone.forEach((p) => names.set(p, 'drone'));
+    A.rocket.forEach((p) => names.set(p, 'rocket'));
+    names.set(A.bubble, 'shield');
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const drawn = new Set();
+    const inner = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (names.has(img)) drawn.add(names.get(img));
+      return inner.call(this, img, ...a);
+    };
+    const step = (n, input = {}) => {
+      for (let i = 0; i < n; i++) {
+        g.player.invuln = 1;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false, ...input });
+        g.draw(ctx, (q) => Math.round(q * 2) / 2);
+      }
+    };
+    step(30);
+    g.enemies = [];
+    g.enemyShots = [];
+    g.runner.events = [];
+    const kinds = ['shield', 'repair', 'spread', 'rapid', 'wingman', 'bomb', 'rockets', 'laser', 'ammo', 'life'];
+    kinds.forEach((k, i) => g.pickups.push({ kind: k, x: 100 + (i % 5) * 18, y: 30 + Math.floor(i / 5) * 60, baseY: 30 + Math.floor(i / 5) * 60, t: 0.1 }));
+    step(4);
+    const out = { pictures: [...drawn].sort() };
+    // fly into the first orb: it's taken
+    const first = g.pickups[0];
+    g.player.x = first.x - 4;
+    g.player.y = first.y - 1;
+    step(2);
+    out.collected = first.taken === true || !g.pickups.includes(first);
+    g.pickups = [];
+    g.player.x = 30;
+    g.player.y = 64;
+    g.powerups.collect('shield');
+    g.powerups.collect('wingman');
+    g.spawnEnemy('gunner', 160, 40);
+    g.weapons.kind = 'rockets';
+    g.weapons.ammo = 8;
+    g.weapons.fire();
+    step(20);
+    g.weapons.kind = 'bomb';
+    g.weapons.ammo = 3;
+    g.weapons.fire();
+    step(30);
+    g.weapons.kind = 'laser';
+    g.weapons.ammo = 3;
+    g.weapons.fire();
+    step(30);
+    out.after = [...drawn].filter((n) => ['shield', 'drone', 'rocket'].includes(n)).sort();
+    return out;
+  });
+  const want = ['orb:shield', 'orb:repair', 'orb:spread', 'orb:rapid', 'orb:wingman', 'cap:bomb', 'cap:rockets', 'cap:laser', 'cap:ammo', 'cap:life'];
+  const ok = want.every((n) => r.pictures.includes(n)) && r.collected && ['drone', 'rocket', 'shield'].every((n) => r.after.includes(n)) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  pickups and special weapons in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

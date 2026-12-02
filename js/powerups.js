@@ -1,8 +1,10 @@
-import { PAL, PLAYER } from './config.js?v=0.38.5';
-import { sfx } from './audio.js?v=0.38.5';
-import { buzz } from './feedback.js?v=0.38.5';
-import { fillDisc } from './util.js?v=0.38.5';
-import { FINE } from './detail.js?v=0.38.5';
+import { PAL, PLAYER } from './config.js?v=0.38.6';
+import { sfx } from './audio.js?v=0.38.6';
+import { buzz } from './feedback.js?v=0.38.6';
+import { fillDisc } from './util.js?v=0.38.6';
+import { FINE } from './detail.js?v=0.38.6';
+import { look, isNew } from './look.js?v=0.38.6';
+import { gearArt, drawShield } from './gear.js?v=0.38.6';
 
 // Automatic power-ups: they work the moment you fly into them, no button.
 // They're drawn as ROUND orbs, so they never get mixed up with the square
@@ -179,7 +181,12 @@ export class PowerUps {
     if (this.has('shield') && g.state === 'playing') {
       const t = this.timers.shield;
       const ending = t < 2 && Math.floor(t * 10) % 2 === 0;
-      if (!ending) {
+      if (!ending && isNew()) {
+        // (the new look: a bubble of hexagon cells, its hits left as lights
+        // on the rim)
+        drawShield(ctx, look.k, p.x + p.w / 2, p.y + p.h / 2, g.time, this.shieldFlash, this.shieldHits);
+        g.fx.glow(p.x + p.w / 2, p.y + p.h / 2, 16, 'cool', this.shieldFlash > 0 ? 0.6 : 0.18);
+      } else if (!ending) {
         const cx = snap(p.x + p.w / 2);
         const cy = snap(p.y + p.h / 2);
         ctx.strokeStyle = this.shieldFlash > 0 ? PAL.cream : PAL.bluePale;
@@ -203,7 +210,17 @@ export class PowerUps {
       const x = snap(this.drone.x);
       const y = snap(this.drone.y);
       const ending = this.timers.wingman < 2 && Math.floor(g.time * 10) % 2 === 0;
-      if (!ending) {
+      if (!ending && isNew()) {
+        // (the new look) A small drone in your ship's paint, banking as it
+        // climbs and dives, its engine glowing.
+        const d = this.drone;
+        const dy = d.y - (d.lastY ?? d.y);
+        d.lastY = d.y;
+        d.bank = (d.bank || 0) * 0.8 + dy * 0.2;
+        const f = gearArt(look.k).drone[d.bank < -0.15 ? 2 : d.bank > 0.15 ? 0 : 1];
+        ctx.drawImage(f, snap(d.x + 3.25 - 6), snap(d.y + 2 - 5));
+        g.fx.glow(d.x - 0.5, d.y + 2, 6, 'warm', 0.45);
+      } else if (!ending) {
         // A little rounded pod with a thin ink edge (double detail).
         const F = FINE;
         ctx.fillStyle = PAL.ink;

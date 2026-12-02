@@ -1,4 +1,4 @@
-import { PAL } from './config.js?v=0.38.5';
+import { PAL } from './config.js?v=0.38.6';
 
 // Level 1's bullets and warnings in the new look (finishing level 1's
 // redesign, step 2): every enemy fires its own bullet, a different shape

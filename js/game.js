@@ -1,26 +1,27 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.5';
-import { SPRITES } from './sprites.js?v=0.38.5';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.5';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.5';
-import { Background } from './background.js?v=0.38.5';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.5';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.5';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.5';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.5';
-import { sfx } from './audio.js?v=0.38.5';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.5';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.5';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.5';
-import { Blasts } from './blasts.js?v=0.38.5';
-import { Speech } from './speech.js?v=0.38.5';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.5';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.5';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.5';
-import { look, isNew } from './look.js?v=0.38.5';
-import { Fx, SHARDS } from './fx.js?v=0.38.5';
-import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.5';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.5';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.5';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.6';
+import { SPRITES } from './sprites.js?v=0.38.6';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.6';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.6';
+import { Background } from './background.js?v=0.38.6';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.6';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.6';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.6';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.6';
+import { sfx } from './audio.js?v=0.38.6';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.6';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.6';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.6';
+import { Blasts } from './blasts.js?v=0.38.6';
+import { Speech } from './speech.js?v=0.38.6';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.6';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.6';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.6';
+import { look, isNew } from './look.js?v=0.38.6';
+import { Fx, SHARDS } from './fx.js?v=0.38.6';
+import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.6';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.6';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.6';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.6';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -173,7 +174,12 @@ export class Game {
     const boss = this.level.boss && ENEMY_TYPES[this.level.boss];
     if (boss && boss.prepare) boss.prepare();
     if (this.level.number !== 1) forgetRockjaw(); // (the new look's Rockjaw: big pictures, no longer needed)
-    if (isNew()) bulletArt(look.k); // (the new look's bullets, glints and "!" tags: painted now, never mid-play)
+    if (isNew()) {
+      // (the new look's bullets, glints and "!" tags, and its pickups,
+      // drone and rockets: painted now, never mid-play)
+      bulletArt(look.k);
+      gearArt(look.k);
+    }
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
     if (this.startAt === 'checkpoint') {
@@ -278,6 +284,13 @@ export class Game {
   // Specials and extra lives go to the weapon system; the rest are
   // automatic power-ups.
   collectPickup(kind) {
+    if (isNew()) {
+      // (the new look) A flash and a small ring of its colour as you grab it.
+      const p = this.player;
+      const col = ORB_LIGHT[kind] || CAP_LIGHT[kind] || 'warm';
+      this.fx.flash(p.x + p.w / 2, p.y + p.h / 2, 26, col, 0.75, 0.25);
+      this.fx.shock(p.x + p.w / 2, p.y + p.h / 2, 16, 0.3);
+    }
     if (POWERUPS[kind]) this.powerups.collect(kind);
     else this.weapons.collect(kind);
   }
@@ -1249,7 +1262,12 @@ export class Game {
       const blink = !pk.magnet && pk.x < 40 && Math.floor(pk.t * 8) % 2 === 0;
       const lit = Math.floor(pk.t * 4) % 2 === 0;
       const kind = this.resolvePickup(pk.kind);
-      if (POWERUPS[kind]) drawOrb(ctx, kind, snap(pk.x), snap(pk.y), lit);
+      const G = isNew() && gearArt(look.k);
+      if (G && (G.orb[kind] || G.capsule[kind])) {
+        // (the new look: a glass orb or a metal capsule, glowing its colour)
+        ctx.drawImage((G.orb[kind] || G.capsule[kind])[lit ? 1 : 0], snap(pk.x), snap(pk.y));
+        this.fx.glow(pk.x + 4.5, pk.y + 4.5, lit ? 11 : 9, ORB_LIGHT[kind] || CAP_LIGHT[kind], lit ? 0.5 : 0.32);
+      } else if (POWERUPS[kind]) drawOrb(ctx, kind, snap(pk.x), snap(pk.y), lit);
       else drawCapsule(ctx, kind, snap(pk.x), snap(pk.y), lit);
       if (blink) {
         ctx.fillStyle = PAL.cream;

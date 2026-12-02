@@ -1,8 +1,10 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.5';
-import { drawText } from './font.js?v=0.38.5';
-import { FINE } from './detail.js?v=0.38.5';
-import { sfx } from './audio.js?v=0.38.5';
-import { buzz } from './feedback.js?v=0.38.5';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.6';
+import { drawText } from './font.js?v=0.38.6';
+import { FINE } from './detail.js?v=0.38.6';
+import { sfx } from './audio.js?v=0.38.6';
+import { buzz } from './feedback.js?v=0.38.6';
+import { look, isNew } from './look.js?v=0.38.6';
+import { gearArt, drawBomb, drawLaser } from './gear.js?v=0.38.6';
 
 // Special weapons and pickups.
 // The player carries ONE special at a time. A pickup gives some shots;
@@ -97,6 +99,7 @@ export class Weapons {
       this.bombs.push({ x: nose.x - 6, y: nose.y, r: 0, hit: new Set() });
       g.shake = Math.max(g.shake, 4);
       g.flash = 0.12;
+      if (isNew()) g.fx.flash(nose.x - 6, nose.y, 60, 'hot', 0.9, 0.3);
       sfx.bomb();
       buzz(60);
     } else if (this.kind === 'rockets') {
@@ -130,7 +133,10 @@ export class Weapons {
         }
       }
       for (const s of g.enemyShots) {
-        if (Math.hypot(s.x - b.x, s.y - b.y) < b.r) s.dead = true;
+        if (!s.dead && Math.hypot(s.x - b.x, s.y - b.y) < b.r) {
+          s.dead = true;
+          if (isNew()) g.fx.flash(s.x, s.y, 7, 'pale', 0.5, 0.12); // (each wiped bullet pops)
+        }
       }
       // ...and shatters every slab of ice it reaches.
       for (const s of g.terrain.slabs) {
@@ -169,11 +175,17 @@ export class Weapons {
       if (r.trail.length > 6) r.trail.shift();
       r.x += r.vx * dt;
       r.y += r.vy * dt;
+      if (isNew()) {
+        // (the new look: fire and smoke streaming from its tail)
+        const sp2 = Math.hypot(r.vx, r.vy) || 1;
+        g.fx.puff(r.x - (r.vx / sp2) * 3, r.y - (r.vy / sp2) * 3, -r.vx, -r.vy);
+      }
       for (const e of g.enemies) {
         if (e.dead) continue;
         if (g.strike(e, r.x - 2, r.y - 1, 4, 3, ROCKET_DAMAGE)) {
           r.dead = true;
-          g.burst(r.x, r.y, 8, 60);
+          if (isNew()) g.fx.explode(r.x, r.y, 0.4, { shards: null });
+          else g.burst(r.x, r.y, 8, 60);
           break;
         }
       }
@@ -203,7 +215,10 @@ export class Weapons {
           }
         }
         for (const s of g.enemyShots) {
-          if (s.x > x0 && Math.abs(s.y - y) < 4) s.dead = true;
+          if (!s.dead && s.x > x0 && Math.abs(s.y - y) < 4) {
+            s.dead = true;
+            if (isNew()) g.fx.flash(s.x, s.y, 7, 'cool', 0.6, 0.12);
+          }
         }
         // It cuts straight through ice, breaking it as it goes.
         for (const s of g.terrain.slabs) {
@@ -219,6 +234,10 @@ export class Weapons {
   }
 
   draw(ctx, snap) {
+    if (isNew()) {
+      this.drawNew(ctx, snap);
+      return;
+    }
     for (const b of this.bombs) {
       const k = b.r / (VIEW_W * 1.3);
       ctx.strokeStyle = k < 0.5 ? PAL.amberLight : PAL.amberSoft;
@@ -271,6 +290,26 @@ export class Weapons {
       ctx.fillStyle = PAL.cream;
       ctx.fillRect(x0 - 1, y - 3, 2, 6);
       ctx.fillRect(x0 - 1.5, y - 2.5, 3, 5);
+    }
+  }
+
+  // The new look: the bomb a shockwave of light, rockets as small 3D
+  // missiles (their fire and smoke come from the effects), the laser a beam
+  // of layered light.
+  drawNew(ctx, snap) {
+    const g = this.game;
+    for (const b of this.bombs) drawBomb(ctx, b.x, b.y, b.r, VIEW_W * 1.3, g.time);
+    const frames = gearArt(look.k).rocket;
+    for (const r of this.rockets) {
+      const h = Math.round(Math.atan2(r.vy, r.vx) / ((Math.PI * 2) / frames.length));
+      const f = frames[((h % frames.length) + frames.length) % frames.length];
+      ctx.drawImage(f, snap(r.x - 4.5), snap(r.y - 4.5));
+      g.fx.glow(r.x - (r.vx / (Math.hypot(r.vx, r.vy) || 1)) * 3, r.y - (r.vy / (Math.hypot(r.vx, r.vy) || 1)) * 3, 6, 'warm', 0.5);
+    }
+    if (this.laser && this.laser.x0 !== undefined) {
+      const L = this.laser;
+      drawLaser(ctx, L.x0, L.y, VIEW_W, L.t, LASER_TIME);
+      for (let x = L.x0 + 6; x < VIEW_W; x += 26) g.fx.glow(x, L.y, 9, 'cool', 0.35);
     }
   }
 
