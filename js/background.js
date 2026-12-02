@@ -1,10 +1,10 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.4';
-import { FAR_ROCKS } from './rockart.js?v=0.38.4';
-import { fillDisc, seeded } from './util.js?v=0.38.4';
-import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.38.4';
-import { WhiteFront } from './whitefront.js?v=0.38.4';
-import { isNew } from './look.js?v=0.38.4';
-import { Belt2 } from './belt2.js?v=0.38.4';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.5';
+import { FAR_ROCKS } from './rockart.js?v=0.38.5';
+import { fillDisc, seeded } from './util.js?v=0.38.5';
+import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.38.5';
+import { WhiteFront } from './whitefront.js?v=0.38.5';
+import { isNew } from './look.js?v=0.38.5';
+import { Belt2 } from './belt2.js?v=0.38.5';
 
 // Deep-space backdrop: a slow distant amber sun, a band of dust, distant
 // asteroids and four layers of stars moving at different speeds, which
