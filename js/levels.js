@@ -1,5 +1,5 @@
-import { PATTERNS } from './waves.js?v=0.38.5';
-import { SNOW_FLOOR } from './whitefront.js?v=0.38.5';
+import { PATTERNS } from './waves.js?v=0.38.6';
+import { SNOW_FLOOR } from './whitefront.js?v=0.38.6';
 
 // Level scripts. Each event is [seconds from the start, pattern, options].
 // The final 'boss' event waits for the screen to clear, flashes a warning

@@ -1,4 +1,4 @@
-import { look } from './look.js?v=0.38.5';
+import { look } from './look.js?v=0.38.6';
 
 // The new look's effects (the look sample, after v0.37.0): light, staged
 // explosions, sparks, wreckage and tumbling wrecks. Nothing here changes
@@ -147,6 +147,12 @@ export class Fx {
     // (only the huge ones hold the picture a moment: a boss's blasts, your
     // own ship; a pause on every gunship felt like a stutter)
     if (size >= 1.4) this.stop = Math.max(this.stop, Math.min(0.07, 0.02 + size * 0.02));
+  }
+
+  // A puff of exhaust behind a rocket: a lick of fire turning to smoke.
+  puff(x, y, vx = 0, vy = 0) {
+    const rnd = Math.random;
+    this.blobs.push({ x: x + (rnd() - 0.5) * 0.8, y: y + (rnd() - 0.5) * 0.8, vx: vx * 0.15, vy: vy * 0.15, r: 0.9 + rnd() * 0.5, t: 0, fire: 0.05 + rnd() * 0.05, smoke: 0.3 + rnd() * 0.25, heat: 1 });
   }
 
   // A shockwave ring on its own (a roar).
