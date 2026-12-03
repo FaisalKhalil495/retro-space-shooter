@@ -1,5 +1,5 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.38.8';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.38.8';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.38.9';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.38.9';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards

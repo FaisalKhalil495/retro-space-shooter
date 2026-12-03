@@ -1,28 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.8';
-import { SPRITES } from './sprites.js?v=0.38.8';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.8';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.8';
-import { Background } from './background.js?v=0.38.8';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.8';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.8';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.8';
-import { sfx } from './audio.js?v=0.38.8';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.8';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.8';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.8';
-import { Blasts } from './blasts.js?v=0.38.8';
-import { Speech } from './speech.js?v=0.38.8';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.8';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.8';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.8';
-import { look, isNew } from './look.js?v=0.38.8';
-import { Fx, SHARDS } from './fx.js?v=0.38.8';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip } from './models.js?v=0.38.8';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.8';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.8';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.8';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.38.8';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.9';
+import { SPRITES } from './sprites.js?v=0.38.9';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.9';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.9';
+import { Background } from './background.js?v=0.38.9';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.9';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.9';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.9';
+import { sfx } from './audio.js?v=0.38.9';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.9';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.9';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.9';
+import { Blasts } from './blasts.js?v=0.38.9';
+import { Speech } from './speech.js?v=0.38.9';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.9';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.9';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.9';
+import { look, isNew } from './look.js?v=0.38.9';
+import { Fx, SHARDS } from './fx.js?v=0.38.9';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip } from './models.js?v=0.38.9';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.9';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.9';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.9';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.38.9';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -184,6 +184,7 @@ export class Game {
       bulletArt(look.k);
       gearArt(look.k);
       lifeShip(look.k);
+      art('gravel', look.k).sets.forEach((set) => set.all()); // (gravel chips: any level may throw some)
     }
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
@@ -1452,7 +1453,7 @@ export class Game {
         // from behind.
         const M = bulletArt(look.k).marker;
         const cx = m.x + 0.5;
-        const cy = m.y + 3.5;
+        const cy = clamp(m.y + 3.5, 6, VIEW_H - 6); // (the whole tag on screen)
         ctx.drawImage(M.tag, snap(cx - 6), snap(cy - 6));
         const arrow = m.dir === 'left' ? [M.right, 9, 0] : m.dir === 'up' ? [M.up, 0, -8.5] : m.dir === 'right' ? [M.left, -9, 0] : [M.down, 0, 8.5];
         const [a, ax, ay] = arrow;
@@ -1546,11 +1547,11 @@ export class Game {
           ctx.lineTo(x + ex + 0.5 - w, y + ey);
           ctx.fill();
         }
-        this.fx.glow(p.x + ex - 1, p.y + ey, 6 + len * 0.8, 'warm', 0.45);
+        this.fx.glow(p.x + ex - 1, p.y + ey, 6 + len * 0.8, 'warm', off ? 0.14 : 0.45);
       }
       ctx.drawImage(f, x - A.pad, y - A.pad);
+      if (fxs.fire) this.drawWingFire(ctx, x + fxs.fire[0], y + fxs.fire[1], off ? 0.3 : 1);
       ctx.globalAlpha = 1;
-      if (fxs.fire) this.drawWingFire(ctx, x + fxs.fire[0], y + fxs.fire[1]);
       if (p.invuln > 0 && this.state === 'playing') this.fx.glow(p.x + 9, p.y + 5.5, 11, 'cool', 0.22 + 0.14 * Math.sin(this.time * 14));
       return;
     }
@@ -1594,7 +1595,7 @@ export class Game {
   }
 
   // A small fire flickering on your damaged wing (new look).
-  drawWingFire(ctx, x, y) {
+  drawWingFire(ctx, x, y, a = 1) {
     const t = this.time;
     for (const [h, w, c] of [[4.4, 2.8, '#c8553f'], [3.1, 1.9, '#f2864e'], [1.8, 1.1, '#ffcf8a']]) {
       const k = 0.75 + 0.25 * Math.sin(t * 31 + h * 3) + Math.random() * 0.15;
@@ -1606,7 +1607,7 @@ export class Game {
       ctx.closePath();
       ctx.fill();
     }
-    this.fx.glow(x, y - 1.5, 7, 'warm', 0.5);
+    this.fx.glow(x, y - 1.5, 7, 'warm', 0.5 * a);
   }
 
   // The new look's score bar: a lost health cell flashes and breaks; the

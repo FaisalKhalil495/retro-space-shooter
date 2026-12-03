@@ -1,12 +1,12 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.8';
-import { ROCKJAW } from './rockart.js?v=0.38.8';
-import { sfx } from './audio.js?v=0.38.8';
-import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.8';
-import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.8';
-import { look, isNew } from './look.js?v=0.38.8';
-import { SHARDS } from './fx.js?v=0.38.8';
-import { art } from './models.js?v=0.38.8';
-import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.38.8';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.9';
+import { ROCKJAW } from './rockart.js?v=0.38.9';
+import { sfx } from './audio.js?v=0.38.9';
+import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.9';
+import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.9';
+import { look, isNew } from './look.js?v=0.38.9';
+import { SHARDS } from './fx.js?v=0.38.9';
+import { art } from './models.js?v=0.38.9';
+import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.38.9';
 
 // ROCKJAW · THE LIVING ASTEROID — boss of The Outer Belt.
 //
@@ -653,26 +653,32 @@ function drawNew(e, ctx, snap, g) {
     return true;
   }
   ctx.drawImage(pic, snap(cx - half), snap(cy - half));
-  if (e.flash > 0) {
+  const hit = e.flash > 0;
+  if (hit) {
     // Hit: a pale wash over him (a solid pale shape that big was glaring).
     ctx.globalAlpha = 0.5;
     ctx.drawImage(pic.flash, snap(cx - half), snap(cy - half));
     ctx.globalAlpha = 1;
-    return true;
   }
+  // (the eye and cracks of the stage the picture shows: a later stage's
+  // pictures may still be being painted)
+  const shown = pic.damage ?? stage;
   const mouthOpen = Math.round(clamp(e.jaw, 0, 1) * (JAW_STEPS - 1)) / (JAW_STEPS - 1);
   const eye = eyeSpot(mouthOpen);
   const ex = cx + eye.x;
   const ey = cy + eye.y;
-  if (stage === 0) {
+  if (shown === 0) {
     // His eye follows you: a slit pupil and a glint, drawn live.
-    const pc = g.playerCenter();
-    const dx = clamp((pc.x - ex) / 60, -0.6, 0.6);
-    const dy = clamp((pc.y - ey) / 50, -0.45, 0.45);
-    ctx.fillStyle = '#120608';
-    ctx.fillRect(fine(ex + dx - 1.6), fine(ey + dy - 0.35), 3.25, 0.75);
-    ctx.fillStyle = '#fff1cf';
-    ctx.fillRect(fine(ex + 0.6), fine(ey - 0.9), 0.5, 0.5);
+    if (!hit) {
+      const pc = g.playerCenter();
+      const dx = clamp((pc.x - ex) / 60, -0.6, 0.6);
+      const dy = clamp((pc.y - ey) / 50, -0.45, 0.45);
+      ctx.fillStyle = '#120608';
+      ctx.fillRect(fine(ex + dx - 1.6), fine(ey + dy - 0.35), 3.25, 0.75);
+      ctx.fillStyle = '#fff1cf';
+      ctx.fillRect(fine(ex + 0.6), fine(ey - 0.9), 0.5, 0.5);
+    }
+    // (the warning shows even while he flashes from a hit)
     // A charge is coming: the eye blazes (a warning).
     if (e.eyeFlash && Math.floor(g.time * 16) % 2 === 0) {
       ctx.fillStyle = '#efe3cf';
@@ -687,7 +693,7 @@ function drawNew(e, ctx, snap, g) {
   // His throat glows as he opens up; his lava cracks pulse like breathing.
   const m = mouth(e);
   if (e.jaw > 0.15) fx.glow(m.x + 6 + wx, m.y + wy, 6 + e.jaw * 9, 'red', 0.32 * e.jaw);
-  cracksAt(stage).forEach((p, i) => fx.glow(cx + p.x, cy + p.y, 5, 'warm', 0.16 + 0.12 * Math.sin(g.time * 2.4 + i * 1.7)));
+  cracksAt(shown).forEach((p, i) => fx.glow(cx + p.x, cy + p.y, 5, 'warm', 0.16 + 0.12 * Math.sin(g.time * 2.4 + i * 1.7)));
   return true;
 }
 

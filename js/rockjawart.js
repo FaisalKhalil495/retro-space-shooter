@@ -1,4 +1,4 @@
-import { Mesh, V, turn, renderSteps } from './model.js?v=0.38.8';
+import { Mesh, V, turn, renderSteps } from './model.js?v=0.38.9';
 
 // ROCKJAW in the new look (the owner's pick "1 Faithful" of three designs,
 // after v0.38.3): today's Rockjaw rebuilt as lit stone. Grey-mauve rock,
@@ -425,6 +425,8 @@ export function paintRockjaw(k, ms) {
 // The picture for his mouth at `jaw` (0..1) at a damage stage, or the
 // nearest one that's ready (his healthier looks if this stage isn't painted
 // yet). null if none is.
+// (The picture's .damage says which stage it really shows: a later one may
+// not be painted yet.)
 export function jawPicture(k, damage, jaw) {
   const s = rockjawArt(k);
   const want = Math.round(Math.min(1, Math.max(0, jaw)) * (JAW_STEPS - 1));
@@ -432,7 +434,10 @@ export function jawPicture(k, damage, jaw) {
     const set = s.jaws[d];
     for (let off = 0; off < JAW_STEPS; off++) {
       const p = set.get(want - off) || set.get(want + off);
-      if (p) return p;
+      if (p) {
+        p.damage = d; // (which stage it shows, if not the one asked for)
+        return p;
+      }
     }
   }
   return null;

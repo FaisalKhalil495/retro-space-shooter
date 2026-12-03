@@ -1,15 +1,15 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.8';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
-import { FINE, detailCanvas } from './detail.js?v=0.38.8';
-import { fillDisc } from './util.js?v=0.38.8';
-import { SPRITES } from './sprites.js?v=0.38.8';
-import { drawOrb } from './powerups.js?v=0.38.8';
-import { drawCapsule } from './weapons.js?v=0.38.8';
-import { LEVELS } from './levels.js?v=0.38.8';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.38.8';
-import { save, TOP, bestScore } from './save.js?v=0.38.8';
-import { isNew } from './look.js?v=0.38.8';
-import { whiteFrontArt } from './whitefront.js?v=0.38.8';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.9';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
+import { FINE, detailCanvas } from './detail.js?v=0.38.9';
+import { fillDisc } from './util.js?v=0.38.9';
+import { SPRITES } from './sprites.js?v=0.38.9';
+import { drawOrb } from './powerups.js?v=0.38.9';
+import { drawCapsule } from './weapons.js?v=0.38.9';
+import { LEVELS } from './levels.js?v=0.38.9';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.38.9';
+import { save, TOP, bestScore } from './save.js?v=0.38.9';
+import { isNew } from './look.js?v=0.38.9';
+import { whiteFrontArt } from './whitefront.js?v=0.38.9';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"
