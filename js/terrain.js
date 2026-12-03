@@ -1,6 +1,6 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.7';
-import { seeded } from './util.js?v=0.38.7';
-import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.38.7';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.8';
+import { seeded } from './util.js?v=0.38.8';
+import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.38.8';
 
 // Solid things in the way, for levels that have them:
 //   - Rust Moon (and later the Ember Mines' tunnels): a floor strip along the

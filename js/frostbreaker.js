@@ -1,12 +1,12 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.38.7';
-import { sfx } from './audio.js?v=0.38.7';
-import { clamp, fillDisc } from './util.js?v=0.38.7';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.38.7';
-import { METAL, MOLTEN } from './gore.js?v=0.38.7';
-import { BOMB_DAMAGE } from './weapons.js?v=0.38.7';
-import { GROUND_SPEED } from './terrain.js?v=0.38.7';
-import { burstRing } from './wolves.js?v=0.38.7';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.38.7';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.38.8';
+import { sfx } from './audio.js?v=0.38.8';
+import { clamp, fillDisc } from './util.js?v=0.38.8';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.38.8';
+import { METAL, MOLTEN } from './gore.js?v=0.38.8';
+import { BOMB_DAMAGE } from './weapons.js?v=0.38.8';
+import { GROUND_SPEED } from './terrain.js?v=0.38.8';
+import { burstRing } from './wolves.js?v=0.38.8';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.38.8';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //

@@ -1,4 +1,4 @@
-import { DETAIL, fillCrisp, crispOf } from './detail.js?v=0.38.7';
+import { DETAIL, fillCrisp, crispOf } from './detail.js?v=0.38.8';
 
 // Small maths helpers shared across the game.
 export function clamp(v, lo, hi) {

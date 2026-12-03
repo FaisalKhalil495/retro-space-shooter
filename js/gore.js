@@ -1,7 +1,7 @@
-import { VIEW_H } from './config.js?v=0.38.7';
-import { save } from './save.js?v=0.38.7';
-import { fillDisc } from './util.js?v=0.38.7';
-import { FINE } from './detail.js?v=0.38.7';
+import { VIEW_H } from './config.js?v=0.38.8';
+import { save } from './save.js?v=0.38.8';
+import { fillDisc } from './util.js?v=0.38.8';
+import { FINE } from './detail.js?v=0.38.8';
 
 // Blood, gore and debris. Only living creatures bleed: weavers lightly,
 // Rockjaw fully. Machines and the player explode instead (see blasts.js).
