@@ -1,27 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.7';
-import { SPRITES } from './sprites.js?v=0.38.7';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.7';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.7';
-import { Background } from './background.js?v=0.38.7';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.7';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.7';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.7';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.7';
-import { sfx } from './audio.js?v=0.38.7';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.7';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.7';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.7';
-import { Blasts } from './blasts.js?v=0.38.7';
-import { Speech } from './speech.js?v=0.38.7';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.7';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.7';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.7';
-import { look, isNew } from './look.js?v=0.38.7';
-import { Fx, SHARDS } from './fx.js?v=0.38.7';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines } from './models.js?v=0.38.7';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.7';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.7';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.7';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.8';
+import { SPRITES } from './sprites.js?v=0.38.8';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.8';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.8';
+import { Background } from './background.js?v=0.38.8';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.8';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.8';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.8';
+import { sfx } from './audio.js?v=0.38.8';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.8';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.8';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.8';
+import { Blasts } from './blasts.js?v=0.38.8';
+import { Speech } from './speech.js?v=0.38.8';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.8';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.8';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.8';
+import { look, isNew } from './look.js?v=0.38.8';
+import { Fx, SHARDS } from './fx.js?v=0.38.8';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, lifeShip } from './models.js?v=0.38.8';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.8';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.8';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.8';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.38.8';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -154,6 +155,9 @@ export class Game {
     this.darkenTarget = 0;
     this.title = null;
     this.quip = '';
+    // (the new look's score bar: when each health cell was lost, and the
+    // pale strip on the boss bar easing down after a hit)
+    this.hud = { health: PLAYER.health, lost: [], trail: 1, hold: 0 };
     this.gore.reset();
     this.blasts.reset();
     this.speech.reset();
@@ -179,6 +183,7 @@ export class Game {
       // drone and rockets: painted now, never mid-play)
       bulletArt(look.k);
       gearArt(look.k);
+      lifeShip(look.k);
     }
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
@@ -490,8 +495,10 @@ export class Game {
     this.timers.push({ t: delay, fn });
   }
 
-  showToast(text) {
-    this.toast = { text, t: 1.4 };
+  // A short message under the score bar; bad: a warning (the new look gives
+  // it a red edge).
+  showToast(text, bad = false) {
+    this.toast = { text, t: 1.4, bad };
   }
 
   // The best target near a point (for homing rockets). Real fighters only:
@@ -799,11 +806,13 @@ export class Game {
     }
     this.particles = this.particles.filter((q) => q.life > 0);
     for (const pp of this.popups) {
+      pp.life ??= pp.t;
       pp.t -= dt;
       pp.y -= 10 * dt;
     }
     this.popups = this.popups.filter((pp) => pp.t > 0);
     if (this.toast && (this.toast.t -= dt) <= 0) this.toast = null;
+    this.updateHud(dt);
     if (this.banner && (this.banner.t += dt) > 3.6) this.banner = null;
     if (this.warning && (this.warning.t += dt) > 2.6) this.warning = null;
     this.shake = Math.max(0, this.shake - dt * 14);
@@ -1156,7 +1165,7 @@ export class Game {
     buzz(HAPTIC.hurt);
     sfx.hurt();
     if (this.health === 1) {
-      this.showToast('HULL CRITICAL');
+      this.showToast('HULL CRITICAL', true);
       this.lowBeep = 0.6;
     }
   }
@@ -1193,7 +1202,7 @@ export class Game {
     // A boss says its kill line in a speech bubble; anything else gets a
     // caption at the top of the screen.
     if (bossTalks) this.say(this.boss, this.quip);
-    else if (this.lives > 0) this.showToast(this.quip);
+    else if (this.lives > 0) this.showToast(this.quip, true);
   }
 
   respawn() {
@@ -1464,7 +1473,8 @@ export class Game {
     }
 
     for (const pp of this.popups) {
-      drawTextCentered(ctx, pp.text, snap(pp.x), snap(pp.y), PAL.amberLight);
+      if (isNew()) drawPopup(ctx, pp.text, snap(pp.x), snap(pp.y), (pp.life ?? pp.t) - pp.t, pp.life ?? pp.t);
+      else drawTextCentered(ctx, pp.text, snap(pp.x), snap(pp.y), PAL.amberLight);
     }
     ctx.restore();
 
@@ -1526,7 +1536,54 @@ export class Game {
     drawShip(ctx, snap(p.x), snap(p.y), len);
   }
 
+  // The new look's score bar: a lost health cell flashes and breaks; the
+  // boss bar's pale strip (the damage just done) waits a moment, then eases
+  // down to the health left.
+  updateHud(dt) {
+    const h = this.hud;
+    if (!h) return;
+    if (this.health < h.health) for (let i = Math.max(0, this.health); i < h.health; i++) h.lost[i] = this.time;
+    h.health = this.health;
+    const b = this.boss;
+    const frac = b ? Math.max(0, b.hp) / b.maxHp : 1;
+    if (frac > h.trail) h.trail = frac;
+    if (b && b.flash > 0) h.hold = 0.45;
+    if ((h.hold -= dt) <= 0) h.trail = Math.max(frac, h.trail - dt * 0.35);
+  }
+
+  drawHudNew(ctx) {
+    const k = look.k;
+    const pw = this.powerups;
+    const powerups = [];
+    for (const kind of ['shield', 'spread', 'rapid', 'wingman']) {
+      const t = pw.timers[kind] || 0;
+      if (t <= 0) continue;
+      powerups.push({ kind, frac: t / POWERUPS[kind].dur, blink: t < 2 && Math.floor(this.time * 8) % 2 === 0, hits: kind === 'shield' ? pw.shieldHits : 0 });
+    }
+    drawScoreBar(ctx, { k, score: this.score, health: this.health, max: PLAYER.health, lives: this.lives, time: this.time, lost: this.hud.lost, powerups });
+    const W = this.weapons;
+    if (this.state !== 'clear') drawSpecialSlot(ctx, { k, kind: W.kind, ammo: W.ammo, max: W.kind ? SPECIALS[W.kind].max : 0, time: this.time });
+    const boss = this.boss;
+    if (boss && this.bossOnScreen()) drawBossBar(ctx, { name: boss.T.name, frac: Math.max(0, boss.hp) / boss.maxHp, trail: this.hud.trail, flash: boss.flash > 0, time: this.time });
+    if (this.toast) drawToast(ctx, this.toast.text, 1.4 - this.toast.t, 1.4, this.toast.bad);
+    if (this.banner) drawBanner(ctx, this.level.number, this.level.name, this.banner.t);
+    if (this.warning) drawWarning(ctx, ENEMY_TYPES[this.level.boss].name, this.warning.t, this.time);
+    if (this.title) drawTitleCard(ctx, this.title.T.name, this.title.T.title, this.title.t, TITLE_TIME);
+    if (this.state === 'clear') drawClear(ctx, { t: this.stateTimer, name: this.level.name, lives: this.lives, bonusEach: LIFE_BONUS, score: this.score, next: this.nextLine(), time: this.time });
+  }
+
+  // The level-clear screen's line about what comes next (long level names
+  // drop the "LEVEL n" part so the line still fits).
+  nextLine() {
+    const next = LEVELS[this.levelIndex + 1];
+    let line = this.practice ? 'PRACTICE COMPLETE' : next ? 'NEXT  LEVEL ' + next.number + '  ' + next.name : 'MORE LEVELS COMING SOON';
+    if (next && textWidth(line) > VIEW_W - 8) line = 'NEXT  ' + next.name;
+    if (next && textWidth(line) > VIEW_W - 8) line = next.name;
+    return line;
+  }
+
   drawHud(ctx) {
+    if (isNew()) return this.drawHudNew(ctx);
     const score = String(this.score).padStart(6, '0');
     drawText(ctx, score, 3.5, 2.5, PAL.ink); // a half-pixel shadow
     drawText(ctx, score, 3, 2, PAL.cream);
@@ -1633,14 +1690,7 @@ export class Game {
         drawTextCentered(ctx, `LIVES BONUS ${this.lives} X ${LIFE_BONUS}`, VIEW_W / 2, 64, PAL.bluePale);
       }
       if (t > 1.4) drawTextCentered(ctx, 'SCORE ' + score, VIEW_W / 2, 76, PAL.amberLight);
-      const next = LEVELS[this.levelIndex + 1];
-      if (t > 2) {
-        // Long level names drop the "LEVEL n" part so the line still fits.
-        let line = this.practice ? 'PRACTICE COMPLETE' : next ? 'NEXT  LEVEL ' + next.number + '  ' + next.name : 'MORE LEVELS COMING SOON';
-        if (next && textWidth(line) > VIEW_W - 8) line = 'NEXT  ' + next.name;
-        if (next && textWidth(line) > VIEW_W - 8) line = next.name;
-        drawTextCentered(ctx, line, VIEW_W / 2, 96, PAL.textDim);
-      }
+      if (t > 2) drawTextCentered(ctx, this.nextLine(), VIEW_W / 2, 96, PAL.textDim);
       if (t > 3 && Math.floor(this.time * 2.5) % 2 === 0) {
         drawTextCentered(ctx, 'TAP TO CONTINUE', VIEW_W / 2, 112, PAL.amberLight);
       }

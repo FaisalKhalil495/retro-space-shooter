@@ -1,10 +1,10 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.7';
-import { drawText } from './font.js?v=0.38.7';
-import { FINE } from './detail.js?v=0.38.7';
-import { sfx } from './audio.js?v=0.38.7';
-import { buzz } from './feedback.js?v=0.38.7';
-import { look, isNew } from './look.js?v=0.38.7';
-import { gearArt, drawBomb, drawLaser } from './gear.js?v=0.38.7';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.8';
+import { drawText } from './font.js?v=0.38.8';
+import { FINE } from './detail.js?v=0.38.8';
+import { sfx } from './audio.js?v=0.38.8';
+import { buzz } from './feedback.js?v=0.38.8';
+import { look, isNew } from './look.js?v=0.38.8';
+import { gearArt, drawBomb, drawLaser } from './gear.js?v=0.38.8';
 
 // Special weapons and pickups.
 // The player carries ONE special at a time. A pickup gives some shots;
@@ -89,7 +89,7 @@ export class Weapons {
     const p = g.player;
     if (!this.kind || this.ammo <= 0) {
       sfx.empty();
-      g.showToast('NO SPECIAL WEAPON');
+      g.showToast('NO SPECIAL WEAPON', true);
       return;
     }
     if (this.kind === 'laser' && this.laser) return; // still firing

@@ -678,6 +678,11 @@ rock, pickups reachable) before the first hand-over.
   direction questions; keep every round's sheet so the owner can point
   back at one. Also: a craft seen side-on is mostly its side view; a
   tailless jet is a sliver from the side, so judge designs at play size.
+- Step 4, the score bar (v0.38.8): the owner didn't answer the first
+  sheet (the ship redesign came up in between); redrawing it with the
+  new ship before asking again kept the decision about what they'd
+  actually see. A yes/no question with two buttons got an answer at once
+  after a long open question had gone unanswered: on a phone, offer taps.
 - A test that fails on code from an earlier release (the bomb's glow was
   drawn from a picture too small for it, v0.38.6) is still ours to fix in
   this release, not to wave through as "pre-existing".

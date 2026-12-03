@@ -1,6 +1,6 @@
-import { PAL } from './config.js?v=0.38.7';
-import { seeded } from './util.js?v=0.38.7';
-import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.38.7';
+import { PAL } from './config.js?v=0.38.8';
+import { seeded } from './util.js?v=0.38.8';
+import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.38.8';
 
 // Asteroids and Rockjaw are drawn by code rather than by hand: a lumpy
 // circle, shaded from the top-left with a pixel-art checkerboard "dither"

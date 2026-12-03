@@ -3079,6 +3079,78 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// The score bar and on-screen writing in the new look (v0.38.8): the
+// lives are the Corsair's picture, a lost health cell is noted, the boss
+// bar's pale strip waits after a hit and then eases down, and the level
+// banner, a message, the warning, the name card and the level-clear screen
+// all draw without a script error; today's look still draws its own.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=1&look=4&start=boss');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { lifeShip } = await import('/js/models.js' + v);
+    const { look } = await import('/js/look.js' + v);
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const ship = lifeShip(look.k);
+    let lives = 0;
+    const inner = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (img === ship) lives++;
+      return inner.call(this, img, ...a);
+    };
+    const step = (n) => {
+      for (let i = 0; i < n; i++) {
+        g.player.invuln = 1;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: true, special: false, tap: false });
+        g.draw(ctx, (q) => Math.round(q * 2) / 2);
+      }
+    };
+    const out = {};
+    step(60); // the banner, then the warning
+    out.warned = !!g.warning || g.reachedBoss;
+    while (!(g.title && g.title.t > 1) && g.time < 40) step(5);
+    out.nameCard = !!g.title;
+    out.lives = lives > 0;
+    g.showToast('HULL CRITICAL', true);
+    g.player.invuln = 0;
+    g.hurtPlayer(1);
+    step(2);
+    out.lostNoted = g.hud.lost.filter((t) => t >= 0).length === 1;
+    while (!g.bossOnScreen() && g.time < 60) step(5);
+    g.boss.hp = Math.round(g.boss.maxHp * 0.7);
+    g.boss.flash = 0.1;
+    step(3);
+    const after = g.hud.trail;
+    out.trailWaits = after > 0.71;
+    step(150);
+    out.trailEases = g.hud.trail < after && g.hud.trail >= 0.69;
+    g.levelClear();
+    step(240);
+    out.cleared = g.state === 'clear';
+    const { setLook } = await import('/js/look.js' + v);
+    setLook(1);
+    lives = 0;
+    step(5);
+    out.todayOwn = lives === 0;
+    return out;
+  });
+  const ok = Object.values(r).every((x) => x === true) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  score bar and on-screen writing in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

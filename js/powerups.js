@@ -1,10 +1,10 @@
-import { PAL, PLAYER } from './config.js?v=0.38.7';
-import { sfx } from './audio.js?v=0.38.7';
-import { buzz } from './feedback.js?v=0.38.7';
-import { fillDisc } from './util.js?v=0.38.7';
-import { FINE } from './detail.js?v=0.38.7';
-import { look, isNew } from './look.js?v=0.38.7';
-import { gearArt, drawShield } from './gear.js?v=0.38.7';
+import { PAL, PLAYER } from './config.js?v=0.38.8';
+import { sfx } from './audio.js?v=0.38.8';
+import { buzz } from './feedback.js?v=0.38.8';
+import { fillDisc } from './util.js?v=0.38.8';
+import { FINE } from './detail.js?v=0.38.8';
+import { look, isNew } from './look.js?v=0.38.8';
+import { gearArt, drawShield } from './gear.js?v=0.38.8';
 
 // Automatic power-ups: they work the moment you fly into them, no button.
 // They're drawn as ROUND orbs, so they never get mixed up with the square
@@ -133,7 +133,7 @@ export class PowerUps {
     buzz(30);
     if (this.shieldHits <= 0) {
       this.timers.shield = 0;
-      this.game.showToast('SHIELD DOWN');
+      this.game.showToast('SHIELD DOWN', true);
     }
     return true;
   }

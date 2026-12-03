@@ -1,8 +1,8 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.38.7';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.7';
-import { softLight } from './fx.js?v=0.38.7';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.38.7';
-import { lifeShip } from './models.js?v=0.38.7';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.38.8';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
+import { softLight } from './fx.js?v=0.38.8';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.38.8';
+import { lifeShip } from './models.js?v=0.38.8';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -24,21 +24,25 @@ import { lifeShip } from './models.js?v=0.38.7';
 // depends on what it's given.
 
 const K = PAL.ink;
-const lights = new Map();
-// A soft light of a colour, at about the size it's drawn at on screen.
+const lights = {};
+// A soft light of a colour, at about the size it's drawn at on screen
+// (kept at several sizes, 32 to 512 pixels across).
 function light(hex, px) {
   let level = 0;
   while (level < 4 && 32 << level < px) level++;
-  const key = hex + level;
-  if (!lights.has(key)) lights.set(key, softLight(hex, 32 << level));
-  return lights.get(key);
+  const set = lights[hex] || (lights[hex] = []);
+  return set[level] || (set[level] = softLight(hex, 32 << level));
 }
+// (screen pixels per game pixel, read once per drawing call: reading the
+// transform makes a small object each time)
+let sc = 7.5;
+const readScale = (ctx) => (sc = ctx.getTransform().a);
 function glow(ctx, x, y, rx, ry, hex, a) {
   if (a <= 0) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = Math.min(1, a);
-  ctx.drawImage(light(hex, rx * 2 * ctx.getTransform().a), x - rx, y - ry, rx * 2, ry * 2);
+  ctx.drawImage(light(hex, rx * 2 * sc), x - rx, y - ry, rx * 2, ry * 2);
   ctx.restore();
 }
 // Text with a dark outline round every letter.
@@ -141,6 +145,7 @@ const HURT = { fill: '#c8553f', top: '#f2a58a', bottom: '#7a2416' };
 // s: { k, score, health, max, lives, time, lost: [time each cell was lost],
 //      powerups: [{ kind, frac (time left, 0..1), blink, hits }] }
 export function drawScoreBar(ctx, s) {
+  readScale(ctx);
   plate(ctx, 0, 0, 74, 10);
   // the score, its leading zeros dimmed
   const digits = String(s.score).padStart(6, '0');
@@ -209,6 +214,7 @@ const RING = { shield: '#9fc3f0', repair: '#e8806a', spread: '#f2c987', rapid: '
 // ---------------------------------------------------------------- special
 // s: { k, kind (or null), ammo, max, time }
 export function drawSpecialSlot(ctx, s) {
+  readScale(ctx);
   const y = VIEW_H - 12;
   const max = s.kind ? s.max : 0;
   plate(ctx, 0, y - 1, s.kind ? 17 + max * 2.9 : 14, VIEW_H);
@@ -242,6 +248,7 @@ export function drawSpecialSlot(ctx, s) {
 // s: { name, frac (health left, 0..1), trail (where the pale "damage just
 //      done" strip ends, 0..1), flash (it was just hit), time }
 export function drawBossBar(ctx, s) {
+  readScale(ctx);
   const w = 100;
   const x = Math.round(VIEW_W / 2 - w / 2);
   const y = VIEW_H - 7.5;
@@ -345,6 +352,7 @@ export function drawToast(ctx, text, t, life, bad = false) {
 // ---------------------------------------------------------------- popups
 // A score popping up where something died. t: time since; life: how long.
 export function drawPopup(ctx, text, x, y, t, life) {
+  readScale(ctx);
   const a = Math.min(1, (life - t) / 0.35);
   if (a <= 0) return;
   const big = text.length >= 5; // +1000 and up: a stage bonus
@@ -359,6 +367,7 @@ export function drawPopup(ctx, text, x, y, t, life) {
 // ---------------------------------------------------------------- level banner
 // t: time since the level started (shown from 0.4 to 3.4 s).
 export function drawBanner(ctx, number, name, t) {
+  readScale(ctx);
   const a = fade(t - 0.4, 0.3, 3.0, 0.4);
   if (a <= 0) return;
   ctx.save();
@@ -387,6 +396,7 @@ export function drawBanner(ctx, number, name, t) {
 // ---------------------------------------------------------------- warning
 // t: time since the warning began (2.6 s); time: the game's clock.
 export function drawWarning(ctx, bossName, t, time) {
+  readScale(ctx);
   const a = fade(t, 0.15, 2.6, 0.3);
   if (a <= 0) return;
   ctx.save();
@@ -430,6 +440,7 @@ export function drawWarning(ctx, bossName, t, time) {
 // ---------------------------------------------------------------- boss name card
 // t: time since it appeared (3.3 s in all).
 export function drawTitleCard(ctx, name, title, t, life = 3.3) {
+  readScale(ctx);
   const a = fade(t, 0.2, life, 0.45);
   if (a <= 0) return;
   const px = textWidth(name, 3) <= VIEW_W - 12 ? 3 : 2;
@@ -468,6 +479,7 @@ export function drawTitleCard(ctx, name, title, t, life = 3.3) {
 // s: { t (time on this screen), name, lives, bonusEach, score (final),
 //      next (the line about what's next), time }
 export function drawClear(ctx, s) {
+  readScale(ctx);
   const t = s.t;
   const k = Math.min(1, t * 1.5);
   ctx.fillStyle = `rgba(11, 15, 28, ${0.55 * k})`;
