@@ -1,14 +1,15 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.8';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
-import { FINE, detailCanvas } from './detail.js?v=0.38.8';
-import { fillDisc } from './util.js?v=0.38.8';
-import { SPRITES } from './sprites.js?v=0.38.8';
-import { drawOrb } from './powerups.js?v=0.38.8';
-import { drawCapsule } from './weapons.js?v=0.38.8';
-import { LEVELS } from './levels.js?v=0.38.8';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.38.8';
-import { save, TOP, bestScore } from './save.js?v=0.38.8';
-import { whiteFrontArt } from './whitefront.js?v=0.38.8';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.9';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
+import { FINE, detailCanvas } from './detail.js?v=0.38.9';
+import { fillDisc } from './util.js?v=0.38.9';
+import { SPRITES } from './sprites.js?v=0.38.9';
+import { drawOrb } from './powerups.js?v=0.38.9';
+import { drawCapsule } from './weapons.js?v=0.38.9';
+import { LEVELS } from './levels.js?v=0.38.9';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.38.9';
+import { save, TOP, bestScore } from './save.js?v=0.38.9';
+import { isNew } from './look.js?v=0.38.9';
+import { whiteFrontArt } from './whitefront.js?v=0.38.9';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"
@@ -106,10 +107,15 @@ export class Menu {
         btn(key + '-', 98, y - 3, 13, 12, '-', () => h.setting(key, Math.max(0, set[key] - 1)), 'small');
         btn(key + '+', 166, y - 3, 13, 12, '+', () => h.setting(key, Math.min(5, set[key] + 1)), 'small');
       };
-      vol('music', 30);
-      vol('sound', 50);
-      if (h.canVibrate) btn('vibrate', 130, 67, 49, 12, set.vibrate ? 'ON' : 'OFF', () => h.setting('vibrate', !set.vibrate), set.vibrate ? 'on' : 'small');
-      btn('blood', 130, 87, 49, 12, set.blood ? 'ON' : 'OFF', () => h.setting('blood', !set.blood), set.blood ? 'on' : 'small');
+      vol('music', 26);
+      vol('sound', 42);
+      if (h.canVibrate) btn('vibrate', 130, 55, 49, 12, set.vibrate ? 'ON' : 'OFF', () => h.setting('vibrate', !set.vibrate), set.vibrate ? 'on' : 'small');
+      btn('blood', 130, 71, 49, 12, set.blood ? 'ON' : 'OFF', () => h.setting('blood', !set.blood), set.blood ? 'on' : 'small');
+      // (only the new look has effects to turn down)
+      if (isNew()) {
+        const hi = set.effects !== 'low';
+        btn('effects', 130, 95, 49, 12, hi ? 'HIGH' : 'LOW', () => h.setting('effects', hi ? 'low' : 'high'), hi ? 'on' : 'small');
+      }
       backBtn(this.back);
     } else if (s === 'help') {
       backBtn(this.back);
@@ -337,14 +343,18 @@ export class Menu {
         }
       }
     };
-    row('MUSIC', 30);
-    bars(set.music, 30);
-    row('SOUND', 50);
-    bars(set.sound, 50);
-    row('VIBRATION', 70);
-    if (!this.hooks.canVibrate) drawText(ctx, 'NOT SUPPORTED', 107, 70, '#4d5570');
-    row('BLOOD', 90);
-    drawText(ctx, 'OFF: NO BLOOD FROM CREATURES', 26, 104, PAL.textDim);
+    row('MUSIC', 26);
+    bars(set.music, 26);
+    row('SOUND', 42);
+    bars(set.sound, 42);
+    row('VIBRATION', 58);
+    if (!this.hooks.canVibrate) drawText(ctx, 'NOT SUPPORTED', 107, 58, '#4d5570');
+    row('BLOOD', 74);
+    drawText(ctx, 'OFF: NO BLOOD FROM CREATURES', 26, 84, PAL.textDim);
+    if (isNew()) {
+      row('EFFECTS', 98);
+      drawText(ctx, 'LOW: LIGHTER FOR SLOWER PHONES', 26, 108, PAL.textDim);
+    }
   }
 
   drawHelp(ctx) {

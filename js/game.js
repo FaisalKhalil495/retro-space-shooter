@@ -1,28 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.8';
-import { SPRITES } from './sprites.js?v=0.38.8';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.8';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.8';
-import { Background } from './background.js?v=0.38.8';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.8';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.8';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.8';
-import { sfx } from './audio.js?v=0.38.8';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.8';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.8';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.8';
-import { Blasts } from './blasts.js?v=0.38.8';
-import { Speech } from './speech.js?v=0.38.8';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.8';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.8';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.8';
-import { look, isNew } from './look.js?v=0.38.8';
-import { Fx, SHARDS } from './fx.js?v=0.38.8';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, lifeShip } from './models.js?v=0.38.8';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.8';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.8';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.8';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.38.8';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.9';
+import { SPRITES } from './sprites.js?v=0.38.9';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.9';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.9';
+import { Background } from './background.js?v=0.38.9';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.9';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.9';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.9';
+import { sfx } from './audio.js?v=0.38.9';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.9';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.9';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.9';
+import { Blasts } from './blasts.js?v=0.38.9';
+import { Speech } from './speech.js?v=0.38.9';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.9';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.9';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.9';
+import { look, isNew } from './look.js?v=0.38.9';
+import { Fx, SHARDS } from './fx.js?v=0.38.9';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip } from './models.js?v=0.38.9';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.9';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.9';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.9';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.38.9';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -184,6 +184,7 @@ export class Game {
       bulletArt(look.k);
       gearArt(look.k);
       lifeShip(look.k);
+      art('gravel', look.k).sets.forEach((set) => set.all()); // (gravel chips: any level may throw some)
     }
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
@@ -680,6 +681,7 @@ export class Game {
         this.particles.push({
           x: p.x + 4 + this.rand() * 6, y: p.y + 3, vx: -25 - this.rand() * 15, vy: -8 + this.rand() * 6,
           life: 0.5, max: 0.5, color: this.rand() < 0.3 ? PAL.amber : PAL.grey, size: this.rand() < 0.5 ? 2 : 1,
+          low: true, // (the new look draws its own smoke instead)
         });
       }
     }
@@ -1427,7 +1429,9 @@ export class Game {
       ctx.fillRect(x + 6.5, y + FINE, FINE, 1);
     }
 
+    const newLook = isNew();
     for (const q of this.particles) {
+      if (q.low && newLook) continue;
       ctx.globalAlpha = Math.min(1, (q.life / q.max) * 1.6);
       ctx.fillStyle = q.color;
       // Sparks are half the size they used to be (double detail).
@@ -1449,7 +1453,7 @@ export class Game {
         // from behind.
         const M = bulletArt(look.k).marker;
         const cx = m.x + 0.5;
-        const cy = m.y + 3.5;
+        const cy = clamp(m.y + 3.5, 6, VIEW_H - 6); // (the whole tag on screen)
         ctx.drawImage(M.tag, snap(cx - 6), snap(cy - 6));
         const arrow = m.dir === 'left' ? [M.right, 9, 0] : m.dir === 'up' ? [M.up, 0, -8.5] : m.dir === 'right' ? [M.left, -9, 0] : [M.down, 0, 8.5];
         const [a, ax, ay] = arrow;
@@ -1503,10 +1507,10 @@ export class Game {
   drawPlayer(ctx, snap) {
     const p = this.player;
     if (this.state !== 'playing' && this.state !== 'clear') return;
-    // Blink while invulnerable.
-    if (this.state === 'playing' && p.invuln > 0 && p.entering <= 0 && Math.floor(p.invuln * 12) % 2 === 0) {
-      return;
-    }
+    // Blink while invulnerable (the new look keeps a ghost of the ship in
+    // the "off" blinks, with a shimmer of light: still plainly blinking).
+    const off = this.state === 'playing' && p.invuln > 0 && p.entering <= 0 && Math.floor(p.invuln * 12) % 2 === 0;
+    if (off && !isNew()) return;
     // Engine flame flickers, longer when pushing forward.
     const len = 2 + (p.moveX > 0 ? 3 : p.moveX < 0 ? 0 : 1) + (Math.floor(this.time * 30) % 2);
     if (isNew()) {
@@ -1518,7 +1522,22 @@ export class Game {
       const f = A.frames.get(i);
       const x = snap(p.x);
       const y = snap(p.y);
-      const L = len * 1.3 + Math.random() * 1.0;
+      const fxs = this.shipFx(p, i, len);
+      const L = (len * 1.3 + Math.random() * 1.0) * fxs.flame;
+      if (p.entering > 0) {
+        // a streak of light along the path it flies back in on
+        const q = Math.min(1, p.entering / 0.4);
+        const sy = y + 5.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const [h, c, a] of [[3.4, '#3a5a94', 0.35], [1.8, '#8fb4e8', 0.55], [0.7, '#f6faff', 0.85]]) {
+          ctx.globalAlpha = a * q;
+          ctx.fillStyle = c;
+          ctx.fillRect(0, sy - h / 2, Math.max(0, x + 4), h);
+        }
+        ctx.restore();
+      }
+      if (off) ctx.globalAlpha = 0.3;
       for (const [ex, ey] of playerEngines(i)) {
         for (const [w, h, c] of [[L, 1.9, '#c8553f'], [L * 0.8, 1.45, '#f2864e'], [L * 0.58, 1.0, '#ffcf8a'], [L * 0.3, 0.6, '#fff6e0']]) {
           ctx.fillStyle = c;
@@ -1528,12 +1547,67 @@ export class Game {
           ctx.lineTo(x + ex + 0.5 - w, y + ey);
           ctx.fill();
         }
-        this.fx.glow(p.x + ex - 1, p.y + ey, 6 + len * 0.8, 'warm', 0.45);
+        this.fx.glow(p.x + ex - 1, p.y + ey, 6 + len * 0.8, 'warm', off ? 0.14 : 0.45);
       }
       ctx.drawImage(f, x - A.pad, y - A.pad);
+      if (fxs.fire) this.drawWingFire(ctx, x + fxs.fire[0], y + fxs.fire[1], off ? 0.3 : 1);
+      ctx.globalAlpha = 1;
+      if (p.invuln > 0 && this.state === 'playing') this.fx.glow(p.x + 9, p.y + 5.5, 11, 'cool', 0.22 + 0.14 * Math.sin(this.time * 14));
       return;
     }
     drawShip(ctx, snap(p.x), snap(p.y), len);
+  }
+
+  // The new look's effects round your ship, from what's happening to it:
+  // a streak of light as it flies back in, a flash as it arrives; smoke
+  // from its near engine at 2 health blocks or fewer, and on the last one
+  // sparks, a stuttering flame and a fire on the near wing. (All drawing:
+  // its own dice, Math.random, never the game's.) Returns how long the
+  // flames are (1 = as normal) and where the wing fire is.
+  shipFx(p, i, len) {
+    const fx = this.fx;
+    const now = this.time;
+    const dt = Math.min(0.05, Math.max(0, now - (this.shipFxT ?? now)));
+    this.shipFxT = now;
+    const out = { flame: 1, fire: null };
+    const [ex, ey] = playerEngines(i)[1]; // the near engine
+    if (p.entering > 0) {
+      out.flame = 1.8;
+      // (the streak itself is drawn with the ship; its light here)
+      const q = p.entering / 0.5;
+      fx.glow(p.x + 4, p.y + ey, 14, 'cool', 0.5 * q);
+      this.shipWasEntering = true;
+    } else if (this.shipWasEntering) {
+      this.shipWasEntering = false;
+      fx.flash(p.x + 9, p.y + 5.5, 22, 'cool', 0.7, 0.25);
+      fx.shock(p.x + 9, p.y + 5.5, 16, 0.35);
+    }
+    if (this.state !== 'playing' || this.health > 2) return out;
+    const last = this.health <= 1;
+    const rnd = Math.random;
+    // smoke from the near engine
+    if (rnd() < dt * (last ? 40 : 24)) fx.smoke(p.x + ex - 1, p.y + ey, -24 - rnd() * 14, -6 + rnd() * 4, 1.0 + rnd() * 0.8, last && rnd() < 0.5 ? 0.06 : 0);
+    if (!last) return out;
+    if (rnd() < dt * 9) fx.spark(p.x + ex + 1, p.y + ey, -40 - rnd() * 50, -30 + rnd() * 60, 0.25 + rnd() * 0.2);
+    if (rnd() < 0.22) out.flame = 0.35; // a stuttering engine
+    out.fire = playerAt(i, [-4.6, -1.0, 6.4]);
+    return out;
+  }
+
+  // A small fire flickering on your damaged wing (new look).
+  drawWingFire(ctx, x, y, a = 1) {
+    const t = this.time;
+    for (const [h, w, c] of [[4.4, 2.8, '#c8553f'], [3.1, 1.9, '#f2864e'], [1.8, 1.1, '#ffcf8a']]) {
+      const k = 0.75 + 0.25 * Math.sin(t * 31 + h * 3) + Math.random() * 0.15;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, y);
+      ctx.lineTo(x + w / 2, y);
+      ctx.lineTo(x - w * 0.4, y - h * k);
+      ctx.closePath();
+      ctx.fill();
+    }
+    this.fx.glow(x, y - 1.5, 7, 'warm', 0.5 * a);
   }
 
   // The new look's score bar: a lost health cell flashes and breaks; the

@@ -1,10 +1,10 @@
-import { PAL, PLAYER } from './config.js?v=0.38.8';
-import { sfx } from './audio.js?v=0.38.8';
-import { buzz } from './feedback.js?v=0.38.8';
-import { fillDisc } from './util.js?v=0.38.8';
-import { FINE } from './detail.js?v=0.38.8';
-import { look, isNew } from './look.js?v=0.38.8';
-import { gearArt, drawShield } from './gear.js?v=0.38.8';
+import { PAL, PLAYER } from './config.js?v=0.38.9';
+import { sfx } from './audio.js?v=0.38.9';
+import { buzz } from './feedback.js?v=0.38.9';
+import { fillDisc } from './util.js?v=0.38.9';
+import { FINE } from './detail.js?v=0.38.9';
+import { look, isNew } from './look.js?v=0.38.9';
+import { gearArt, drawShield } from './gear.js?v=0.38.9';
 
 // Automatic power-ups: they work the moment you fly into them, no button.
 // They're drawn as ROUND orbs, so they never get mixed up with the square

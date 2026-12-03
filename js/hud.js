@@ -1,8 +1,8 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.38.8';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.8';
-import { softLight } from './fx.js?v=0.38.8';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.38.8';
-import { lifeShip } from './models.js?v=0.38.8';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.38.9';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
+import { softLight } from './fx.js?v=0.38.9';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.38.9';
+import { lifeShip } from './models.js?v=0.38.9';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:

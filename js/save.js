@@ -9,7 +9,7 @@ export const TOP = 10; // high-score places
 const DEFAULTS = () => ({
   reached: 1, // furthest level reached (1..)
   scores: [], // [{ name: 'ABC', score, level }], best first
-  settings: { music: 4, sound: 4, vibrate: true, blood: true }, // volumes 0..5
+  settings: { music: 4, sound: 4, vibrate: true, blood: true, effects: 'high' }, // volumes 0..5; effects 'high' or 'low' (the new look)
   lastName: '', // the name last put on the table (offered again next time)
   finished: false, // reached the end of the last level so far (then levels to come show as coming soon)
   cleared: 0, // the furthest level cleared (unlocks the next one when it's added)
@@ -27,6 +27,7 @@ function load() {
           .slice(0, TOP);
       }
       if (raw.settings && typeof raw.settings === 'object') Object.assign(d.settings, raw.settings);
+      if (d.settings.effects !== 'low') d.settings.effects = 'high';
       if (raw.finished === true) d.finished = true;
       if (Number.isInteger(raw.cleared) && raw.cleared >= 0) d.cleared = raw.cleared;
       // (Saved before v0.31.1: "finished" meant the last level then, which

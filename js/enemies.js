@@ -1,15 +1,15 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.38.8';
-import { ROCKS } from './rockart.js?v=0.38.8';
-import { SPRITES } from './sprites.js?v=0.38.8';
-import { ROCKJAW_TYPE } from './bosses.js?v=0.38.8';
-import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.38.8';
-import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.38.8';
-import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.38.8';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.38.8';
-import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.8';
-import { sfx } from './audio.js?v=0.38.8';
-import { WOLF_TYPES } from './wolves.js?v=0.38.8';
-import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.38.8';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.38.9';
+import { ROCKS } from './rockart.js?v=0.38.9';
+import { SPRITES } from './sprites.js?v=0.38.9';
+import { ROCKJAW_TYPE } from './bosses.js?v=0.38.9';
+import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.38.9';
+import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.38.9';
+import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.38.9';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.38.9';
+import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.9';
+import { sfx } from './audio.js?v=0.38.9';
+import { WOLF_TYPES } from './wolves.js?v=0.38.9';
+import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.38.9';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),

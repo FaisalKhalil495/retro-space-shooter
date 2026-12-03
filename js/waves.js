@@ -1,6 +1,6 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.8';
-import { MAX_SPIRE, SHORT_SPIRE } from './terrain.js?v=0.38.8';
-import { clamp } from './util.js?v=0.38.8';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.9';
+import { MAX_SPIRE, SHORT_SPIRE } from './terrain.js?v=0.38.9';
+import { clamp } from './util.js?v=0.38.9';
 
 // Enemy formations. Levels are built by placing these on a timeline
 // (see levels.js). Every pattern takes the game, a random-number function
@@ -137,7 +137,7 @@ export const PATTERNS = {
     for (let i = 0; i < n; i++) {
       const x = VIEW_W * 0.35 + i * 22 + rand() * 10;
       const y = fromTop ? HUD_H + 3 : VIEW_H - 8;
-      game.warn(x, y, 0.7);
+      game.warn(x, y, 0.7, fromTop ? 'down' : 'up');
       game.later(0.7 + i * 0.22, () => {
         game.spawnEnemy('drifter', x, fromTop ? -10 : VIEW_H + 2, {
           speed: 22,

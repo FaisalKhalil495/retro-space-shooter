@@ -822,7 +822,11 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   with your best score under it (over its own painting since v0.35.0; the
   small badge before, and still while the painting loads). **Options**: music and sound volume
   (0–5, 4 is normal), vibration on/off (Android; "not supported" on
-  iPhone), blood on/off. **Help**: the controls, cargo pods, power-ups,
+  iPhone), blood on/off, and in the new look **Effects: High / Low**
+  (v0.38.9; saved; Low: half the pieces in blasts and of your ship's
+  smoke, faint lights left out; the game plays the same; measured on a
+  slowed phone in the Rockjaw fight: about 6% more frames and a third
+  fewer long stalls). **Help**: the controls, cargo pods, power-ups,
   ammo, and the boss rule.
 - **Pause**: a small pause button at the top of the right margin (taps
   on it never reach Fire/Special); Resume, Restart Level (as the level
@@ -1027,6 +1031,17 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   in on a dark plate, a rule draws out under the name and the title types
   out; level clear is a panel that opens, with the score counting up as
   the lives bonus is added. A smoke test checks it.
+- **Your ship's effects in the new look** (step 5 of finishing level 1,
+  v0.38.9; the owner approved the sheet, `tools/look/shipfx-sheet.mjs`):
+  coming back after losing a life, the Corsair streaks in on a line of
+  pale light with its flames long and arrives with a flash and a ring;
+  while it's safe it still blinks plainly, but to a faint ghost (with its
+  flames, fire and lights faded too) rather than vanishing, with a soft
+  shimmer; at 2 health blocks or fewer pale smoke streams from its near
+  engine; on the last block sparks spit from it, its flame stutters and a
+  small fire flickers on the near wing (beeps as before). All drawing, on
+  its own dice (`Game.shipFx`, `drawWingFire`, `fx.smoke`, `fx.spark`;
+  `playerAt` in models.js places things on the ship).
 - **No neon colours.** Light is allowed since the new look (owner liked
   the sample, after v0.38.0): warm and soft, never neon.
 - All names, ship, enemies, bosses, artwork and sounds are our own originals
@@ -1131,7 +1146,7 @@ game is shared by its link and the home-screen install.
 | 2 | **The Outer Belt** | Full level 1 (2–3 min of planned waves + asteroids); pickups (extra life, bombs, rockets, laser) + corner ammo icon; boss Rockjaw; level-complete screen; basic sound effects (shots, explosions, button clicks — iPhone feedback relies on sound). | Done (v0.10.3, after a full code review) |
 | 3 | **Levels 2–5** | Rust Moon, Frostring, the ice planet, Ember Mines + bosses; tunnel walls you can crash into; new enemy types per setting. Built in steps, owner tests each: 3A level flow → 3B Rust Moon (3B-1 level, 3B-2 Siege Crawler) → 3C Frostring + Glacier Warden → 3D the ice planet + its boss → 3E Ember Mines + Drill Worm → wrap-up review. | In progress — 3A done (v0.11.0), 3B done (Rust Moon v0.12.1, Siege Crawler v0.13.0, owner fixes to v0.16.0); 3C done (Frostring world v0.17.0, its enemies v0.18.0, Glacier Warden v0.19.0, turning plates v0.19.1, review fixes v0.19.2); 3D: choices done (3D-0), step 1 built (v0.30.0: the White Front's world and six sky Wolves), step 2 built (v0.31.0: the ground Wolves, the Rocket Sled, the full 231-enemy level; review fixes v0.31.1), its music (v0.32.0, owner approved by ear), its boss Frostbreaker built (v0.33.0; three weak points v0.36.0; fairness rework v0.37.0, owner testing). **Next: 3D review; then 3E Ember Mines** |
 | G | **Double detail** | Every picture redrawn with twice the pixels each way (owner chose "Option 2" after v0.19.2). Steps, owner tests each: 1 foundation, lettering, skies, shots/sparks/explosions, HUD, pickups and your ship (v0.20.0) → 2 level 1 enemies, rocks, Rockjaw → 3 Rust Moon set, spires, Siege Crawler → 4 Frostring set, slabs, Glacier Warden → 5 review. Then the ice planet (3D). | Done (v0.24.0) — step 1 (v0.20.0), step 2 (v0.21.0: level 1 enemies, cargo pod, asteroids, Rockjaw; review fixes v0.21.1–v0.21.2), step 3 (v0.22.0: Rust Moon set, spires, floor, Siege Crawler; review fixes v0.22.1, smoother stage 2 v0.22.2), step 4 (v0.23.0: Frostring's enemies and ice; v0.23.1: the Glacier Warden; review fixes v0.23.2), step 5 wrap-up review (v0.24.0; owner testing) |
-| R | **The new look** (owner, after v0.37.0: "a complete redesign"; levels 1–3 look empty beside level 4, and "the design of the third stage sucks") | The game should look like a retro game made in 2026: pixel-art sprites, with modern depth, light, motion and impact around them. Plan agreed: **R0** a look sample of level 1 for the owner to judge (built, v0.38.0, behind the hidden test link `?look=4`; the normal game is unchanged) → **R1** effects for the whole game (light, staged explosions, deaths by type, hit feel) → **R2** animated enemies and ship, a level at a time → **R3** new backgrounds for levels 1 and 2 → **R4** Frostring's new design (3–4 concept pictures first; real iceberg shapes, not rectangles) → **R5** the four bosses redrawn and animated → **R6** level 4's lift, menus and HUD, review. What stays: rules, difficulty, hit areas, controls, music, saves. Level 5 and the store app wait for it. To settle from the sample: "no glow effects" becomes "warm soft light, never neon" (if the owner approves); how fine the art is (today's 2 pixels a game pixel, or 4); an "Effects: High / Low" option for slow phones. | R0 done: the owner likes the new design (after v0.38.0); they saw frames drop a little in heavy blasts, fixed in v0.38.1 (pictures painted ahead of need, lighter blasts, effects that scale themselves down on a slow phone, no pause on ordinary kills). Level 1's enemies in the new look: Crimson Blades tried (v0.38.2, owner's pick from a table of six) and taken out again at the owner's request; the Slate Raiders are back (v0.38.3). **Finishing level 1's redesign** (owner, after v0.38.3: "complete the redesign of the first level"; plan approved, art at NEW FINE): step 1 Rockjaw (v0.38.4, owner approved) → 2 enemy bullets and warnings (v0.38.5, owner approved) → 3 pickups, power-ups and specials (v0.38.6, owner approved) → your ship redesigned on the owner's request: the Corsair (v0.38.7) → 4 score bar and on-screen writing (v0.38.8, owner testing) → 5 finishing (respawn, low-health smoke, Effects High/Low, speed check, review); a picture before each, the new look stays on the test link until it's done. |
+| R | **The new look** (owner, after v0.37.0: "a complete redesign"; levels 1–3 look empty beside level 4, and "the design of the third stage sucks") | The game should look like a retro game made in 2026: pixel-art sprites, with modern depth, light, motion and impact around them. Plan agreed: **R0** a look sample of level 1 for the owner to judge (built, v0.38.0, behind the hidden test link `?look=4`; the normal game is unchanged) → **R1** effects for the whole game (light, staged explosions, deaths by type, hit feel) → **R2** animated enemies and ship, a level at a time → **R3** new backgrounds for levels 1 and 2 → **R4** Frostring's new design (3–4 concept pictures first; real iceberg shapes, not rectangles) → **R5** the four bosses redrawn and animated → **R6** level 4's lift, menus and HUD, review. What stays: rules, difficulty, hit areas, controls, music, saves. Level 5 and the store app wait for it. To settle from the sample: "no glow effects" becomes "warm soft light, never neon" (if the owner approves); how fine the art is (today's 2 pixels a game pixel, or 4); an "Effects: High / Low" option for slow phones. | R0 done: the owner likes the new design (after v0.38.0); they saw frames drop a little in heavy blasts, fixed in v0.38.1 (pictures painted ahead of need, lighter blasts, effects that scale themselves down on a slow phone, no pause on ordinary kills). Level 1's enemies in the new look: Crimson Blades tried (v0.38.2, owner's pick from a table of six) and taken out again at the owner's request; the Slate Raiders are back (v0.38.3). **Finishing level 1's redesign** (owner, after v0.38.3: "complete the redesign of the first level"; plan approved, art at NEW FINE): step 1 Rockjaw (v0.38.4, owner approved) → 2 enemy bullets and warnings (v0.38.5, owner approved) → 3 pickups, power-ups and specials (v0.38.6, owner approved) → your ship redesigned on the owner's request: the Corsair (v0.38.7) → 4 score bar and on-screen writing (v0.38.8) → 5 finishing (v0.38.9: your ship's respawn and low-health effects, Effects High/Low, speed check (level 1 from 0 / 60 / 120 s and Rockjaw on a 4x-slowed processor: 522 / 518 / 396 / about 416 frames in 30 s; Rockjaw within 2% of v0.38.8 run alongside), full review of everything since v0.38.3; owner testing). **Level 1's redesign is complete** on the test link; next, decide with the owner whether to switch the new look on for everyone (and then the title badge, home-screen icon and link preview change to the Corsair the same day). |
 | A | **Store apps** | After levels 4 and 5 (owner, after v0.29.0): the game wrapped as a real app with **Capacitor** (all files, music included, packed inside: works offline, native feel, vibration on iPhone too). **Android (Google Play) first**, then iPhone (App Store) if the owner wants it. Claude makes the app build, privacy policy page, screenshots and store text; the owner makes the accounts and pays (Play $25 once; Apple $99 a year, iPhone builds done by a cloud service since there's no Mac). Google needs 12 testers for 14 days before a new account's first game goes public: the owner gathers them meanwhile. Check the stores' current rules before starting. Age rating about 17+/18+ (blood, swearing). | Planned, after 3E |
 | 4 | **Levels 6–9** | Stormveil, Shipwreck Graveyard, Molten Deep, Hive World + bosses (two-phase Hive Mother); ending screen. Shipped as free app updates after the store launch. | |
 | 5 | **Menus & Progress** | Title screen, pause button/menu, continue option, "Continue from Level X" remembered, Practice mode, high-score table on the phone. | Done early (v0.25.0 menus and saving, v0.25.1 boss checkpoint, v0.27.0 squadron-badge opening screen and vertical main menu; owner's "make it presentable" request) |
@@ -1267,7 +1282,7 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   and `tools/look/shots.mjs` (screenshots of a level in a given look; it
   finishes Rockjaw's pictures before each). `LOOK=4` runs the level test
   in the new look.
-  `tools/look/frames.mjs` plays a stretch live with the processor slowed
+  `tools/look/frames.mjs` (EFFECTS=low to measure with Effects: Low) plays a stretch live with the processor slowed
   and reports frame times and how many pictures were painted mid-play
   (v0.38.1: `Frames` paints each picture on first use, and `warm()`
   paints the rest a few a frame in the order the level needs them; `fx.q`
@@ -1385,6 +1400,10 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   noted, the boss bar's pale strip waits after a hit then eases down,
   banner, message, warning, name card and level clear draw without a
   script error, and today's look still draws its own.
+- The smoke test's "Effects option and your ship's effects in the new
+  look" check (v0.38.9): Effects only offered in the new look, saved,
+  Low makes blasts lighter; the respawn streak and low-health smoke run
+  without errors.
 - The smoke test's "double detail" check: sharp pictures exactly twice
   the size and (except your ship) filling the same outline box, the screen
   draws them, the Siege Crawler's rock spikes and dust waves show no faint

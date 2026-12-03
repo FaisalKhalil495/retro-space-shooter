@@ -687,6 +687,31 @@ rock, pickups reachable) before the first hand-over.
   drawn from a picture too small for it, v0.38.6) is still ours to fix in
   this release, not to wave through as "pre-existing".
 
+#### Level 1's redesign, finished (v0.38.4 → v0.38.9) — retrospective
+- What it took: five steps planned (Rockjaw, bullets and warnings,
+  pickups and specials, score bar and writing, finishing), plus one the
+  owner added on the way (the ship: five rounds of designs). Every step
+  started with a comparison sheet, today beside new, cut from the real
+  game, and nothing was built into the game until the owner said yes;
+  the owner approved four of the five sheets as they were.
+- The sheets that worked best were made by drawing the real game with
+  the new code switched on (the HUD, the ship effects), not by mocking it
+  up: what the owner approves is exactly what ships, and drafting the
+  real code first cost nothing extra.
+- Each step ended with the full tests, a level playthrough in the new
+  look (LOOK=4) and a slowed-phone frame count; frames stayed within
+  normal variation the whole way (about 485–492 per 30 s at level 1's
+  busiest stretch).
+- The end-of-stage review (code review over v0.38.3..v0.38.9) found two
+  real fairness slips that every test missed: a warning arrow pointing
+  the wrong way for pods rising from below, and Rockjaw's eye warning
+  hidden while he flashed from hits. Lesson: when a redraw touches a
+  warning, check every direction and every state it can be drawn in (hit
+  flash, fallback pictures), not just the common one.
+- Keep the "faded but still blinking" rule for safety blinks: a ghost of
+  the ship is fine, a vanishing one is clearer; anything drawn with the
+  ship (fire, lights) must fade with it.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per
