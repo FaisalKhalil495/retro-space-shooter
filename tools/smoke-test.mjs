@@ -3151,6 +3151,62 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Effects: High / Low (v0.38.9): only offered in the new look, saved,
+// and Low makes blasts lighter; plus your ship's new-look effects (the
+// streak back in, smoke at low health, the wing fire) run without errors.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=1&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { save } = await import('/js/save.js' + v);
+    const { setLook } = await import('/js/look.js' + v);
+    const E = window.__ember;
+    const out = {};
+    E.menu.open('options');
+    const ids = () => E.menu.buttons().map((b) => b.id);
+    out.offered = ids().includes('effects');
+    E.menu.buttons().find((b) => b.id === 'effects').act();
+    out.saved = save.settings.effects === 'low' && JSON.parse(localStorage.getItem('emberDrift.save.v1')).settings.effects === 'low';
+    E.frozen = true;
+    E.play();
+    const g = E.game;
+    const blobs = () => g.fx.blobs.length;
+    g.fx.blobs.length = 0;
+    g.fx.explode(100, 60, 1);
+    const lowBlobs = blobs();
+    save.settings.effects = 'high';
+    g.fx.blobs.length = 0;
+    g.fx.explode(100, 60, 1);
+    out.lighter = lowBlobs < blobs();
+    // the ship's effects: respawn streak, smoke and fire at low health
+    const cv = document.createElement('canvas');
+    const ctx = cv.getContext('2d');
+    g.runner.events = [];
+    const step = (n) => { for (let i = 0; i < n; i++) { g.enemies = []; g.enemyShots = []; g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false }); g.draw(ctx, (q) => q); } };
+    step(30);
+    g.respawn();
+    step(60);
+    g.player.invuln = 0;
+    g.health = 1;
+    g.fx.blobs.length = 0;
+    step(60);
+    out.smoke = blobs() > 5;
+    setLook(1);
+    E.menu.open('options');
+    out.notInToday = !ids().includes('effects');
+    return out;
+  });
+  const ok = Object.values(r).every((x) => x === true) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Effects option and your ship's effects in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

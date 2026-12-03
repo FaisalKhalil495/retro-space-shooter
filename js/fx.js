@@ -1,4 +1,8 @@
 import { look } from './look.js?v=0.38.8';
+import { save } from './save.js?v=0.38.8';
+// Effects: Low (Options): fewer pieces in blasts, less smoke, only the
+// stronger lights. (The game plays exactly the same either way.)
+const low = () => save.settings.effects === 'low';
 
 // The new look's effects (the look sample, after v0.37.0): light, staged
 // explosions, sparks, wreckage and tumbling wrecks. Nothing here changes
@@ -121,7 +125,7 @@ export class Fx {
     }
     const R = 4 + size * 7;
     const rnd = Math.random;
-    const Q = this.q;
+    const Q = this.q * (low() ? 0.5 : 1);
     this.flash(x, y, R * 4.6, 'hot', 0.95, 0.1 + size * 0.05);
     this.flash(x, y, R * 5.6, 'warm', 0.6, 0.45 + size * 0.25);
     // The fireball: blobs thrown outwards that slow, cool and turn to smoke.
@@ -160,7 +164,7 @@ export class Fx {
   // A wisp of smoke trailing from something damaged (fire: how long it
   // burns first, 0 for plain dark smoke).
   smoke(x, y, vx, vy, r = 1, fire = 0) {
-    if (this.blobs.length > 260) return;
+    if (this.blobs.length > 260 || (low() && Math.random() < 0.5)) return;
     this.blobs.push({ x, y, vx, vy, r, t: 0, fire, smoke: 0.55 + Math.random() * 0.45, heat: 1, pal: SHIP_SMOKE });
   }
 
@@ -371,7 +375,9 @@ export class Fx {
     ctx.globalCompositeOperation = 'lighter';
     const sc = ctx.getTransform().a; // screen pixels per game pixel
     const F = this.frame;
+    const faint = low() ? 0.4 : 0; // (Low: the faint lights are left out)
     for (let i = 0; i < F.length; i += 5) {
+      if (F[i + 4] < faint) continue;
       ctx.globalAlpha = F[i + 4];
       ctx.drawImage(lightSprite(F[i + 3], F[i + 2] * 2 * sc), F[i] - F[i + 2], F[i + 1] - F[i + 2], F[i + 2] * 2, F[i + 2] * 2);
     }

@@ -19,6 +19,8 @@ await ctx.addInitScript(() => {
   let seed = 5; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 });
 const page = await ctx.newPage();
+// EFFECTS=low measures with Options' Effects: Low
+if (process.env.EFFECTS === 'low') await page.addInitScript(() => localStorage.setItem('emberDrift.save.v1', JSON.stringify({ settings: { effects: 'low' } })));
 page.on('pageerror', (e) => console.log('ERR', e.message));
 await page.goto(base + `?level=1&start=${start}&look=${lk}`);
 await page.waitForTimeout(500);
