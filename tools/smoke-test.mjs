@@ -501,8 +501,8 @@ for (const phone of PHONES) {
   await tap(104, 72, 400); // the opening screen: tap anywhere
   r.fresh = (await page.evaluate(() => window.__ember.menu.buttons().map((b) => b.id))).join();
   await tapId('options');
-  await tap(154, 93); // Blood: off
-  await tap(172, 30); // Music: up
+  await tapId('blood'); // Blood: off
+  await tapId('music+'); // Music: up
   r.options = (await saved()).settings;
   await tap(104, 131); // Back
   await tapId('play');
