@@ -52,6 +52,12 @@ const ENGINE_AT = Array.from({ length: 7 }, (_, i) => {
   return CORSAIR_ENGINES.map(([x, y, z]) => [-4 + 13.3 + x * 0.84, -4 + 9.8 - (y * Math.cos(t) - z * Math.sin(t)) * 0.84, z]);
 });
 export const playerEngines = (i) => ENGINE_AT[i];
+// Any point on your ship (model units) in bank frame i, the same way
+// (for effects: the fire on a damaged wing).
+export function playerAt(i, [x, y, z]) {
+  const t = bankTilt(i);
+  return [-4 + 13.3 + x * 0.84, -4 + 9.8 - (y * Math.cos(t) - z * Math.sin(t)) * 0.84];
+}
 
 // ---- the models ----
 // A pod: a round cockpit with a red-lit canopy, swept fins, a gun under its

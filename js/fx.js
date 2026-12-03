@@ -16,6 +16,8 @@ const SCROLL = 18; // smoke drifts left with the near stars
 const FIRE = ['#fff8e6', '#ffe9b0', '#ffd070', '#f6a94a', '#e97f36', '#c9552e', '#8f3326', '#56222a'];
 const SMOKE = ['#4a4050', '#383444', '#2a2a3a', '#1f2030'];
 const DUST = ['#b9a493', '#8f7a70', '#665558', '#473b42'];
+// smoke from your damaged ship: pale enough to show against space
+const SHIP_SMOKE = ['#a8a2b0', '#7e788a', '#585466', '#3a3848'];
 const ICE = ['#f4fbff', '#cfe6f6', '#9fc4e2', '#6d94bd'];
 export const SHARDS = {
   metal: ['#b3b4d6', '#7775a0', '#4d4b72', '#302e4e'],
@@ -153,6 +155,18 @@ export class Fx {
   puff(x, y, vx = 0, vy = 0) {
     const rnd = Math.random;
     this.blobs.push({ x: x + (rnd() - 0.5) * 0.8, y: y + (rnd() - 0.5) * 0.8, vx: vx * 0.15, vy: vy * 0.15, r: 0.9 + rnd() * 0.5, t: 0, fire: 0.05 + rnd() * 0.05, smoke: 0.3 + rnd() * 0.25, heat: 1 });
+  }
+
+  // A wisp of smoke trailing from something damaged (fire: how long it
+  // burns first, 0 for plain dark smoke).
+  smoke(x, y, vx, vy, r = 1, fire = 0) {
+    if (this.blobs.length > 260) return;
+    this.blobs.push({ x, y, vx, vy, r, t: 0, fire, smoke: 0.55 + Math.random() * 0.45, heat: 1, pal: SHIP_SMOKE });
+  }
+
+  // One spark flying from (x, y).
+  spark(x, y, vx, vy, life = 0.3) {
+    this.sparks.push({ x, y, vx, vy, t: 0, life, len: 0.03, drag: 2.2 });
   }
 
   // A shockwave ring on its own (a roar).
