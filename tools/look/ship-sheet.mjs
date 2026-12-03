@@ -67,7 +67,7 @@ const url = await page.evaluate(async (mod) => {
   // Its engine flames, as the game draws them (a few layers, hot in the
   // middle), at (X, Y) = the picture's centre on the sheet, z = zoom.
   const flames = (sh, X, Y, z, len = 5) => {
-    const ta = TILT;
+    const ta = sh.tilt || TILT;
     for (const [ex, ey, ez] of sh.engines) {
       const fx = X + (ex * 0.84 + 0.3) * z;
       const fy = Y + (0.3 - (ey * Math.cos(ta) - ez * Math.sin(ta)) * 0.84) * z;
@@ -95,7 +95,7 @@ const url = await page.evaluate(async (mod) => {
   const shine = (sh, X, Y, z) => {
     for (const [ex, ey, ez, r] of sh.lights || []) {
       const fx = X + (ex * 0.84 + 0.3) * z;
-      const fy = Y + (0.3 - (ey * Math.cos(TILT) - ez * Math.sin(TILT)) * 0.84) * z;
+      const fy = Y + (0.3 - (ey * Math.cos(sh.tilt || TILT) - ez * Math.sin(sh.tilt || TILT)) * 0.84) * z;
       x.save();
       x.globalCompositeOperation = 'lighter';
       const gr = x.createRadialGradient(fx, fy, 0, fx, fy, r * z);
@@ -121,15 +121,15 @@ const url = await page.evaluate(async (mod) => {
     const cy = y0 + 190;
     // big, level
     flames(sh, 240, cy, Z, 4);
-    put(pic(sh, [['x', TILT]]), 240, cy, Z);
+    put(pic(sh, [['x', sh.tilt || TILT]]), 240, cy, Z);
     shine(sh, 240, cy, Z);
     // turned, to show its shape
     put(pic(sh, [['y', -0.75], ['x', 0.55]], 30, 26), 640, cy, Z * 0.72);
     // from above
     put(pic(sh, [['x', Math.PI / 2 - 0.05]], 26, 26), 960, cy, Z * 0.6);
     // banking: diving, climbing
-    put(pic(sh, [['x', TILT - 0.51]]), 1230, cy - 45, Z * 0.42);
-    put(pic(sh, [['x', TILT + 0.51]]), 1230, cy + 55, Z * 0.42);
+    put(pic(sh, [['x', (sh.tilt || TILT) - 0.4]]), 1230, cy - 45, Z * 0.42);
+    put(pic(sh, [['x', (sh.tilt || TILT) + 0.4]]), 1230, cy + 55, Z * 0.42);
     // play size over level 1
     const PX = 1440;
     const pw = 520;
@@ -138,7 +138,7 @@ const url = await page.evaluate(async (mod) => {
     x.beginPath();
     x.rect(PX, y0 + 76, pw, rowH - 90);
     x.clip();
-    const p = pic(sh, [['x', TILT]]);
+    const p = pic(sh, [['x', sh.tilt || TILT]]);
     const sx = PX + 150;
     const sy = y0 + 76 + (rowH - 90) / 2;
     flames(sh, sx, sy, P, 6);
