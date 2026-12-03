@@ -1,8 +1,9 @@
-import { PAL } from './config.js?v=0.38.6';
-import { Mesh, renderModel } from './model.js?v=0.38.6';
-import { MAT as SHIP_MAT } from './shipmodel.js?v=0.38.6';
-import { softLight } from './fx.js?v=0.38.6';
-import { drawText } from './font.js?v=0.38.6';
+import { PAL } from './config.js?v=0.38.7';
+import { Mesh, renderModel } from './model.js?v=0.38.7';
+import { MAT as SHIP_MAT } from './shipmodel.js?v=0.38.7';
+import { CORSAIR_MAT } from './corsair.js?v=0.38.7';
+import { softLight } from './fx.js?v=0.38.7';
+import { drawText } from './font.js?v=0.38.7';
 
 // Pickups, power-ups and special weapons in the new look (finishing level
 // 1's redesign, step 3). The rules stay as they are: power-ups are ROUND
@@ -14,7 +15,8 @@ import { drawText } from './font.js?v=0.38.6';
 //             its letter, a light strip along the top
 //   shield    a bubble of faint hexagon cells round your ship, bright where
 //             the sun catches it, its hits left as three lights on the rim
-//   wingman   a small 3D drone in your ship's paint, its engine glowing
+//   wingman   a small 3D drone in your ship's paint (the Corsair's), its
+//             engine glowing
 //   rockets   slim 3D missiles (steel body, red nose, fins) trailing fire
 //             and smoke
 //   bomb      a shockwave of light: a white-hot edge over a warm band,
@@ -258,6 +260,8 @@ const GEAR_LOOK = {
   flat: ['glow'],
   ink: '#090a14',
 };
+// the wingman drone wears your ship's paint (the Corsair's gunmetal and amber)
+const DRONE_LOOK = { ...GEAR_LOOK, mats: { ...CORSAIR_MAT, amber: CORSAIR_MAT.trim } };
 function droneMesh() {
   const m = new Mesh();
   m.lathe([[-3.2, 0.9, 1.0], [-2.2, 1.7, 1.8], [0.6, 1.9, 2.0], [2.6, 1.3, 1.3], [3.6, 0.5, 0.5]], 8, (r) => (r === 0 ? 'metal' : 'hull'), 'body');
@@ -291,7 +295,7 @@ export function gearArt(k) {
     capsule: Object.fromEntries(Object.keys(CAP_COLOR).map((kind) => [kind, [capsule(k, kind, false), capsule(k, kind, true)]])),
     bubble: bubble(k),
     // the drone, faced right, banking a little either way (3 frames)
-    drone: [-1, 0, 1].map((b) => renderModel(drone, { w: 12, h: 10, k, scale: 1.15, cx: 6, cy: 5, spin: [['x', 0.4 + b * 0.25]], flip: false }, GEAR_LOOK)),
+    drone: [-1, 0, 1].map((b) => renderModel(drone, { w: 12, h: 10, k, scale: 1.15, cx: 6, cy: 5, spin: [['x', 0.4 + b * 0.25]], flip: false }, DRONE_LOOK)),
     // the rocket, turned to 16 headings
     rocket: Array.from({ length: 16 }, (_, i) => renderModel(rocket, { w: 9, h: 9, k, scale: 0.95, cx: 4.5, cy: 4.5, spin: [['x', (i * 0.7) % 3], ['z', (-i * Math.PI * 2) / 16]], flip: false, noFlash: true }, GEAR_LOOK)),
   };
@@ -323,8 +327,12 @@ export function drawBomb(ctx, x, y, r, max, t) {
   // a soft glow filling the middle as it leaves
   if (r < 50) {
     ctx.globalAlpha = 0.5 * (1 - r / 50);
-    const L = light('#ffcf8a', 128);
-    ctx.drawImage(L, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+    // (a light picture about the size it's drawn at on screen, so it's
+    // never stretched blurry: 32 to 512 pixels across)
+    const px = r * 2.4 * ctx.getTransform().a;
+    let S = 32;
+    while (S < 512 && S < px) S *= 2;
+    ctx.drawImage(light('#ffcf8a', S), x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
   }
   ctx.globalAlpha = f;
   ctx.fillStyle = '#fff1cf';

@@ -1,5 +1,5 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.38.6';
-import { buildShip, MAT as SHIP_MAT } from './shipmodel.js?v=0.38.6';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.38.7';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.38.7';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -37,10 +37,21 @@ export const BELT_LIGHT = {
   flat: ['glow', 'eye', 'window'],
   ink: '#090a14',
 };
-const SHIP_LOOK = { ...BELT_LIGHT, mats: { ...SHIP_MAT, glow: SHIP_MAT.glow }, light: [0.2, 0.66, 0.72] };
+const SHIP_LOOK = { ...BELT_LIGHT, mats: CORSAIR_MAT, light: [0.2, 0.66, 0.72], flat: ['glow', 'energy'] };
 const ROCK_LOOK = { ...BELT_LIGHT, light: [0.55, 0.7, 0.45], faceted: true, dither: 0.5, floor: 0, base: 0.4, gain: 4.4 };
 
 const TILT = 0.38; // every craft is seen a little from above
+// Your ship's tilt in each of its seven bank frames (diving 0 .. climbing 6).
+const bankTilt = (i) => TILT + (i - 3) * 0.17;
+// Where your ship's engine flames start in bank frame i, from the top-left
+// of its box in the game (the frame is drawn pad 4 up and left of it, its
+// model centred 0.3 past the middle of the 26 x 19 frame, at scale 0.84).
+// (worked out once: the game asks every frame)
+const ENGINE_AT = Array.from({ length: 7 }, (_, i) => {
+  const t = bankTilt(i);
+  return CORSAIR_ENGINES.map(([x, y, z]) => [-4 + 13.3 + x * 0.84, -4 + 9.8 - (y * Math.cos(t) - z * Math.sin(t)) * 0.84, z]);
+});
+export const playerEngines = (i) => ENGINE_AT[i];
 
 // ---- the models ----
 // A pod: a round cockpit with a red-lit canopy, swept fins, a gun under its
@@ -231,14 +242,11 @@ const once = (build) => {
 };
 
 const BAKERS = {
-  // Your ship: seven frames of bank, from diving (0) to climbing (6).
+  // Your ship (the Corsair, js/corsair.js): seven frames of bank, from
+  // diving (0) to climbing (6).
   player: (k) => {
-    const mesh = once(() => {
-      const m = new Mesh();
-      m.tris = buildShip();
-      return m;
-    });
-    return { pad: 4, frames: new Frames(7, (i) => frame(mesh(), k, 18, 11, 4, [['x', TILT + (i - 3) * 0.17]], { scale: 0.84, flip: false, look: SHIP_LOOK, dx: 0.3, dy: 0.3 })) };
+    const mesh = once(buildCorsair);
+    return { pad: 4, frames: new Frames(7, (i) => frame(mesh(), k, 18, 11, 4, [['x', bankTilt(i)]], { scale: 0.84, flip: false, look: SHIP_LOOK, dx: 0.3, dy: 0.3 })) };
   },
   drifter: (k) => ({ pad: 3, frames: new Frames(8, (i) => frame(pod((i / 8) * ((Math.PI * 2) / 3)), k, 10, 8, 3, [['x', TILT]], { scale: 0.98 })) }),
   weaver: (k) => ({ pad: 4, frames: new Frames(10, (i) => frame(manta((i / 10) * Math.PI * 2, (i / 10) * Math.PI * 2), k, 11, 9, 4, [['x', 0.95]], { scale: 0.92 })) }),
@@ -272,13 +280,13 @@ const WRECKS = {
   sniper: () => [sniper()],
   spinner: () => [disc(0).only((p) => !/spike[0-3]/.test(p)), disc(0).only((p) => /spike[0-3]/.test(p))],
   player: () => {
-    const m = new Mesh();
-    m.tris = buildShip();
-    return [m.only((p) => /wingL|gun-1/.test(p)), m.only((p) => /wingR|gun1/.test(p)), m.only((p) => !/wing|gun/.test(p))];
+    const m = buildCorsair();
+    const wing = (p) => CORSAIR_WING.test(p);
+    return [m.only((p) => wing(p) && /-1/.test(p)), m.only((p) => wing(p) && !/-1/.test(p)), m.only((p) => !wing(p))];
   },
 };
 const char = (mats) => Object.fromEntries(Object.entries(mats).map(([name, ramp]) => [name, name === 'glow' || name === 'eye' ? ['#3a1418', '#6a2222', '#9e2f2f', '#c8553f', '#f2864e'] : ramp.map((c, i) => ramp[Math.max(0, i - 1)])]));
-const CHARRED = { invader: char(INVADER), ship: char(SHIP_MAT) };
+const CHARRED = { invader: char(INVADER), ship: char(CORSAIR_MAT) };
 function wreckFrames(name, k, n = 12) {
   const size = name === 'gunner' || name === 'player' ? 22 : 16;
   const parts = once(() => WRECKS[name]().map((mesh) => {
@@ -308,8 +316,7 @@ export function art(name, k) {
 export function lifeShip(k) {
   const key = 'life@' + k;
   if (!baked.has(key)) {
-    const m = new Mesh();
-    m.tris = buildShip();
+    const m = buildCorsair();
     // seen a little more from above than in play (so its wings show),
     // with a dark outline so it reads at this size
     const pic = frame(m, k, 12, 8, 0, [['x', 0.6]], { scale: 0.55, flip: false, look: SHIP_LOOK, dx: 0.2, dy: 0.2 });

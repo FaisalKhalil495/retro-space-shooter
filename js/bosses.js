@@ -1,12 +1,12 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.6';
-import { ROCKJAW } from './rockart.js?v=0.38.6';
-import { sfx } from './audio.js?v=0.38.6';
-import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.6';
-import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.6';
-import { look, isNew } from './look.js?v=0.38.6';
-import { SHARDS } from './fx.js?v=0.38.6';
-import { art } from './models.js?v=0.38.6';
-import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.38.6';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.7';
+import { ROCKJAW } from './rockart.js?v=0.38.7';
+import { sfx } from './audio.js?v=0.38.7';
+import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.7';
+import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.7';
+import { look, isNew } from './look.js?v=0.38.7';
+import { SHARDS } from './fx.js?v=0.38.7';
+import { art } from './models.js?v=0.38.7';
+import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.38.7';
 
 // ROCKJAW · THE LIVING ASTEROID — boss of The Outer Belt.
 //
