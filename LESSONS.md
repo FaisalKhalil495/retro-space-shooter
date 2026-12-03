@@ -665,6 +665,22 @@ rock, pickups reachable) before the first hand-over.
   it. Lesson: for "each one different", check shape *and* colour pairwise,
   and give heavy shots a heavy shape (a teardrop fireball) rather than a
   bigger copy of a light one. The owner approved the fixed sheet as it was.
+- Your ship (v0.38.7, the Corsair) took five rounds of four designs. The
+  owner liked round 1 best but said only "another round"; I then asked
+  which way to lean ("less like a plane, more glowing energy, bolder"),
+  which led to armoured starships ("too techy"), then "actual aircraft"
+  led to tailless next-gen jets (none liked); shown round 1 again, the
+  owner said "I like these more" and picked from a round made like it.
+  Lessons: when a whole round is turned down, first ask which design came
+  *closest* (and what to keep from it) before changing direction; words
+  like "futuristic" or "techy" mean different things to each of us, so a
+  picture of what they like (theirs, from a film, or ChatGPT) beats more
+  direction questions; keep every round's sheet so the owner can point
+  back at one. Also: a craft seen side-on is mostly its side view; a
+  tailless jet is a sliver from the side, so judge designs at play size.
+- A test that fails on code from an earlier release (the bomb's glow was
+  drawn from a picture too small for it, v0.38.6) is still ours to fix in
+  this release, not to wave through as "pre-existing".
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

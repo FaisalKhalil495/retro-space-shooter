@@ -1,27 +1,27 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.6';
-import { SPRITES } from './sprites.js?v=0.38.6';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.6';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.6';
-import { Background } from './background.js?v=0.38.6';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.6';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.6';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.6';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.6';
-import { sfx } from './audio.js?v=0.38.6';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.6';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.6';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.6';
-import { Blasts } from './blasts.js?v=0.38.6';
-import { Speech } from './speech.js?v=0.38.6';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.6';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.6';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.6';
-import { look, isNew } from './look.js?v=0.38.6';
-import { Fx, SHARDS } from './fx.js?v=0.38.6';
-import { art, wreckArt, hasModel, hasWreck, warm } from './models.js?v=0.38.6';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.6';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.6';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.6';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.7';
+import { SPRITES } from './sprites.js?v=0.38.7';
+import { ENEMY_TYPES } from './enemies.js?v=0.38.7';
+import { LEVELS, LevelRunner } from './levels.js?v=0.38.7';
+import { Background } from './background.js?v=0.38.7';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.7';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.7';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.7';
+import { buzz, HAPTIC } from './feedback.js?v=0.38.7';
+import { sfx } from './audio.js?v=0.38.7';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.7';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.7';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.7';
+import { Blasts } from './blasts.js?v=0.38.7';
+import { Speech } from './speech.js?v=0.38.7';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.7';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.7';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.7';
+import { look, isNew } from './look.js?v=0.38.7';
+import { Fx, SHARDS } from './fx.js?v=0.38.7';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines } from './models.js?v=0.38.7';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.7';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.7';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.7';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -1500,24 +1500,27 @@ export class Game {
     // Engine flame flickers, longer when pushing forward.
     const len = 2 + (p.moveX > 0 ? 3 : p.moveX < 0 ? 0 : 1) + (Math.floor(this.time * 30) % 2);
     if (isNew()) {
-      // The new look: the ship banks as it climbs and dives, and its
-      // engine throws light.
+      // The new look: the ship (the Corsair) banks as it climbs and dives,
+      // and each of its two engines, under the bends of its wings, throws
+      // a flame and light.
       const A = art('player', look.k);
-      const f = A.frames.get(clamp(Math.round(3 + p.bank * 3), 0, 6));
+      const i = clamp(Math.round(3 + p.bank * 3), 0, 6);
+      const f = A.frames.get(i);
       const x = snap(p.x);
       const y = snap(p.y);
-      const L = len * 1.5 + Math.random() * 1.2;
-      const ey = y + 5.4;
-      for (const [w, h, c] of [[L, 2.6, '#c8553f'], [L * 0.8, 2, '#f2864e'], [L * 0.58, 1.4, '#ffcf8a'], [L * 0.3, 0.8, '#fff6e0']]) {
-        ctx.fillStyle = c;
-        ctx.beginPath();
-        ctx.moveTo(x + 1, ey - h / 2);
-        ctx.lineTo(x + 1, ey + h / 2);
-        ctx.lineTo(x + 1 - w, ey);
-        ctx.fill();
+      const L = len * 1.3 + Math.random() * 1.0;
+      for (const [ex, ey] of playerEngines(i)) {
+        for (const [w, h, c] of [[L, 1.9, '#c8553f'], [L * 0.8, 1.45, '#f2864e'], [L * 0.58, 1.0, '#ffcf8a'], [L * 0.3, 0.6, '#fff6e0']]) {
+          ctx.fillStyle = c;
+          ctx.beginPath();
+          ctx.moveTo(x + ex + 0.5, y + ey - h / 2);
+          ctx.lineTo(x + ex + 0.5, y + ey + h / 2);
+          ctx.lineTo(x + ex + 0.5 - w, y + ey);
+          ctx.fill();
+        }
+        this.fx.glow(p.x + ex - 1, p.y + ey, 6 + len * 0.8, 'warm', 0.45);
       }
       ctx.drawImage(f, x - A.pad, y - A.pad);
-      this.fx.glow(p.x - 1, p.y + 5.4, 9 + len, 'warm', 0.6);
       return;
     }
     drawShip(ctx, snap(p.x), snap(p.y), len);
