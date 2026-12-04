@@ -1,5 +1,6 @@
-import { look } from './look.js?v=0.40.0';
-import { save } from './save.js?v=0.40.0';
+import { look } from './look.js?v=0.40.1';
+import { save } from './save.js?v=0.40.1';
+import { VIEW_W, VIEW_H } from './config.js?v=0.40.1';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -83,6 +84,7 @@ function lightSprite(name, px) {
   while (level < 4 && 32 << level < px) level++;
   return set[level] || (set[level] = softLight(LIGHTS[name], 32 << level));
 }
+const LIGHT_BUDGET = 0.8; // (screens' worth of fading light at most, a little less with Effects: Low; see drawLights)
 // Keep only the items that pass, without making a new list every step.
 function keep(list, test) {
   let n = 0;
@@ -124,7 +126,27 @@ export class Fx {
 
   // A light that fades (a muzzle flash, a hit).
   flash(x, y, r, color = 'hot', power = 0.8, life = 0.1) {
-    if (this.flashes.length > 14) {
+    // A light close to another of its colour that's still bright joins it
+    // (the pair grows a little and lights up again) rather than painting a
+    // second big soft light over the same place: a bomb wiping out a screen
+    // of enemies made dozens of overlapping lights, and painting them all
+    // halved the frame rate on a slow phone (after v0.40.0).
+    for (const f of this.flashes) {
+      if (f.color !== color || f.t > f.life * 0.6) continue;
+      const d = Math.hypot(f.x - x, f.y - y);
+      if (d > (f.r + r) * 0.45) continue;
+      const big = Math.max(f.r, r);
+      const w = r / (r + f.r);
+      f.x += (x - f.x) * w;
+      f.y += (y - f.y) * w;
+      f.r = Math.min(big * 1.25, Math.max(big, (d + f.r + r) / 2));
+      f.power = Math.max(f.power * (1 - f.t / f.life) ** 2, power);
+      f.life = Math.max(f.life - f.t, life);
+      f.t = 0;
+      return;
+    }
+    // (fewer at once while the phone is struggling)
+    if (this.flashes.length > 6 + Math.round(8 * this.q)) {
       // (a dozen lights at once is plenty: the smallest makes way, so a
       // bomb's own big flash isn't lost to the pops of what it wipes)
       let k = 0;
@@ -266,7 +288,8 @@ export class Fx {
       b.vy = b.vy * drag - (b.t > b.fire ? 5 * dt : 0); // (smoke lifts a little)
     }
     keep(this.blobs, (b) => b.t < b.fire + b.smoke);
-    if (this.blobs.length > 260) this.blobs.splice(0, this.blobs.length - 260);
+    const most = Math.round(140 + 120 * this.q); // (fewer while a phone struggles: the oldest go first)
+    if (this.blobs.length > most) this.blobs.splice(0, this.blobs.length - most);
 
     for (const s of this.sparks) {
       s.t += dt;
@@ -371,8 +394,8 @@ export class Fx {
         const r = b.r * swell;
         const i = Math.min(FIRE.length - 2, Math.floor(q * q * (FIRE.length - 1) + (b.heat || 0) * 0.9));
         put(b.x, b.y, r, FIRE[i + 1]);
-        if (r > 1) put(b.x - r * 0.1, b.y - r * 0.14, r * 0.74, FIRE[i]);
-        if (r > 1.2 && q < 0.45 && i > 0) put(b.x - r * 0.16, b.y - r * 0.2, r * 0.42, FIRE[i - 1]);
+        if (r > 1 && this.q > 0.55) put(b.x - r * 0.1, b.y - r * 0.14, r * 0.74, FIRE[i]);
+        if (r > 1.2 && q < 0.45 && i > 0 && this.q > 0.8) put(b.x - r * 0.16, b.y - r * 0.2, r * 0.42, FIRE[i - 1]); // (the extra layers go while a phone struggles)
       }
     }
   }
@@ -393,6 +416,21 @@ export class Fx {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const sc = ctx.getTransform().a; // screen pixels per game pixel
+    // A budget for the fading lights: when they'd cover the screen more
+    // than LIGHT_BUDGET times over (a bomb wiping out a crowd: a dozen
+    // blasts at once), each is drawn a little smaller so together they stay
+    // within it. Painting big soft lights is what slows a phone down (after
+    // v0.40.0 a bomb halved the frame rate), and that many overlapping
+    // lights wash the screen out anyway.
+    // (A single big blast, a boss's, is never shrunk: only a crowd shares.)
+    let area = 0;
+    let most = 0;
+    for (const f of this.flashes) {
+      area += f.r * f.r * 4;
+      most = Math.max(most, f.r * f.r * 4);
+    }
+    const budget = Math.max(VIEW_W * VIEW_H * LIGHT_BUDGET * (low() ? 0.6 : 1), most * 1.25);
+    const shrink = area > budget ? Math.sqrt(budget / area) : 1;
     const F = this.frame;
     const faint = low() ? 0.4 : 0; // (Low: the faint lights are left out)
     for (let i = 0; i < F.length; i += 5) {
@@ -404,7 +442,7 @@ export class Fx {
     for (const f of this.flashes) {
       const q = 1 - f.t / f.life;
       ctx.globalAlpha = f.power * q * q;
-      const r = f.r * (0.7 + 0.3 * q);
+      const r = f.r * (0.7 + 0.3 * q) * shrink;
       ctx.drawImage(lightSprite(f.color, r * 2 * sc), f.x - r, f.y - r, r * 2, r * 2);
     }
     // Sparks: bright streaks that cool as they fly.

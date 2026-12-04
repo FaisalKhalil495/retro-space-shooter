@@ -1,4 +1,4 @@
-import { Mesh } from './model.js?v=0.40.0';
+import { Mesh } from './model.js?v=0.40.1';
 
 // Your ship in the new look: the Corsair (the owner's pick, after five
 // rounds of designs: tools/look/ship-designs*.js, round 4's "N"). A dark

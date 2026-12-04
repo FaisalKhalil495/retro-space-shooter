@@ -735,6 +735,15 @@ rock, pickups reachable) before the first hand-over.
   picture lies inside the hit box" number (at least 70% every frame) is
   the useful check for models; "how much of the old sprite it covers"
   isn't, since the hit box is the whole box.
+- A lag report (v0.40.1, "the game lags when I bomb a crowd"): recreate
+  the exact moment as a repeatable test first, then switch off one effect
+  at a time to find what costs (here the big soft lights, not the
+  enemies or the game's thinking). Lessons: on a shared test computer,
+  clock times for the same build wandered from 22 to 50 frames, so judge
+  changes by counted work (drawing calls, pixels painted) and confirm
+  with old and new run in turns; one idea that sounded right (painting
+  lights small and stretching them once) measured worse and was dropped;
+  in a crowd, give the first few the full show and the rest a plain one.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
