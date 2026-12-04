@@ -3207,6 +3207,111 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Rust Moon's enemies in the new look (v0.40.0): the Dust Pirates as
+// models. Every picture stays mostly inside the enemy's box (where shots
+// hit), every frame and wreck paints, each of the ten is drawn from its
+// model in the game and dies without an error, the turret's lid is up
+// exactly while it can be hurt, the bat's jaw drops before it spits, and a
+// tunnelling crawler is still drawn as its dirt mound.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=2&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { art, wreckArt, LEVEL_MODELS } = await import('/js/models.js' + v);
+    const { SPRITES } = await import('/js/sprites.js' + v);
+    const { look } = await import('/js/look.js' + v);
+    const k = look.k;
+    const out = { outside: [] };
+    const own = new Map();
+    for (const [spr, name] of Object.entries(LEVEL_MODELS[2])) {
+      if (name === 'carrier') continue;
+      const s = SPRITES[SPRITES[spr + '_rust'] ? spr + '_rust' : spr];
+      const A = art(name, k);
+      for (let i = 0; i < A.frames.length; i++) {
+        const f = A.frames.get(i);
+        own.set(f, name + ':' + i);
+        own.set(f.flash, name + ':' + i);
+        const c = f.hi.getContext('2d');
+        const d = c.getImageData(0, 0, f.hi.width, f.hi.height).data;
+        let all = 0;
+        let inn = 0;
+        for (let py = 0; py < f.hi.height; py++) {
+          for (let px = 0; px < f.hi.width; px++) {
+            if (d[(py * f.hi.width + px) * 4 + 3] < 128) continue;
+            all++;
+            const gx = px / k - A.pad;
+            const gy = py / k - A.pad;
+            if (gx >= 0 && gy >= 0 && gx < s.width && gy < s.height) inn++;
+          }
+        }
+        if (inn / all < 0.7) out.outside.push(name + i + ':' + Math.round((inn / all) * 100));
+      }
+      wreckArt(name, k).forEach((p) => p.frames.all());
+    }
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const drawn = new Set();
+    const inner = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (own.has(img)) drawn.add(own.get(img).split(':')[0]);
+      const tag = own.get(img);
+      if (tag && tag.startsWith('weaver_rust:') && +tag.split(':')[1] >= 10) drawn.add('jaw'); // (its jaw dropped)
+      return inner.call(this, img, ...a);
+    };
+    const step = (n, e) => {
+      for (let i = 0; i < n; i++) {
+        g.player.invuln = 1;
+        if (e) g.player.y = Math.min(110, e.y + e.h / 2 - g.player.h / 2);
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        g.draw(ctx, (q) => Math.round(q * 2) / 2);
+        if (e && e.type === 'cliffTurret') {
+          // its lid is fully up exactly while it can be hurt
+          if (e.open !== (e.lid === 1)) out.lidWrong = true;
+          if (e.open) out.lidOpened = true;
+        }
+      }
+    };
+    out.died = [];
+    for (const type of ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'raider', 'cliffTurret', 'dustSkimmer', 'mortarCrawler']) {
+      g.enemies = [];
+      g.enemyShots = [];
+      g.runner.events = [];
+      g.terrain.spires = [];
+      g.player.x = 30;
+      const y = type === 'cliffTurret' || type === 'mortarCrawler' ? 100 : 60;
+      const e = g.spawnEnemy(type, 150, y);
+      step(150, e);
+      // (if it has gone already, a fresh one dies instead)
+      const victim = g.enemies.includes(e) && !e.dead ? e : g.spawnEnemy(type, 150, y);
+      g.killEnemy(victim);
+      if (victim.dead) out.died.push(type);
+      step(60);
+    }
+    // a tunnelling crawler: its mound, not its model
+    g.enemies = [];
+    const c = g.spawnEnemy('mortarCrawler', 120, 100);
+    c.under = true;
+    out.moundNotModel = g.modelOf(c) === null;
+    out.drawn = [...drawn].sort();
+    return out;
+  });
+  const want = ['crawler', 'drifter_rust', 'gunner_rust', 'jaw', 'raider', 'seeker_rust', 'skimmer', 'sniper_rust', 'spinner_rust', 'turret', 'weaver_rust'];
+  const ok = !r.outside.length && want.every((n) => r.drawn.includes(n)) && r.died.length === 10 && r.moundNotModel && r.lidOpened && !r.lidWrong && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Rust Moon's enemies in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses
