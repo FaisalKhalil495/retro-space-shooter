@@ -95,6 +95,12 @@ export class Fx {
     this.reset();
   }
 
+  // How many pieces a blast gets: fewer on a phone that can't keep up, and
+  // half with Effects: Low.
+  get share() {
+    return this.q * (low() ? 0.5 : 1);
+  }
+
   reset() {
     this.blobs = []; // fire and smoke
     this.sparks = [];
@@ -138,7 +144,7 @@ export class Fx {
     }
     const R = 4 + size * 7;
     const rnd = Math.random;
-    const Q = this.q * (low() ? 0.5 : 1);
+    const Q = this.share;
     this.flash(x, y, R * 4.6, 'hot', 0.95, 0.1 + size * 0.05);
     this.flash(x, y, R * 5.6, 'warm', 0.6, 0.45 + size * 0.25);
     // The fireball: blobs thrown outwards that slow, cool and turn to smoke.

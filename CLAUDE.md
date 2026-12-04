@@ -1055,12 +1055,15 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   glowing portholes, brass-tipped cannons that kick back, it banks), kite
   glider (four canvas vanes on spars, rolling), harpoon gun (barbed
   harpoon on a steel shaft, scrap of sail, red sight), windmill (four
-  framed canvas sails turning), cliff turret (its lid swings back on a
-  hinge as it opens and the barrel slides out over its glowing core; the
-  lid is always up while it can be hurt), dust skimmer and Rust Raider
+  framed canvas sails turning; its warning blink at its hub, where its
+  star burst comes from), cliff turret (its lid swings back on a hinge in
+  the last 0.14 s of its warning blink and the barrel slides out over its
+  glowing core; the lid is fully up exactly while it can be hurt and
+  slams shut the moment it's armoured; a test checks), dust skimmer and Rust Raider
   (they tilt as they climb and dive), mortar crawler (walks on six jointed
   legs; still a dirt mound while tunnelling). Deaths: the wooden craft
-  throw splinters and burning canvas, rusty shards instead of level 1's
+  throw splinters and burning canvas (thinned like a blast's pieces on a slow phone
+  or with Effects: Low), rusty shards instead of level 1's
   grey, the galleon breaks into bow and stern, the windmill loses two
   sails, the turret's lid blows off, the crawler loses its legs, the
   raider its wings, the bat comes apart (its light blood as before).
@@ -1441,8 +1444,8 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
 - The smoke test's "Rust Moon's enemies in the new look" check (v0.40.0):
   every frame keeps at least 70% of its picture inside the enemy's box,
   every frame and wreck paints, each of the ten is drawn from its model
-  in play and dies without a script error, the turret's lid is up
-  whenever it can be hurt, the bat's jaw-open frames are used, and a
+  in play and dies without a script error, the turret's lid is fully up
+  exactly while it can be hurt, the bat's jaw-open frames are used, and a
   tunnelling crawler is still its dirt mound.
 - The smoke test's "double detail" check: sharp pictures exactly twice
   the size and (except your ship) filling the same outline box, the screen

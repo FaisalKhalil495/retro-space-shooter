@@ -343,7 +343,7 @@ function wreckFrames(name, k, n = 12) {
     c = V.mul(c, 1 / Math.max(1, mesh.tris.length));
     return new Mesh().add(mesh, (p) => V.sub(p, c));
   }));
-  const count = { drifter: 1, seeker: 1, gunner: 2, weaver: 3, carrier: 1, sniper: 1, spinner: 2, player: 3 }[name] ?? WRECKS[name]().length;
+  const count = { drifter: 1, seeker: 1, gunner: 2, weaver: 3, carrier: 1, sniper: 1, spinner: 2, player: 3 }[name] ?? parts().length;
   const alive = name === 'weaver' || name === 'weaver_rust';
   const dust = DUST_PARTS.has(name);
   const looks = { ...(dust ? DUST_LOOK : BELT_LIGHT), mats: name === 'player' ? CHARRED.ship : name === 'weaver' ? INVADER : name === 'weaver_rust' ? DUST : dust ? CHARRED.dust : CHARRED.invader, flat: alive ? ['eye'] : [] };

@@ -3210,8 +3210,8 @@ for (const phone of PHONES) {
 // Rust Moon's enemies in the new look (v0.40.0): the Dust Pirates as
 // models. Every picture stays mostly inside the enemy's box (where shots
 // hit), every frame and wreck paints, each of the ten is drawn from its
-// model in the game and dies without an error, the turret's lid is open
-// whenever it can be hurt, the bat's jaw drops before it spits, and a
+// model in the game and dies without an error, the turret's lid is up
+// exactly while it can be hurt, the bat's jaw drops before it spits, and a
 // tunnelling crawler is still drawn as its dirt mound.
 {
   const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
@@ -3274,10 +3274,10 @@ for (const phone of PHONES) {
         if (e) g.player.y = Math.min(110, e.y + e.h / 2 - g.player.h / 2);
         g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
         g.draw(ctx, (q) => Math.round(q * 2) / 2);
-        if (e && e.open) {
-          e.openFor = (e.openFor || 0) + 1 / 60;
-          if (e.openFor > 0.25 && e.lid < 1) out.lidLate = true; // (open, and so hurtable: its lid must be up)
-          if (e.lid === 1) out.lidOpened = true;
+        if (e && e.type === 'cliffTurret') {
+          // its lid is fully up exactly while it can be hurt
+          if (e.open !== (e.lid === 1)) out.lidWrong = true;
+          if (e.open) out.lidOpened = true;
         }
       }
     };
@@ -3288,12 +3288,13 @@ for (const phone of PHONES) {
       g.runner.events = [];
       g.terrain.spires = [];
       g.player.x = 30;
-      const e = g.spawnEnemy(type, 150, type === 'cliffTurret' || type === 'mortarCrawler' ? 100 : 60);
+      const y = type === 'cliffTurret' || type === 'mortarCrawler' ? 100 : 60;
+      const e = g.spawnEnemy(type, 150, y);
       step(150, e);
-      if (!e.dead) {
-        g.killEnemy(e);
-        out.died.push(type);
-      }
+      // (if it has gone already, a fresh one dies instead)
+      const victim = g.enemies.includes(e) && !e.dead ? e : g.spawnEnemy(type, 150, y);
+      g.killEnemy(victim);
+      if (victim.dead) out.died.push(type);
       step(60);
     }
     // a tunnelling crawler: its mound, not its model
@@ -3305,7 +3306,7 @@ for (const phone of PHONES) {
     return out;
   });
   const want = ['crawler', 'drifter_rust', 'gunner_rust', 'jaw', 'raider', 'seeker_rust', 'skimmer', 'sniper_rust', 'spinner_rust', 'turret', 'weaver_rust'];
-  const ok = !r.outside.length && want.every((n) => r.drawn.includes(n)) && r.died.length === 10 && r.moundNotModel && r.lidOpened && !r.lidLate && !errs.length;
+  const ok = !r.outside.length && want.every((n) => r.drawn.includes(n)) && r.died.length === 10 && r.moundNotModel && r.lidOpened && !r.lidWrong && !errs.length;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Rust Moon's enemies in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
   if (!ok) failures++;
   await context.close();

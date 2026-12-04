@@ -79,7 +79,8 @@ export const SHOT_ART = {
 // splinters and canvas), and each one's lamp: [where (front, back or the
 // turret's core), size, colour, strength, height down its box].
 const WOODEN = new Set(['drifter_rust', 'gunner_rust', 'seeker_rust', 'sniper_rust', 'spinner_rust']);
-const RUST_NAMES = new Set(Object.values(LEVEL_MODELS[2]));
+const RUST_NAMES = new Set(Object.values(LEVEL_MODELS[2]).filter((n) => n !== 'carrier')); // (cargo pods are the same on every level)
+const TURRET_LIFT = 0.14; // (its lid swings up over the last 0.14 s of its warning)
 const RUST_LAMPS = {
   drifter_rust: ['front', 5, 'amber', 0.35, 0.65],
   gunner_rust: ['back', 7, 'amber', 0.35, 0.5],
@@ -989,9 +990,11 @@ export class Game {
       return;
     }
     if (WOODEN.has(name)) {
-      // (the Dust Pirates' craft: splinters of plank and burning canvas)
-      fx.debris(cx, cy, Math.round(4 + size * 5), SHARDS.wood, 70, true);
-      fx.debris(cx, cy, Math.round(2 + size * 3), SHARDS.canvas, 50, true);
+      // (the Dust Pirates' craft: splinters of plank and burning canvas;
+      // fewer on a slow phone or with Effects: Low, like a blast's pieces)
+      const q = fx.share;
+      fx.debris(cx, cy, Math.round((4 + size * 5) * q), SHARDS.wood, 70, true);
+      fx.debris(cx, cy, Math.round((2 + size * 3) * q), SHARDS.canvas, 50, true);
     }
     if (e.T.organic) {
       // (its blood comes from the caller, as always)
@@ -1060,14 +1063,11 @@ export class Game {
     else if (name === 'spinner' || name === 'spinner_rust') f = A.frames.get(Math.floor(e.spin * 6.5) % 8);
     else if (name === 'seeker' || name === 'seeker_rust') f = A.frames.get(Math.floor(e.t * 20) % 6);
     else if (name === 'turret') {
-      // Its lid swings back as it opens and down as it shuts (quickly: it
-      // can be hurt from the moment it's open).
-      const now = this.time;
-      const dt = Math.min(0.1, Math.max(0, now - (e.lidAt ?? now)));
-      e.lidAt = now;
-      const want = e.open ? 1 : 0;
-      e.lid = e.lid == null ? want : e.lid + clamp(want - e.lid, -dt * 7, dt * 7);
-      f = A.frames.get(Math.round(e.lid * 3));
+      // Its lid shows exactly when it can be hurt: fully up whenever it's
+      // open, swinging up only in the last moment of its warning blink,
+      // and slammed shut the moment it's armoured again.
+      e.lid = e.open ? 1 : e.mode === 'charge' && e.timer < TURRET_LIFT ? 0.95 * (1 - e.timer / TURRET_LIFT) : 0;
+      f = A.frames.get(e.open ? 3 : Math.min(2, Math.floor(e.lid * 3)));
     } else if (name === 'skimmer') f = A.frames.get(clamp(Math.round(-(e.dvy || 0) / 25), -1, 1) + 1);
     else if (name === 'raider') f = A.frames.get(clamp(Math.round(-(e.dvy || 0) / 7), -1, 1) + 1);
     else if (name === 'crawler') f = A.frames.get(Math.floor(e.t * 9) % 6);
@@ -1368,7 +1368,7 @@ export class Game {
       } else if (e.charge && Math.floor(this.time * 20) % 2 === 0) {
         // Blinking muzzle: a warning that this enemy is about to fire.
         // (An enemy whose gun isn't at its front-middle says where it is.)
-        const m = e.T.muzzle ? e.T.muzzle(e) : { x: e.flip ? e.x + e.w : e.x - 2, y: e.y + e.h / 2 - 1 };
+        const m = model === 'spinner_rust' ? { x: e.x + e.w / 2 - 1, y: e.y + e.h / 2 - 1 } : e.T.muzzle ? e.T.muzzle(e) : { x: e.flip ? e.x + e.w : e.x - 2, y: e.y + e.h / 2 - 1 }; // (the windmill fires from its hub)
         ctx.fillStyle = PAL.amberLight;
         ctx.fillRect(snap(m.x) + FINE, snap(m.y), 1, 2);
         ctx.fillRect(snap(m.x), snap(m.y) + FINE, 2, 1);
