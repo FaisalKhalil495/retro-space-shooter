@@ -1,28 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.40.0';
-import { SPRITES } from './sprites.js?v=0.40.0';
-import { ENEMY_TYPES } from './enemies.js?v=0.40.0';
-import { LEVELS, LevelRunner } from './levels.js?v=0.40.0';
-import { Background } from './background.js?v=0.40.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.40.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.40.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.40.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.40.0';
-import { sfx } from './audio.js?v=0.40.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.40.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.40.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.40.0';
-import { Blasts } from './blasts.js?v=0.40.0';
-import { Speech } from './speech.js?v=0.40.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.40.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.40.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.40.0';
-import { look, isNew } from './look.js?v=0.40.0';
-import { Fx, SHARDS } from './fx.js?v=0.40.0';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.40.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.40.0';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.40.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.40.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.40.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.40.1';
+import { SPRITES } from './sprites.js?v=0.40.1';
+import { ENEMY_TYPES } from './enemies.js?v=0.40.1';
+import { LEVELS, LevelRunner } from './levels.js?v=0.40.1';
+import { Background } from './background.js?v=0.40.1';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.40.1';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.40.1';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.40.1';
+import { buzz, HAPTIC } from './feedback.js?v=0.40.1';
+import { sfx } from './audio.js?v=0.40.1';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.40.1';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.40.1';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.40.1';
+import { Blasts } from './blasts.js?v=0.40.1';
+import { Speech } from './speech.js?v=0.40.1';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.40.1';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.40.1';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.40.1';
+import { look, isNew } from './look.js?v=0.40.1';
+import { Fx, SHARDS } from './fx.js?v=0.40.1';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.40.1';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.40.1';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.40.1';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.40.1';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.40.1';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -80,6 +80,8 @@ export const SHOT_ART = {
 // turret's core), size, colour, strength, height down its box].
 const WOODEN = new Set(['drifter_rust', 'gunner_rust', 'seeker_rust', 'sniper_rust', 'spinner_rust']);
 const RUST_NAMES = new Set(Object.values(LEVEL_MODELS[2]).filter((n) => n !== 'carrier')); // (cargo pods are the same on every level)
+const CROWD_TIME = 0.5; // (seconds: deaths closer together than this make a crowd)
+const CROWD_FULL = 4; // (how many in a crowd get the full show)
 const TURRET_LIFT = 0.14; // (its lid swings up over the last 0.14 s of its warning)
 const RUST_LAMPS = {
   drifter_rust: ['front', 5, 'amber', 0.35, 0.65],
@@ -158,6 +160,7 @@ export class Game {
     this.pickups = [];
     this.particles = [];
     this.popups = [];
+    this.deaths = []; // (when recent kills happened: see newDeath)
     this.timers = [];
     this.toast = null;
     this.shake = 0;
@@ -979,6 +982,18 @@ export class Game {
       return;
     }
     sfx.explode(size);
+    // A crowd dying at once (a bomb wiping out a screenful): only the first
+    // few get the full show (wrecks tumbling away, blasts after); the rest
+    // one plain explosion each. A dozen full deaths at once, each with its
+    // follow-up blasts, made a slow phone stutter (after v0.40.0).
+    const now = this.time;
+    this.deaths = (this.deaths || []).filter((t) => t <= now && now - t < CROWD_TIME);
+    this.deaths.push(now);
+    if (this.deaths.length > CROWD_FULL && !gore.rock) {
+      if (e.T.organic) fx.debris(cx, cy, 3, SHARDS.flesh, 50);
+      else fx.explode(cx, cy, size * 0.85, { vx: vx * 0.3, vy: vy * 0.3, shards: e.T.harmless ? SHARDS.steel : WOODEN.has(name) ? SHARDS.wood : sh });
+      return;
+    }
     if (gore.rock) {
       fx.dust(cx, cy, size);
       fx.debris(cx, cy, Math.round(gore.rock * 0.7), SHARDS.rock, 55);
