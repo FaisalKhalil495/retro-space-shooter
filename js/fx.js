@@ -1,5 +1,5 @@
-import { look } from './look.js?v=0.39.0';
-import { save } from './save.js?v=0.39.0';
+import { look } from './look.js?v=0.40.0';
+import { save } from './save.js?v=0.40.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -31,6 +31,10 @@ export const SHARDS = {
   rock: ['#a28c7f', '#786560', '#524449', '#352b33'],
   flesh: ['#cf7d6c', '#a64942', '#782b30', '#4e1a24'],
   ice: ICE,
+  // (Rust Moon's Dust Pirates: splinters of plank and scraps of canvas)
+  wood: ['#c99a64', '#936339', '#6c4427', '#3e2414'],
+  canvas: ['#f3e6c8', '#dcc8a2', '#b39a78', '#7d6650'],
+  rust: ['#ea985c', '#b4502e', '#7a2a1a', '#3e1a12'],
 };
 const LIGHTS = { warm: '#ffb469', hot: '#fff2d6', red: '#ff5c36', cool: '#8fc0ff', amber: '#ffcf7a', pale: '#dfeaff' };
 

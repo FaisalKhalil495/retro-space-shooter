@@ -3,7 +3,7 @@
 // reports the frame times (typical, the slowest 5%, the worst), how many
 // frames took over 50 ms, and how many model pictures had to be painted
 // in the middle of play (each one is a possible hitch).
-// node tools/look/frames.mjs [look] [start] [seconds] [skip]
+// node tools/look/frames.mjs [look] [start] [seconds] [skip]   (LEVEL=2 for Rust Moon)
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -22,7 +22,7 @@ const page = await ctx.newPage();
 // EFFECTS=low measures with Options' Effects: Low
 if (process.env.EFFECTS === 'low') await page.addInitScript(() => localStorage.setItem('emberDrift.save.v1', JSON.stringify({ settings: { effects: 'low' } })));
 page.on('pageerror', (e) => console.log('ERR', e.message));
-await page.goto(base + `?level=1&start=${start}&look=${lk}`);
+await page.goto(base + `?level=${process.env.LEVEL || 1}&start=${start}&look=${lk}`); // (LEVEL=2: Rust Moon)
 await page.waitForTimeout(500);
 const cdp = await ctx.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });

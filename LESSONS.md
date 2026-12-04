@@ -720,6 +720,22 @@ rock, pickups reachable) before the first hand-over.
   shows it, and photograph them all in the review, not just the one
   being worked on.
 
+#### Level 2's redesign (started after v0.39.0)
+- The owner chose to redesign the whole game before the new look goes
+  live for anyone, level by level, the same steps each time.
+- Choosing its enemies: a first sheet of one set (the owner's old pick
+  rebuilt), then on "show me more designs" a table of four complete sets
+  side by side; the owner went back to the first. Showing alternatives
+  is still worth it: the pick is then a real choice, not a default.
+- "Plan first before you create": the owner wants the plan for a step
+  approved before any building starts, even after picking the look.
+- Step 1 (v0.40.0, the ten enemies): the models were built once for the
+  sheet and then moved into the game unchanged (`js/rustmodels.js`), so
+  what the owner approved is exactly what plays. A "how much of each
+  picture lies inside the hit box" number (at least 70% every frame) is
+  the useful check for models; "how much of the old sprite it covers"
+  isn't, since the hit box is the whole box.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

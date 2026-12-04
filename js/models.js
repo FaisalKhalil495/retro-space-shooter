@@ -1,5 +1,6 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.39.0';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.39.0';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.40.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.40.0';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.40.0';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -262,6 +263,26 @@ const BAKERS = {
   sniper: (k) => ({ pad: 3, frames: new Frames(1, () => frame(sniper(), k, 14, 7, 3, [['x', TILT]], { scale: 0.98, dy: -0.3 })) }),
   spinner: (k) => ({ pad: 2, frames: new Frames(8, (i) => frame(disc((i / 8) * (Math.PI / 4)), k, 11, 11, 2, [['x', 0.25]], { scale: 0.95, flip: false })) }),
   carrier: (k) => ({ pad: 2, frames: new Frames(1, () => frame(cargo(), k, 13, 9, 2, [['x', 0.3]], { scale: 0.98 })) }),
+  // ---- Rust Moon's Dust Pirates (js/rustmodels.js), in the boxes of
+  // today's level 2 sprites ----
+  drifter_rust: (k) => ({ pad: 3, frames: new Frames(8, (i) => frame(sailSkiff((i / 8) * ((Math.PI * 2) / 3)), k, 10, 8, 3, [['x', TILT]], { scale: 1.0, look: DUST_LOOK })) }),
+  // The dust bat: ten frames of its wings beating, then the same ten with
+  // its jaw dropped (it's about to spit).
+  weaver_rust: (k) => ({ pad: 4, frames: new Frames(20, (i) => frame(dustBat(((i % 10) / 10) * Math.PI * 2, i >= 10 ? 1 : 0), k, 11, 9, 4, [['x', 0.6]], { scale: 0.95, look: DUST_LOOK })) }),
+  gunner_rust: (k) => ({ pad: 4, frames: new Frames(10, (j) => frame(sandGalleon(j < 5 ? 0 : 1.4), k, 14, 11, 4, [['x', TILT + ((j % 5) - 2) * 0.2]], { scale: 0.93, look: DUST_LOOK })) }),
+  seeker_rust: (k) => ({ pad: 3, frames: new Frames(6, (i) => frame(kiteGlider((i / 6) * (Math.PI / 2)), k, 10, 7, 3, [['x', TILT]], { scale: 1.05, look: DUST_LOOK })) }),
+  sniper_rust: (k) => ({ pad: 3, frames: new Frames(1, () => frame(harpoonGun(), k, 14, 7, 3, [['x', TILT]], { scale: 0.97, look: DUST_LOOK })) }),
+  spinner_rust: (k) => ({ pad: 2, frames: new Frames(8, (i) => frame(windmill((i / 8) * (Math.PI / 2)), k, 11, 11, 2, [['x', 0.25]], { scale: 0.98, flip: false, look: DUST_LOOK })) }),
+  // The cliff turret: shut (0), its lid swinging back (1, 2), open (3).
+  turret: (k) => ({ pad: 3, frames: new Frames(4, (i) => frame(cliffTurret(i / 3), k, 11, 7, 3, [['x', 0.3]], { scale: 1.0, look: DUST_LOOK })) }),
+  // The skimmer and the raider: diving (0), level (1), climbing (2).
+  skimmer: (k) => ({ pad: 3, frames: new Frames(3, (j) => frame(dustSkimmer(), k, 12, 6, 3, [['x', TILT + (j - 1) * 0.2]], { scale: 1.0, look: DUST_LOOK })) }),
+  crawler: (k) => ({ pad: 3, frames: new Frames(6, (i) => frame(mortarCrawler((i / 6) * Math.PI * 2), k, 14, 9, 3, [['x', 0.42]], { scale: 0.95, dy: 0.6, look: DUST_LOOK })) }),
+  raider: (k) => ({ pad: 3, frames: new Frames(3, (j) => frame(rustRaider(), k, 13, 9, 3, [['x', 0.62 + (j - 1) * 0.18]], { scale: 0.97, look: DUST_LOOK })) }),
+};
+// Which model draws each sprite on a level in the new look.
+export const LEVEL_MODELS = {
+  2: { drifter: 'drifter_rust', weaver: 'weaver_rust', gunner: 'gunner_rust', seeker: 'seeker_rust', sniper: 'sniper_rust', spinner: 'spinner_rust', turretShut: 'turret', skimmer: 'skimmer', crawler: 'crawler', raider: 'raider', carrier: 'carrier' },
 };
 
 // Tumbling asteroids: `n` frames of a rock turning about a tilted axis.
@@ -285,16 +306,36 @@ const WRECKS = {
   carrier: () => [cargo()],
   sniper: () => [sniper()],
   spinner: () => [disc(0).only((p) => !/spike[0-3]/.test(p)), disc(0).only((p) => /spike[0-3]/.test(p))],
+  // Rust Moon's: the galleon breaks in two (bow and guns, stern and
+  // sails), the windmill loses two sails, the turret's lid blows off, the
+  // crawler loses its legs, the raider its wings.
+  drifter_rust: () => [sailSkiff(0.4)],
+  seeker_rust: () => [kiteGlider(0.3)],
+  sniper_rust: () => [harpoonGun()],
+  skimmer: () => [dustSkimmer()],
+  weaver_rust: () => {
+    const wing = (side) => (p) => /^(web|arm|f[123]|thumb)/.test(p) && (side < 0 ? p.endsWith('-1') : !p.endsWith('-1'));
+    return [dustBat(1.2).only(wing(-1)), dustBat(1.2).only(wing(1)), dustBat(0).only((p) => !/^(web|arm|f[123]|thumb)/.test(p))];
+  },
+  gunner_rust: () => [sandGalleon(0).only((p) => /^h[3-5]|gun|muzzle|carriage|port/.test(p)), sandGalleon(0).only((p) => /^h[0-2]|deck|wale|keel|mast|sail|patch|pennant|lantern|stack|burn/.test(p))],
+  spinner_rust: () => [windmill(0).only((p) => /[02]$|hub|core|ring/.test(p)), windmill(0).only((p) => /(arm|sail|frame[TEM])[13]$/.test(p))],
+  turret: () => [cliffTurret(0).only((p) => /dome|slit|cap|strap/.test(p)), cliffTurret(0).only((p) => !/dome|slit|cap|strap/.test(p))],
+  crawler: () => {
+    const legs = /^(thigh|shin|knee)/;
+    return [mortarCrawler(0).only((p) => !legs.test(p)), mortarCrawler(0).only((p) => legs.test(p) && /^[a-z]+1/.test(p)), mortarCrawler(0).only((p) => legs.test(p) && /^[a-z]+-1/.test(p))];
+  },
+  raider: () => [rustRaider().only((p) => /^(wing|stripe)-1/.test(p)), rustRaider().only((p) => /^(wing|stripe)1/.test(p)), rustRaider().only((p) => !/^(wing|stripe)/.test(p))],
   player: () => {
     const m = buildCorsair();
     const wing = (p) => CORSAIR_WING.test(p);
     return [m.only((p) => wing(p) && /-1/.test(p)), m.only((p) => wing(p) && !/-1/.test(p)), m.only((p) => !wing(p))];
   },
 };
+const DUST_PARTS = new Set(['drifter_rust', 'weaver_rust', 'gunner_rust', 'seeker_rust', 'sniper_rust', 'spinner_rust', 'turret', 'skimmer', 'crawler', 'raider']);
 const char = (mats) => Object.fromEntries(Object.entries(mats).map(([name, ramp]) => [name, name === 'glow' || name === 'eye' ? ['#3a1418', '#6a2222', '#9e2f2f', '#c8553f', '#f2864e'] : ramp.map((c, i) => ramp[Math.max(0, i - 1)])]));
-const CHARRED = { invader: char(INVADER), ship: char(CORSAIR_MAT) };
+const CHARRED = { invader: char(INVADER), ship: char(CORSAIR_MAT), dust: char(DUST) };
 function wreckFrames(name, k, n = 12) {
-  const size = name === 'gunner' || name === 'player' ? 22 : 16;
+  const size = name === 'gunner' || name === 'gunner_rust' || name === 'player' ? 22 : name === 'crawler' ? 18 : 16;
   const parts = once(() => WRECKS[name]().map((mesh) => {
     // (each piece turns about its own middle)
     let c = [0, 0, 0];
@@ -302,8 +343,10 @@ function wreckFrames(name, k, n = 12) {
     c = V.mul(c, 1 / Math.max(1, mesh.tris.length));
     return new Mesh().add(mesh, (p) => V.sub(p, c));
   }));
-  const count = { drifter: 1, seeker: 1, gunner: 2, weaver: 3, carrier: 1, sniper: 1, spinner: 2, player: 3 }[name];
-  const looks = { ...BELT_LIGHT, mats: name === 'player' ? CHARRED.ship : name === 'weaver' ? INVADER : CHARRED.invader, flat: name === 'weaver' ? ['eye'] : [] };
+  const count = { drifter: 1, seeker: 1, gunner: 2, weaver: 3, carrier: 1, sniper: 1, spinner: 2, player: 3 }[name] ?? WRECKS[name]().length;
+  const alive = name === 'weaver' || name === 'weaver_rust';
+  const dust = DUST_PARTS.has(name);
+  const looks = { ...(dust ? DUST_LOOK : BELT_LIGHT), mats: name === 'player' ? CHARRED.ship : name === 'weaver' ? INVADER : name === 'weaver_rust' ? DUST : dust ? CHARRED.dust : CHARRED.invader, flat: alive ? ['eye'] : [] };
   const out = [];
   for (let pi = 0; pi < count; pi++) {
     out.push({ size, frames: new Frames(n, (i) => renderModel(parts()[pi], { w: size, h: size, k, scale: name === 'player' ? 0.84 : 0.95, cx: size / 2, cy: size / 2, spin: [['x', TILT + pi], ['z', (i / n) * Math.PI * 2]], flip: name !== 'player' }, looks)) });
@@ -352,19 +395,23 @@ export function wreckArt(name, k) {
   return baked.get(key);
 }
 // Paints pictures that will be needed soon, for at most `ms` milliseconds
-// (always at least one), in the order level 1 brings things on. Call it
-// once a frame; returns how many are still to paint.
-const WARM_ORDER = ['player', 'drifter', 'weaver', '!drifter', '!weaver', 'rockSmall', 'rockBit', 'seeker', '!seeker', 'gunner', '!gunner', 'carrier', '!carrier', 'rockBig', 'sniper', '!sniper', 'spinner', '!spinner', '!player', 'gravel'];
+// (always at least one), in the order the level (1 or 2) brings things on.
+// Call it once a frame; returns how many are still to paint.
+const WARM_ORDER = {
+  1: ['player', 'drifter', 'weaver', '!drifter', '!weaver', 'rockSmall', 'rockBit', 'seeker', '!seeker', 'gunner', '!gunner', 'carrier', '!carrier', 'rockBig', 'sniper', '!sniper', 'spinner', '!spinner', '!player', 'gravel'],
+  2: ['player', 'drifter_rust', '!drifter_rust', 'turret', 'raider', '!turret', '!raider', 'weaver_rust', '!weaver_rust', 'gunner_rust', '!gunner_rust', 'carrier', '!carrier', 'skimmer', '!skimmer', 'seeker_rust', '!seeker_rust', 'crawler', '!crawler', '!player', 'sniper_rust', '!sniper_rust', 'spinner_rust', '!spinner_rust'],
+};
 const queues = new Map();
-export function warm(k, ms) {
-  let q = queues.get(k);
+export function warm(k, ms, level = 1) {
+  const key = k + ':' + level;
+  let q = queues.get(key);
   if (!q) {
     q = { list: [], at: 0 };
-    for (const name of WARM_ORDER) {
+    for (const name of WARM_ORDER[level] || []) {
       const sets = name[0] === '!' ? wreckArt(name.slice(1), k).map((p) => p.frames) : art(name, k).sets || [art(name, k).frames];
       for (const f of sets) for (let i = 0; i < f.length; i++) q.list.push(f, i);
     }
-    queues.set(k, q);
+    queues.set(key, q);
   }
   if (q.at >= q.list.length) return 0;
   const until = performance.now() + ms;

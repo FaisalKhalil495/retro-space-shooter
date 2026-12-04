@@ -1,28 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.39.0';
-import { SPRITES } from './sprites.js?v=0.39.0';
-import { ENEMY_TYPES } from './enemies.js?v=0.39.0';
-import { LEVELS, LevelRunner } from './levels.js?v=0.39.0';
-import { Background } from './background.js?v=0.39.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.39.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.39.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.39.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.39.0';
-import { sfx } from './audio.js?v=0.39.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.39.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.39.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.39.0';
-import { Blasts } from './blasts.js?v=0.39.0';
-import { Speech } from './speech.js?v=0.39.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.39.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.39.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.39.0';
-import { look, isNew } from './look.js?v=0.39.0';
-import { Fx, SHARDS } from './fx.js?v=0.39.0';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip } from './models.js?v=0.39.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.39.0';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.39.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.39.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.39.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.40.0';
+import { SPRITES } from './sprites.js?v=0.40.0';
+import { ENEMY_TYPES } from './enemies.js?v=0.40.0';
+import { LEVELS, LevelRunner } from './levels.js?v=0.40.0';
+import { Background } from './background.js?v=0.40.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.40.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.40.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.40.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.40.0';
+import { sfx } from './audio.js?v=0.40.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.40.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.40.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.40.0';
+import { Blasts } from './blasts.js?v=0.40.0';
+import { Speech } from './speech.js?v=0.40.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.40.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.40.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.40.0';
+import { look, isNew } from './look.js?v=0.40.0';
+import { Fx, SHARDS } from './fx.js?v=0.40.0';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.40.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.40.0';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.40.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.40.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.40.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -73,6 +73,21 @@ export const SHOT_ART = {
     ctx.fillRect(1 * 2, 1 * 2, 2, 1); // a lit corner (in sharp pixels)
     return c;
   })(),
+};
+
+// The new look on Rust Moon: which craft are wooden (they burst into
+// splinters and canvas), and each one's lamp: [where (front, back or the
+// turret's core), size, colour, strength, height down its box].
+const WOODEN = new Set(['drifter_rust', 'gunner_rust', 'seeker_rust', 'sniper_rust', 'spinner_rust']);
+const RUST_NAMES = new Set(Object.values(LEVEL_MODELS[2]));
+const RUST_LAMPS = {
+  drifter_rust: ['front', 5, 'amber', 0.35, 0.65],
+  gunner_rust: ['back', 7, 'amber', 0.35, 0.5],
+  seeker_rust: ['front', 5, 'amber', 0.4, 0.5],
+  sniper_rust: ['back', 5, 'amber', 0.3, 0.6],
+  skimmer: ['back', 6, 'warm', 0.45, 0.55],
+  raider: ['back', 6, 'warm', 0.45, 0.5],
+  turret: ['core', 9, 'amber', 0.5],
 };
 
 export class Game {
@@ -955,6 +970,7 @@ export class Game {
     const vx = e.dvx || 0;
     const vy = e.dvy || 0;
     const R = Math.random;
+    const sh = RUST_NAMES.has(name) ? SHARDS.rust : SHARDS.metal; // (Rust Moon's craft: rusty shards)
     if (gore.ice) {
       fx.dust(cx, cy, size, SHARDS.ice);
       fx.debris(cx, cy, gore.ice, SHARDS.ice, 60);
@@ -972,6 +988,11 @@ export class Game {
       }
       return;
     }
+    if (WOODEN.has(name)) {
+      // (the Dust Pirates' craft: splinters of plank and burning canvas)
+      fx.debris(cx, cy, Math.round(4 + size * 5), SHARDS.wood, 70, true);
+      fx.debris(cx, cy, Math.round(2 + size * 3), SHARDS.canvas, 50, true);
+    }
     if (e.T.organic) {
       // (its blood comes from the caller, as always)
       if (name && hasWreck(name)) {
@@ -986,23 +1007,23 @@ export class Game {
       if (parts.length === 1 && size < 0.7 && R() < 0.5) {
         // Spins out, burning, and blows up a moment later.
         fx.flash(cx, cy, 16, 'hot', 0.8, 0.1);
-        fx.debris(cx, cy, 3, SHARDS.metal, 60, true);
-        fx.piece(parts[0], cx, cy, vx * 0.75, vy + (R() - 0.5) * 60, { life: 0.4 + R() * 0.3, blast: size, spin: 16 + R() * 10, pull: 110 * (R() < 0.5 ? -1 : 1) });
+        fx.debris(cx, cy, 3, sh, 60, true);
+        fx.piece(parts[0], cx, cy, vx * 0.75, vy + (R() - 0.5) * 60, { life: 0.4 + R() * 0.3, blast: size, spin: 16 + R() * 10, pull: 110 * (R() < 0.5 ? -1 : 1), shards: sh });
         return;
       }
       if (parts.length > 1) {
         // Breaks apart: each piece burns away on its own, with blasts between.
-        fx.explode(cx, cy, size * 0.75, { vx, vy });
+        fx.explode(cx, cy, size * 0.75, { vx, vy, shards: sh });
         parts.forEach((part, i) => {
           const dir = i === 0 ? -1 : 1;
-          fx.piece(part, cx - dir * 3, cy, vx * 0.4 - dir * (18 + R() * 16), vy * 0.4 + dir * (22 + R() * 18), { life: 0.45 + i * 0.25 + R() * 0.15, blast: size * 0.6, spin: 7 + R() * 5, pull: 40 });
+          fx.piece(part, cx - dir * 3, cy, vx * 0.4 - dir * (18 + R() * 16), vy * 0.4 + dir * (22 + R() * 18), { life: 0.45 + i * 0.25 + R() * 0.15, blast: size * 0.6, spin: 7 + R() * 5, pull: 40, shards: sh });
         });
         fx.explode(cx + (R() - 0.5) * 8, cy + (R() - 0.5) * 6, size * 0.4, { delay: 0.14, shards: null });
         fx.explode(cx + (R() - 0.5) * 10, cy + (R() - 0.5) * 8, size * 0.4, { delay: 0.3, shards: null });
         return;
       }
     }
-    fx.explode(cx, cy, size, { vx: vx * 0.3, vy: vy * 0.3, shards: e.T.harmless ? SHARDS.steel : SHARDS.metal });
+    fx.explode(cx, cy, size, { vx: vx * 0.3, vy: vy * 0.3, shards: e.T.harmless ? SHARDS.steel : sh });
   }
 
   // A fresh background (the look was switched while playing: a test aid).
@@ -1011,9 +1032,15 @@ export class Game {
   }
 
   // Which of the new look's models draws this enemy (null: its usual
-  // picture). The sample has level 1's.
+  // picture). Level 1's and level 2's are built so far.
   modelOf(e) {
-    if (!isNew() || this.level.number !== 1) return null;
+    if (!isNew()) return null;
+    const n = this.level.number;
+    if (n === 2) {
+      if (e.under) return null; // (a crawler tunnelling: its dirt mound)
+      return (e.T.sprite && LEVEL_MODELS[2][e.T.sprite]) || null;
+    }
+    if (n !== 1) return null;
     if (e.type === 'rockBig') return 'rockBig';
     if (e.type === 'rockSmall' || e.type === 'rockShard' || e.type === 'rockSpit') return 'rockSmall';
     return e.T.sprite && hasModel(e.T.sprite) ? e.T.sprite : null;
@@ -1027,11 +1054,24 @@ export class Game {
       const set = A.sets[(e.variant || 0) % A.sets.length];
       const sp = 3 + ((e.variant || 0) % 3) * 1.6 + (e.w < 20 ? 3 : 0);
       f = set.get(Math.floor(e.t * sp + (e.seedFr ?? (e.seedFr = Math.random() * 24))) % set.length);
-    } else if (name === 'drifter') f = A.frames.get(Math.floor(e.t * 16) % 8);
+    } else if (name === 'drifter' || name === 'drifter_rust') f = A.frames.get(Math.floor(e.t * 16) % 8);
     else if (name === 'weaver') f = A.frames.get(((Math.floor(e.t * 11 + (e.phase || 0) * 2) % 10) + 10) % 10);
-    else if (name === 'spinner') f = A.frames.get(Math.floor(e.spin * 6.5) % 8);
-    else if (name === 'seeker') f = A.frames.get(Math.floor(e.t * 20) % 6);
-    else if (name === 'gunner') {
+    else if (name === 'weaver_rust') f = A.frames.get(((Math.floor(e.t * 11 + (e.phase || 0) * 2) % 10) + 10) % 10 + (e.charge ? 10 : 0)); // (its jaw drops before it spits)
+    else if (name === 'spinner' || name === 'spinner_rust') f = A.frames.get(Math.floor(e.spin * 6.5) % 8);
+    else if (name === 'seeker' || name === 'seeker_rust') f = A.frames.get(Math.floor(e.t * 20) % 6);
+    else if (name === 'turret') {
+      // Its lid swings back as it opens and down as it shuts (quickly: it
+      // can be hurt from the moment it's open).
+      const now = this.time;
+      const dt = Math.min(0.1, Math.max(0, now - (e.lidAt ?? now)));
+      e.lidAt = now;
+      const want = e.open ? 1 : 0;
+      e.lid = e.lid == null ? want : e.lid + clamp(want - e.lid, -dt * 7, dt * 7);
+      f = A.frames.get(Math.round(e.lid * 3));
+    } else if (name === 'skimmer') f = A.frames.get(clamp(Math.round(-(e.dvy || 0) / 25), -1, 1) + 1);
+    else if (name === 'raider') f = A.frames.get(clamp(Math.round(-(e.dvy || 0) / 7), -1, 1) + 1);
+    else if (name === 'crawler') f = A.frames.get(Math.floor(e.t * 9) % 6);
+    else if (name === 'gunner' || name === 'gunner_rust') {
       const bank = clamp(Math.round(-(e.dvy || 0) / 9), -2, 2) + 2;
       const kick = e.mode === 'hold' && e.shots > 0 && e.fireTimer > 0.72 ? 5 : 0;
       f = A.frames.get(bank + kick);
@@ -1039,7 +1079,7 @@ export class Game {
     if (!f) f = (A.frames || A.sets[0]).get(0); // (never without a picture)
     if (e.flash > 0) f = f.flash;
     const fx = this.fx;
-    if (name === 'sniper' && e.aimLine > 0) {
+    if ((name === 'sniper' || name === 'sniper_rust') && e.aimLine > 0) {
       // Its aim: a thin red beam of light along the shot's path, blinking.
       const on = Math.floor(e.aimLine * 20) % 2 === 0;
       const x0 = e.x;
@@ -1066,15 +1106,25 @@ export class Game {
       ctx.restore();
     } else ctx.drawImage(f, x, y);
     // Its engine's light, and (a cargo pod) the light in its window.
-    if (name === 'spinner') {
-      fx.glow(e.x + e.w / 2, e.y + e.h / 2, e.charge ? 11 : 6, e.charge ? 'amber' : 'red', e.charge && Math.floor(this.time * 16) % 2 ? 0.9 : 0.4);
+    const lamp = RUST_LAMPS[name];
+    if (lamp) {
+      // (Rust Moon's: lanterns, exhausts, the turret's core while it's open)
+      const [where, r, color, power, dy] = lamp;
+      if (where === 'core') {
+        if (e.lid > 0.3) fx.glow(e.x + e.w / 2 + (e.flip ? 1 : -1), e.y + e.h * 0.55, r * e.lid, color, power);
+      } else {
+        const front = where === 'front' ? !e.flip : e.flip;
+        fx.glow(front ? e.x - 1 : e.x + e.w + 1, e.y + e.h * dy, r, color, power + Math.random() * 0.1);
+      }
+    } else if (name === 'spinner' || name === 'spinner_rust') {
+      fx.glow(e.x + e.w / 2, e.y + e.h / 2, e.charge ? 11 : 6, e.charge ? 'amber' : name === 'spinner_rust' ? 'warm' : 'red', e.charge && Math.floor(this.time * 16) % 2 ? 0.9 : 0.4);
     } else if (name === 'carrier') {
       const info = this.pickupInfo(e.drop);
       const on = Math.floor(e.t * 4) % 2;
       ctx.fillStyle = on ? info.light : info.color;
       ctx.fillRect(snap(e.x) + 4, snap(e.y) + 3.5, 5, 1.5);
       fx.glow(e.x + 6.5, e.y + 4.25, 7, 'amber', on ? 0.4 : 0.22);
-    } else if (!A.sets && name !== 'weaver') {
+    } else if (!A.sets && name !== 'weaver' && !RUST_NAMES.has(name)) {
       const back = e.flip ? e.x - 1 : e.x + e.w + 1;
       fx.glow(back, e.y + e.h / 2, name === 'gunner' ? 8 : 6, 'red', 0.45 + Math.random() * 0.15);
     }
@@ -1248,6 +1298,7 @@ export class Game {
   draw(ctx, snap) {
     // The new look's pictures are painted a few a frame, ahead of need
     // (more in the quiet moment as a level starts).
+    if (isNew() && this.level.number === 2) warm(look.k, this.time < 1.8 ? 9 : 2.5, 2);
     if (isNew() && this.level.number === 1) {
       // Rockjaw's big pictures are painted a slice at a time: once the
       // enemies' pictures are done, or sooner once his warning has started.
