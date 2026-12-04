@@ -1,6 +1,6 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.9';
-import { MAX_SPIRE, SHORT_SPIRE } from './terrain.js?v=0.38.9';
-import { clamp } from './util.js?v=0.38.9';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.39.0';
+import { MAX_SPIRE, SHORT_SPIRE } from './terrain.js?v=0.39.0';
+import { clamp } from './util.js?v=0.39.0';
 
 // Enemy formations. Levels are built by placing these on a timeline
 // (see levels.js). Every pattern takes the game, a random-number function
