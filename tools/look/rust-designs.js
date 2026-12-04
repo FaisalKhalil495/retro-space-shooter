@@ -38,7 +38,7 @@ export const DUST_LOOK = {
 };
 
 // A rod (a leg, a spar, a mast) from a to b, r thick, with n sides.
-function rod(m, a, b, r, mat, part, n = 4) {
+export function rod(m, a, b, r, mat, part, n = 4) {
   const d = V.sub(b, a);
   const len = Math.hypot(d[0], d[1], d[2]) || 1;
   const x = V.norm(d);
@@ -51,12 +51,12 @@ function rod(m, a, b, r, mat, part, n = 4) {
 // A point on a four-cornered sail (u along, v up), for patches and seams.
 const on = (a, b, c, d, u, v) => V.mix(V.mix(a, d, u), V.mix(b, c, u), v);
 // A patch sewn onto a sail, a little in front of it.
-function patch(m, a, b, c, d, u0, u1, v0, v1, part, dz = 0.24) {
+export function patch(m, a, b, c, d, u0, u1, v0, v1, part, dz = 0.24) {
   const s = (u, v) => V.add(on(a, b, c, d, u, v), [0, 0, dz]);
   m.plate(s(u0, v0), s(u0, v1), s(u1, v1), s(u1, v0), [0, 0, 0.05], 'patch', part);
 }
 // A propeller of `blades` planks turning about x at `at`.
-function prop(m, at, r, blades, spin, part) {
+export function prop(m, at, r, blades, spin, part) {
   for (let i = 0; i < blades; i++) {
     const blade = new Mesh().plate([0, 0.4, -0.35], [0, 0.4, 0.35], [0, r, 0.55], [0, r, -0.2], [0.25, 0, 0], 'plank', part + i, 'brass');
     m.add(blade, (p) => V.add(turn(p, 'x', spin + (i * Math.PI * 2) / blades), at));
