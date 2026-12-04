@@ -987,7 +987,7 @@ export class Game {
     // one plain explosion each. A dozen full deaths at once, each with its
     // follow-up blasts, made a slow phone stutter (after v0.40.0).
     const now = this.time;
-    this.deaths = (this.deaths || []).filter((t) => now - t < CROWD_TIME);
+    this.deaths = (this.deaths || []).filter((t) => t <= now && now - t < CROWD_TIME);
     this.deaths.push(now);
     if (this.deaths.length > CROWD_FULL && !gore.rock) {
       if (e.T.organic) fx.debris(cx, cy, 3, SHARDS.flesh, 50);
