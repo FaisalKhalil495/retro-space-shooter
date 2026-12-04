@@ -1,17 +1,17 @@
-import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.38.9';
-import { look, isNew, setLook } from './look.js?v=0.38.9';
-import { readSafeArea, computeLayout } from './layout.js?v=0.38.9';
-import { Controls } from './controls.js?v=0.38.9';
-import { Game } from './game.js?v=0.38.9';
-import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.38.9';
-import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.38.9';
-import { useDetail } from './detail.js?v=0.38.9';
-import { Menu } from './menu.js?v=0.38.9';
-import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.38.9';
-import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.38.9';
-import { Background } from './background.js?v=0.38.9';
-import { LEVELS } from './levels.js?v=0.38.9';
-import { drawCover } from './titleart.js?v=0.38.9';
+import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.39.0';
+import { look, isNew, setLook } from './look.js?v=0.39.0';
+import { readSafeArea, computeLayout } from './layout.js?v=0.39.0';
+import { Controls } from './controls.js?v=0.39.0';
+import { Game } from './game.js?v=0.39.0';
+import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.39.0';
+import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.39.0';
+import { useDetail } from './detail.js?v=0.39.0';
+import { Menu } from './menu.js?v=0.39.0';
+import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.39.0';
+import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.39.0';
+import { Background } from './background.js?v=0.39.0';
+import { LEVELS } from './levels.js?v=0.39.0';
+import { drawCover } from './titleart.js?v=0.39.0';
 
 const canvas = document.getElementById('screen');
 const ctx = useDetail(canvas.getContext('2d', { alpha: false }));
@@ -219,13 +219,15 @@ const LOOKS = [[1, 'TODAY'], [2, 'NEW'], [4, 'NEW FINE']];
 const lookNow = () => LOOKS.findIndex((l) => l[0] === (isNew() ? look.k : 1));
 function lookRect() {
   const z = layout.rightZone;
-  return { x: z.x + 8, y: z.y + 10, w: Math.max(60, z.w - 66), h: 38 };
+  // (never reaching into the pause button's touch area, 10 px round it)
+  const right = pauseRect().x - 10 - 4;
+  return { x: z.x + 8, y: z.y + 10, w: Math.max(20, Math.min(Math.max(60, z.w - 66), right - z.x - 8)), h: 38 };
 }
 window.addEventListener('pointerdown', (e) => {
   if (!lookTest || mode !== 'play' || !layout) return;
   const r = lookRect();
   if (e.clientX > r.x && e.clientX < r.x + r.w && e.clientY > r.y - 8 && e.clientY < r.y + r.h + 8) {
-    e.stopPropagation();
+    e.stopImmediatePropagation();
     e.preventDefault();
     sfx.click();
     setLook(LOOKS[(lookNow() + 1) % LOOKS.length][0]);
@@ -294,10 +296,13 @@ function stepGame(dt, input) {
   let left = dt;
   while (left > 1e-6) {
     const step = Math.min(STEP, left);
-    game.update(step, input);
-    // One-shot presses only count once per frame.
-    input.special = false;
-    input.tap = false;
+    const held = game.update(step, input);
+    // One-shot presses only count once per frame (one pressed during the
+    // new look's split-second pause on a big blast waits for it to end).
+    if (!held) {
+      input.special = false;
+      input.tap = false;
+    }
     left -= step;
   }
 }

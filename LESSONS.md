@@ -712,6 +712,14 @@ rock, pickups reachable) before the first hand-over.
   the ship is fine, a vanishing one is clearer; anything drawn with the
   ship (fire, lights) must fade with it.
 
+- Stage review (v0.39.0): a second review over the *whole* new look
+  (from v0.38.0, not just the last steps) found what the step reviews
+  couldn't: work done for level 1 only (painting the ship's pictures as
+  the level plays) that other levels quietly skipped. Lesson: when
+  something is built for one level first, check every other level that
+  shows it, and photograph them all in the review, not just the one
+  being worked on.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

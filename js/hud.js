@@ -1,8 +1,8 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.38.9';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
-import { softLight } from './fx.js?v=0.38.9';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.38.9';
-import { lifeShip } from './models.js?v=0.38.9';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.39.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.39.0';
+import { softLight } from './fx.js?v=0.39.0';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.39.0';
+import { lifeShip } from './models.js?v=0.39.0';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -183,6 +183,7 @@ export function drawScoreBar(ctx, s) {
     const cx = x + 4.5;
     const cy = 5.5;
     ctx.drawImage(A.orb[p.kind][p.blink ? 1 : 0], x, 1);
+    ctx.save();
     ctx.lineCap = 'round';
     ctx.lineWidth = 0.8;
     ctx.strokeStyle = 'rgba(14, 18, 34, 0.75)';
@@ -199,6 +200,7 @@ export function drawScoreBar(ctx, s) {
     if (p.kind === 'shield') {
       for (let i = 0; i < (p.hits || 0); i++) cell(ctx, x + 0.8 + i * 2.8, 12, 1.8, 1.3, 0.3, '#c6d8f2', null, null);
     }
+    ctx.restore(); // (round line ends only for the ring)
     x += 13;
   }
   // lives: your ship, small
@@ -522,7 +524,7 @@ export function drawClear(ctx, s) {
   if (t > 0.8) row('LIVES BONUS', `${s.lives} X ${s.bonusEach}`, 60, PAL.bluePale);
   if (t > 1.4) {
     // the score counts up to its total as the bonus is added
-    const bonus = s.lives * s.bonusEach;
+    const bonus = s.bonus ?? s.lives * s.bonusEach; // (what was really added)
     const shown = Math.round(s.score - bonus * (1 - ease((t - 1.4) / 0.7)));
     row('SCORE', String(shown).padStart(6, '0'), 72, PAL.amberLight);
   }

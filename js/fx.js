@@ -1,13 +1,15 @@
-import { look } from './look.js?v=0.38.9';
-import { save } from './save.js?v=0.38.9';
+import { look } from './look.js?v=0.39.0';
+import { save } from './save.js?v=0.39.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
 
 // The new look's effects (the look sample, after v0.37.0): light, staged
 // explosions, sparks, wreckage and tumbling wrecks. Nothing here changes
-// what happens in the game: it only draws, with its own dice (Math.random),
-// so the game's dice roll the same whichever look is on.
+// what happens in the game: it only draws, with its own dice (Math.random).
+// (The two looks don't spend the game's dice alike, though: some of today's
+// drawing-side effects use them, so a seed replays a run only in the look it
+// was played in.)
 //
 // An explosion goes in stages: a white flash that lights everything near
 // it, a fireball of rolling blobs that cool from white through amber to
@@ -112,7 +114,14 @@ export class Fx {
 
   // A light that fades (a muzzle flash, a hit).
   flash(x, y, r, color = 'hot', power = 0.8, life = 0.1) {
-    if (this.flashes.length > 14) this.flashes.shift(); // (a dozen big lights at once is plenty)
+    if (this.flashes.length > 14) {
+      // (a dozen lights at once is plenty: the smallest makes way, so a
+      // bomb's own big flash isn't lost to the pops of what it wipes)
+      let k = 0;
+      for (let i = 1; i < this.flashes.length; i++) if (this.flashes[i].r < this.flashes[k].r) k = i;
+      if (this.flashes[k].r > r) return;
+      this.flashes.splice(k, 1);
+    }
     this.flashes.push({ x, y, r, color, power, life, t: 0 });
   }
 

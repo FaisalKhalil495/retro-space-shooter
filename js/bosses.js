@@ -1,12 +1,12 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.38.9';
-import { ROCKJAW } from './rockart.js?v=0.38.9';
-import { sfx } from './audio.js?v=0.38.9';
-import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.38.9';
-import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.38.9';
-import { look, isNew } from './look.js?v=0.38.9';
-import { SHARDS } from './fx.js?v=0.38.9';
-import { art } from './models.js?v=0.38.9';
-import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.38.9';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.39.0';
+import { ROCKJAW } from './rockart.js?v=0.39.0';
+import { sfx } from './audio.js?v=0.39.0';
+import { clamp, rectHitsCircle, rectsOverlap } from './util.js?v=0.39.0';
+import { FLESH, MOLTEN, ROCK, TOOTH } from './gore.js?v=0.39.0';
+import { look, isNew } from './look.js?v=0.39.0';
+import { SHARDS } from './fx.js?v=0.39.0';
+import { art } from './models.js?v=0.39.0';
+import { rockjawArt, jawPicture, eyeSpot, cracksAt, SIZE as NEW_SIZE, JAW_STEPS, ROLL_STEPS } from './rockjawart.js?v=0.39.0';
 
 // ROCKJAW · THE LIVING ASTEROID — boss of The Outer Belt.
 //
@@ -733,8 +733,8 @@ function smashRocks(e, g, reach) {
       } else {
         g.burst(o.x + o.w / 2, o.y + o.h / 2, 14, 90);
         g.gore.chunks(o.x + o.w / 2, o.y + o.h / 2, 10, ROCK, 110, false);
+        sfx.explode(1); // (newDeath plays its own)
       }
-      sfx.explode(1);
       g.shake = Math.max(g.shake, 4);
     }
   }
@@ -772,12 +772,15 @@ function dying(e, dt, g) {
     g.gore.piece(m.x, m.y, TOOTH.rows, TOOTH.colors, -60 - g.rand() * 40, (g.rand() - 0.5) * 80, 10);
   }
   if (e.timer > 2.9) {
-    const halves = isNew() ? rockjawArt(look.k).halves : null;
-    if (halves && halves[0].ready() && halves[1].ready()) {
+    if (isNew()) {
       // (the new look: he splits into two lit halves that tumble away, and
-      // his molten heart blows)
-      g.fx.piece({ frames: halves[0] }, c.x, c.y - R * 0.35, -24, -38, { life: 1.7, burn: true, blast: 1.1, spin: 5, pull: 12, shards: SHARDS.rock });
-      g.fx.piece({ frames: halves[1] }, c.x, c.y + R * 0.35, -12, 30, { life: 1.9, burn: true, blast: 1.1, spin: 4, pull: 12, shards: SHARDS.rock });
+      // his molten heart blows; the same path whether or not the halves are
+      // painted yet, so how fast a phone paints never changes the game)
+      const halves = rockjawArt(look.k).halves;
+      if (halves[0].ready() && halves[1].ready()) {
+        g.fx.piece({ frames: halves[0] }, c.x, c.y - R * 0.35, -24, -38, { life: 1.7, burn: true, blast: 1.1, spin: 5, pull: 12, shards: SHARDS.rock });
+        g.fx.piece({ frames: halves[1] }, c.x, c.y + R * 0.35, -12, 30, { life: 1.9, burn: true, blast: 1.1, spin: 4, pull: 12, shards: SHARDS.rock });
+      }
       g.fx.explode(c.x, c.y, 1.6, { shards: SHARDS.rock });
       g.fx.shock(c.x, c.y, 150, 0.9);
       rockBits(g, c.x, c.y, 10, 110);

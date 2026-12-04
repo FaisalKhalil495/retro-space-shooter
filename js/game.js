@@ -1,28 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.38.9';
-import { SPRITES } from './sprites.js?v=0.38.9';
-import { ENEMY_TYPES } from './enemies.js?v=0.38.9';
-import { LEVELS, LevelRunner } from './levels.js?v=0.38.9';
-import { Background } from './background.js?v=0.38.9';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.38.9';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.38.9';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.38.9';
-import { buzz, HAPTIC } from './feedback.js?v=0.38.9';
-import { sfx } from './audio.js?v=0.38.9';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.38.9';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.38.9';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.38.9';
-import { Blasts } from './blasts.js?v=0.38.9';
-import { Speech } from './speech.js?v=0.38.9';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.38.9';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.38.9';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.38.9';
-import { look, isNew } from './look.js?v=0.38.9';
-import { Fx, SHARDS } from './fx.js?v=0.38.9';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip } from './models.js?v=0.38.9';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.38.9';
-import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.38.9';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.38.9';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.38.9';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.39.0';
+import { SPRITES } from './sprites.js?v=0.39.0';
+import { ENEMY_TYPES } from './enemies.js?v=0.39.0';
+import { LEVELS, LevelRunner } from './levels.js?v=0.39.0';
+import { Background } from './background.js?v=0.39.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.39.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.39.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.39.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.39.0';
+import { sfx } from './audio.js?v=0.39.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.39.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.39.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.39.0';
+import { Blasts } from './blasts.js?v=0.39.0';
+import { Speech } from './speech.js?v=0.39.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.39.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.39.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.39.0';
+import { look, isNew } from './look.js?v=0.39.0';
+import { Fx, SHARDS } from './fx.js?v=0.39.0';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip } from './models.js?v=0.39.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.39.0';
+import { bulletArt, drawBullet, BULLET_LIGHT } from './bullets.js?v=0.39.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.39.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.39.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -185,6 +185,12 @@ export class Game {
       gearArt(look.k);
       lifeShip(look.k);
       art('gravel', look.k).sets.forEach((set) => set.all()); // (gravel chips: any level may throw some)
+      // Your ship's bank frames and the pieces it breaks into (level 1
+      // paints them a few a frame as it plays; other levels don't, so now).
+      if (this.level.number !== 1) {
+        art('player', look.k).frames.all();
+        wreckArt('player', look.k).forEach((part) => part.frames.all());
+      }
     }
     preloadMusic([this.level.music, boss && boss.music].filter(Boolean)); // (its theme and boss song, ready in time)
     this.reachedBoss = false; // (the boss checkpoint: Continue starts here)
@@ -602,7 +608,7 @@ export class Game {
       // picture holds, so the blast lands with weight.
       if (this.fx.stop > 0) {
         this.fx.stop -= dt;
-        return;
+        return true; // (held: a Special or tap pressed now waits for the next step)
       }
       this.fx.update(dt);
     }
@@ -1040,7 +1046,8 @@ export class Game {
       const y0 = e.y + e.h / 2;
       ctx.save();
       ctx.strokeStyle = on ? '#ff7a5a' : '#9e2f2f';
-      ctx.lineWidth = on ? 0.75 : 0.5;
+      ctx.lineWidth = on ? 1 : 0.75; // (at least as easy to see as today's 1-px line)
+      ctx.lineCap = 'butt';
       ctx.setLineDash([2.5, 1.5]);
       ctx.beginPath();
       ctx.moveTo(x0 + Math.cos(e.aimAngle) * 4, y0 + Math.sin(e.aimAngle) * 4);
@@ -1441,6 +1448,10 @@ export class Game {
     this.gore.draw(ctx, snap);
     if (fresh) {
       if (this.bg.b2) this.bg.b2.drawFront(ctx, snap);
+      // (the warning markers' red light, lit this frame with the tag)
+      for (const m of this.markers) {
+        if (Math.floor(m.t * 10) % 2 === 0) this.fx.glow(m.x + 0.5, clamp(m.y + 3.5, 6, VIEW_H - 6), 14, 'red', 0.55);
+      }
       this.fx.drawLights(ctx);
     }
 
@@ -1461,7 +1472,6 @@ export class Game {
         const px = Math.min(VIEW_W - 3, Math.max(3, cx + ax));
         const py = Math.min(VIEW_H - 3, Math.max(3, cy + ay));
         ctx.drawImage(a, snap(px - 3), snap(py - 3));
-        this.fx.glow(cx, cy, 14, 'red', 0.55);
         continue;
       }
       const x = Math.round(m.x);
@@ -1477,7 +1487,7 @@ export class Game {
     }
 
     for (const pp of this.popups) {
-      if (isNew()) drawPopup(ctx, pp.text, snap(pp.x), snap(pp.y), (pp.life ?? pp.t) - pp.t, pp.life ?? pp.t);
+      if (isNew()) drawPopup(ctx, pp.text, snap(pp.x), snap(Math.max(14, pp.y)), (pp.life ?? pp.t) - pp.t, pp.life ?? pp.t); // (kept below the score bar)
       else drawTextCentered(ctx, pp.text, snap(pp.x), snap(pp.y), PAL.amberLight);
     }
     ctx.restore();
@@ -1552,7 +1562,7 @@ export class Game {
       ctx.drawImage(f, x - A.pad, y - A.pad);
       if (fxs.fire) this.drawWingFire(ctx, x + fxs.fire[0], y + fxs.fire[1], off ? 0.3 : 1);
       ctx.globalAlpha = 1;
-      if (p.invuln > 0 && this.state === 'playing') this.fx.glow(p.x + 9, p.y + 5.5, 11, 'cool', 0.22 + 0.14 * Math.sin(this.time * 14));
+      if (p.invuln > 0 && this.state === 'playing') this.fx.glow(p.x + 9, p.y + 5.5, 14, 'cool', 0.09 + 0.05 * Math.sin(this.time * 14)); // (a soft shimmer, never a glare over the ship)
       return;
     }
     drawShip(ctx, snap(p.x), snap(p.y), len);
@@ -1643,7 +1653,7 @@ export class Game {
     if (this.banner) drawBanner(ctx, this.level.number, this.level.name, this.banner.t);
     if (this.warning) drawWarning(ctx, ENEMY_TYPES[this.level.boss].name, this.warning.t, this.time);
     if (this.title) drawTitleCard(ctx, this.title.T.name, this.title.T.title, this.title.t, TITLE_TIME);
-    if (this.state === 'clear') drawClear(ctx, { t: this.stateTimer, name: this.level.name, lives: this.lives, bonusEach: LIFE_BONUS, score: this.score, next: this.nextLine(), time: this.time });
+    if (this.state === 'clear') drawClear(ctx, { t: this.stateTimer, name: this.level.name, lives: this.lives, bonusEach: LIFE_BONUS, bonus: this.bonus, score: this.score, next: this.nextLine(), time: this.time });
   }
 
   // The level-clear screen's line about what comes next (long level names
