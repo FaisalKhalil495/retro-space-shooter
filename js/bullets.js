@@ -277,103 +277,127 @@ function marker(k) {
   return { tag, down: arrow(Math.PI / 2), up: arrow(-Math.PI / 2), left: arrow(Math.PI), right: arrow(0) };
 }
 
-// ---- Rust Moon's bullets (level 2's redesign, step 2): each Dust Pirate
-// shooter fires its own, in their world's materials, a different shape and
-// colour each, every one with a dark edge so it shows on the red canyon.
-//   sail skiff    a red-hot rivet throwing sparks
-//   dust bat      a glob of green venom (it's alive), drips trailing
-//   sand galleon  a black iron cannonball with a burning fuse
-//   kite glider   a flaming dart: an arrowhead streaming fire
-//   harpoon gun   a barbed steel harpoon on a trailing line
-//   windmill      a spinning brass cog
-//   cliff turret  a pale blue bolt crackling with light (the invaders' gun)
-//   dust skimmer  shards of sand fused into glass
-//   Rust Raider   a rose-red twin bolt
+// ---- Rust Moon's bullets (level 2's redesign, step 2): "scrap and
+// gunpowder". Level 1's invaders fire sleek glowing bolts of energy; the
+// Dust Pirates throw crude, real things that tumble and smoke (the owner
+// found a first set, glows and globs in new colours, "too similar to stage
+// 1"). Dark iron is edged in pale warm light so it shows on the canyon.
+//   sail skiff    a red-hot iron bolt, tumbling end over end
+//   dust bat      a spat clot of dust and grit (it's alive), tumbling
+//   sand galleon  chain shot: two iron balls on a chain, whirling
+//   kite glider   a fire arrow: a burning rag lashed behind an iron head
+//   harpoon gun   a barbed steel harpoon on a trailing rope
+//   windmill      a two-bladed tin propeller, spinning
+//   cliff turret  a chunk of molten slag, cracks glowing
+//   dust skimmer  shards of sand fused into glass, tumbling
+//   Rust Raider   a scrap rocket, sputtering flame and smoke
+// The "about to fire" warning is a ragged powder flash with puffs of smoke
+// (not level 1's star of light), in that shooter's colour.
 // (keys: the shooter's sprite, with _rust for the six shared types)
 export const RUST_COLOR = {
-  drifter_rust: '#ff6a3a',
-  weaver_rust: '#9ccf4a',
+  drifter_rust: '#ff7a4a',
+  weaver_rust: '#d8b07a',
   gunner_rust: '#ff9a3a',
-  seeker_rust: '#ffb04a',
+  seeker_rust: '#ffc04a',
   sniper_rust: '#e8eef8',
-  spinner_rust: '#e3b04a',
-  turretShut: '#a8c8ff',
+  spinner_rust: '#c8ced8',
+  turretShut: '#ffe07a',
   skimmer: '#f3e6c8',
-  raider: '#ff7aa0',
+  raider: '#ff5a5a',
 };
-export const RUST_LIGHT = { drifter_rust: 'red', weaver_rust: 'warm', gunner_rust: 'warm', seeker_rust: 'warm', sniper_rust: 'pale', spinner_rust: 'amber', turretShut: 'cool', skimmer: 'pale', raider: 'red' };
+export const RUST_LIGHT = { drifter_rust: 'red', weaver_rust: 'warm', gunner_rust: 'warm', seeker_rust: 'warm', sniper_rust: 'pale', spinner_rust: 'pale', turretShut: 'amber', skimmer: 'pale', raider: 'red' };
+// How each is drawn: tumbling (frames of spin, any heading) or pointing the
+// way it flies (16 headings, times flicker frames).
+export const RUST_SPUN = { drifter_rust: 8, weaver_rust: 4, gunner_rust: 8, spinner_rust: 4, turretShut: 4, skimmer: 4, mortarShell: 4 };
+export const RUST_FLICKER = { seeker_rust: 2, raider: 2, sniper_rust: 1 };
+
+const RIM = '#ffcf8a'; // (pale warm edge round dark iron)
+const SMOKE = '#8a7a6e';
+// A ragged outline round (0, 0): radii by angle (a fixed lumpy shape).
+const lumpy = (c, radii, grow, col, rot = 0) => {
+  const pts = [];
+  radii.forEach((r, q) => {
+    const a = rot + (q / radii.length) * Math.PI * 2;
+    pts.push(Math.cos(a) * (r + grow), Math.sin(a) * (r + grow));
+  });
+  poly(c, pts, col);
+};
 
 function paintRust(k) {
   return {
-    // Sail skiff: a red-hot rivet (a stubby slug, white-hot at its nose),
-    // sparks flying off behind it.
-    drifter_rust: frames(
-      k, 14, HEADINGS,
-      (c, i) => {
-        c.rotate(turned(i));
-        capsule(c, -1.4, 1.2, 1.7 + E, K);
-        capsule(c, -1.4, 1.2, 1.7, '#8a2a1a');
-        capsule(c, -0.9, 1.2, 1.15, '#ff6a3a');
-        oval(c, 1.5, -0.2, 0.95, 0.75, '#ffe0a0');
-        c.fillStyle = K;
-        c.fillRect(-2.0, -1.0, 0.5, 2.0); // (its flat struck head)
-      },
-      (c, i) => {
-        c.rotate(turned(i));
-        for (const [x, y, r] of [[-3.6, -0.9, 0.55], [-5.0, 0.7, 0.5], [-6.4, -0.3, 0.45]]) disc(c, x, y, r, '#ffb04a');
-      },
-      0.8,
-    ),
-    // Dust bat: a glob of green venom, wobbling, drips trailing (headings
-    // x 2 wobbles, like the manta's acid).
-    weaver_rust: frames(k, 14, HEADINGS * 2, (c, j) => {
-      const i = j >> 1;
-      const w = j & 1 ? 0.35 : -0.25;
-      c.rotate(turned(i));
-      oval(c, -3.4, -0.7, 0.75 + E, 0.75 + E, K);
-      oval(c, -5.2, 0.6, 0.5 + E, 0.5 + E, K);
-      oval(c, 0, 0, 2.3 + w + E, 1.95 - w * 0.6 + E, K);
-      oval(c, -3.4, -0.7, 0.75, 0.75, '#5e8a2a');
-      oval(c, -5.2, 0.6, 0.5, 0.5, '#5e8a2a');
-      oval(c, 0, 0, 2.3 + w, 1.95 - w * 0.6, '#4a7424');
-      oval(c, 0.3, -0.35, 1.55 + w * 0.6, 1.15, '#9ccf4a');
-      oval(c, 0.7, -0.9, 0.65, 0.42, '#eaf8b0');
+    // Sail skiff: a red-hot iron bolt (a hex head and a threaded shank),
+    // tumbling end over end; its glowing head is where it hurts.
+    drifter_rust: frames(k, 14, 8, (c, i) => {
+      c.rotate((i / 8) * Math.PI * 2);
+      const hex = (r, col) => poly(c, Array.from({ length: 12 }, (_, q) => (q % 2 ? Math.sin : Math.cos)((Math.floor(q / 2) / 6) * Math.PI * 2 + Math.PI / 6) * r), col);
+      c.fillStyle = K;
+      c.fillRect(1.0, -0.95, 4.6, 1.9);
+      hex(2.25 + E, K);
+      c.fillStyle = '#4a4d58';
+      c.fillRect(1.0, -0.6, 4.3, 1.2);
+      c.fillStyle = '#a6aab4';
+      for (let x = 1.8; x < 5.2; x += 0.9) c.fillRect(x, -0.6, 0.35, 1.2); // (its thread)
+      hex(2.25, '#a8321a');
+      hex(1.55, '#ff7a4a');
+      disc(c, -0.3, -0.3, 0.7, '#ffe0a0');
     }),
-    // Sand galleon: a black iron cannonball, its fuse burning (it turns as
-    // it flies: 4 frames).
-    gunner_rust: frames(k, 12, 4, (c, i) => {
-      const a = (i / 4) * Math.PI * 2;
-      disc(c, 0, 0, 2.5 + E, '#ffcf8a'); // (a pale rim: an iron ball on a dark canyon)
-      disc(c, 0, 0, 2.5, '#2a2622');
-      disc(c, -0.6, -0.7, 1.4, '#4a443c');
-      disc(c, -0.9, -1.0, 0.55, '#8a8070');
-      const fx = Math.cos(a) * 2.3;
-      const fy = Math.sin(a) * 2.3;
-      disc(c, fx, fy, 0.95, '#ff9a3a');
-      disc(c, fx, fy, 0.5, '#fff1cf');
+    // Dust bat: a spat clot of dust and grit, tumbling (it's alive: no fire).
+    weaver_rust: frames(k, 10, 4, (c, i) => {
+      const rot = (i / 4) * Math.PI * 2;
+      const R = [2.7, 2.3, 2.9, 2.4, 2.8, 2.2, 2.6, 2.9, 2.3, 2.6];
+      lumpy(c, R, E, K, rot);
+      lumpy(c, R, 0, '#7a5230', rot);
+      lumpy(c, R, -0.8, '#a8763e', rot);
+      c.rotate(rot);
+      for (const [x, y, r, col] of [[0.8, -0.9, 0.5, '#e8c890'], [-1.0, 0.6, 0.45, '#e8c890'], [0.2, 1.2, 0.35, '#3e2414'], [-0.9, -1.1, 0.35, '#3e2414'], [1.4, 0.6, 0.3, '#d8b07a']]) disc(c, x, y, r, col);
     }),
-    // Kite glider: a flaming dart, a cream arrowhead streaming fire.
+    // Sand galleon: chain shot, two iron balls on a chain round an iron
+    // shackle, whirling (8 frames of half a turn).
+    gunner_rust: frames(k, 14, 8, (c, i) => {
+      c.rotate((i / 8) * Math.PI);
+      for (const sx of [-1, 1]) {
+        for (const x of [1.9, 2.7]) oval(c, x * sx, 0, 0.5, 0.35, K);
+        disc(c, 4.1 * sx, 0, 1.55 + E, RIM);
+      }
+      disc(c, 0, 0, 1.95 + E, RIM);
+      for (const sx of [-1, 1]) {
+        for (const x of [1.9, 2.7]) oval(c, x * sx, 0, 0.42, 0.28, '#8a8070');
+        disc(c, 4.1 * sx, 0, 1.55, '#2a2622');
+        disc(c, 3.7 * sx, -0.5, 0.6, '#6a6258');
+      }
+      disc(c, 0, 0, 1.95, '#2a2622');
+      disc(c, 0, 0, 1.05, '#ff9a3a'); // (a glowing shackle pin)
+      disc(c, -0.2, -0.2, 0.5, '#fff1cf');
+    }),
+    // Kite glider: a fire arrow, a burning rag lashed behind an iron head,
+    // fletching at its tail (16 headings x 2 flickers).
     seeker_rust: frames(
-      k, 16, HEADINGS,
-      (c, i) => {
-        c.rotate(turned(i));
-        const head = (g, col) => poly(c, [3.2 + g * 1.5, 0, -0.6, -2.0 - g, 0.2, 0, -0.6, 2.0 + g], col);
-        poly(c, [0.6, -1.1 - E, -4.6 - E, 0, 0.6, 1.1 + E], K);
-        head(E, K);
-        poly(c, [0.6, -1.1, -4.6, 0, 0.6, 1.1], '#ff8c3a');
-        poly(c, [0.4, -0.55, -2.6, 0, 0.4, 0.55], '#ffd27a');
-        head(0, '#f3e6c8');
-        poly(c, [2.2, 0, 0, -0.9, 0.5, 0, 0, 0.9], '#ffffff');
-        disc(c, 0, 0, 1.4, '#ffb04a');
-        disc(c, 0.2, 0, 0.7, '#fff1cf');
+      k, 20, HEADINGS * 2,
+      (c, j) => {
+        c.rotate(turned(j >> 1));
+        const f = j & 1 ? 0.35 : -0.2;
+        c.fillStyle = K;
+        c.fillRect(-7.2, -0.55, 8, 1.1);
+        poly(c, [-6.8, -0.4, -8.2, -1.8, -9.0, -1.8, -7.8, -0.2, -7.8, 0.2, -9.0, 1.8, -8.2, 1.8, -6.8, 0.4], K);
+        poly(c, [4.6, 0, 1.8, -1.5, 2.3, 0, 1.8, 1.5], K);
+        c.fillStyle = '#b98958';
+        c.fillRect(-7.0, -0.3, 7.6, 0.6);
+        poly(c, [-6.9, -0.3, -8.0, -1.4, -8.6, -1.4, -7.6, -0.1, -7.6, 0.1, -8.6, 1.4, -8.0, 1.4, -6.9, 0.3], '#f3e6c8');
+        poly(c, [4.1, 0, 2.0, -1.15, 2.4, 0, 2.0, 1.15], '#a6aab4');
+        // the burning rag: a flame wrapped round the shaft, tongues blown back
+        poly(c, [1.6, -1.9 - E, -2.6 - f, -1.2, -3.8, -0.2 - f, -2.4, 0.4, -3.2 - f, 1.6, 1.6, 2.0 + E], K);
+        poly(c, [1.4, -1.8, -2.4 - f, -1.1, -3.5, -0.2 - f, -2.2, 0.4, -3.0 - f, 1.5, 1.4, 1.9], '#e0562a');
+        oval(c, 0.2, 0, 1.75, 1.6, '#ff9a3a');
+        oval(c, 0.5, -0.2, 1.0, 0.85, '#ffd27a');
+        disc(c, 0.7, -0.3, 0.4, '#fff1cf');
       },
-      (c, i) => {
-        c.rotate(turned(i));
-        poly(c, [-3.5, -1.3, -8, -0.3, -8, 0.3, -3.5, 1.3], '#ffb04a');
+      (c, j) => {
+        c.rotate(turned(j >> 1));
+        for (const [x, y, r] of [[-4.6, -0.6, 0.9], [-6.2, 0.4, 0.8], [-7.6, -0.3, 0.7]]) disc(c, x, y, r, SMOKE);
       },
-      0.7,
+      0.55,
     ),
-    // Harpoon gun: a barbed steel harpoon on a trailing line (its aim line
+    // Harpoon gun: a barbed steel harpoon on a trailing rope (its aim line
     // stays red: the harpoon itself is steel).
     sniper_rust: frames(
       k, 24, HEADINGS,
@@ -399,44 +423,40 @@ function paintRust(k) {
       },
       0.75,
     ),
-    // Windmill: a spinning brass cog (8 teeth; 4 frames of turn).
-    spinner_rust: frames(k, 9, 4, (c, i) => {
-      const rot = (i / 4) * (Math.PI / 4);
-      const cog = (g, col) => {
-        for (let q = 0; q < 8; q++) {
-          const a = rot + (q * Math.PI) / 4;
-          c.save();
-          c.rotate(a);
-          c.fillStyle = col;
-          c.fillRect(1.6 - g, -0.6 - g, 1.3 + g * 2, 1.2 + g * 2);
-          c.restore();
-        }
-        disc(c, 0, 0, 2.1 + g, col);
-      };
-      cog(E, K);
-      cog(0, '#a8742e');
-      disc(c, -0.3, -0.3, 1.5, '#e3b04a');
-      disc(c, 0, 0, 0.75, '#3e2414');
-      disc(c, -0.5, -0.6, 0.4, '#fff1cf');
+    // Windmill: a two-bladed tin propeller torn off a mill, spinning, its
+    // tips painted red (4 frames of half a turn).
+    spinner_rust: frames(k, 12, 4, (c, i) => {
+      c.rotate((i / 4) * Math.PI);
+      const blade = (sx, g, col) => poly(c, [1.2 * sx, -1.0 - g, (5.0 + g) * sx, -1.2 - g, (5.4 + g) * sx, 0.6 + g, 1.2 * sx, 1.0 + g], col);
+      for (const sx of [-1, 1]) blade(sx, E, K);
+      disc(c, 0, 0, 2.0 + E, K);
+      for (const sx of [-1, 1]) {
+        blade(sx, 0, '#8a8f9a');
+        poly(c, [1.4 * sx, -0.9, 4.8 * sx, -1.05, 4.9 * sx, -0.2, 1.4 * sx, -0.1], '#c8ced8');
+        poly(c, [3.9 * sx, -1.15, 5.0 * sx, -1.2, 5.4 * sx, 0.6, 4.1 * sx, 0.75], '#c8402f'); // (red tips)
+      }
+      disc(c, 0, 0, 2.0, '#5a5f6a');
+      disc(c, 0, 0, 1.0, '#c98f4a');
+      disc(c, -0.3, -0.3, 0.4, '#f2cf8a');
     }),
-    // Cliff turret: a pale blue bolt, crackling (the invaders' own gun in
-    // the rock; 2 frames of crackle per heading).
-    turretShut: frames(
-      k, 14, HEADINGS * 2,
-      (c, j) => {
-        c.rotate(turned(j >> 1));
-        const z = j & 1 ? 1 : -1;
-        poly(c, [-1.0, -1.2 - E, -4.4 - E, 0.5 * z, -1.0, 1.2 + E], K);
-        capsule(c, -1.0, 1.4, 1.6 + E, K);
-        poly(c, [-1.0, -1.0, -4.0, 0.5 * z, -1.0, 1.0], '#4a6ab8');
-        capsule(c, -1.0, 1.4, 1.6, '#4a6ab8');
-        capsule(c, -0.8, 1.4, 1.0, '#a8c8ff');
-        oval(c, 1.3, 0, 0.8, 0.6, '#ffffff');
-        c.fillStyle = '#dfeaff';
-        c.fillRect(-2.6, (0.5 * z) - 0.25, 1.6, 0.5); // (a crackle)
-      },
-    ),
-    // Dust skimmer: a shard of sand fused into glass, tumbling (4 frames).
+    // Cliff turret: a chunk of molten slag, black crust split by glowing
+    // cracks, tumbling.
+    turretShut: frames(k, 10, 4, (c, i) => {
+      const rot = (i / 4) * Math.PI * 2;
+      const R = [2.6, 2.9, 2.3, 2.8, 2.5, 3.0, 2.4, 2.7];
+      lumpy(c, R, E + 0.15, '#ff9a3a', rot);
+      lumpy(c, R, 0, '#2a1a14', rot);
+      c.rotate(rot);
+      c.strokeStyle = '#ffd25a';
+      c.lineWidth = 0.55;
+      c.beginPath();
+      c.moveTo(-2.0, -0.8); c.lineTo(-0.4, -0.2); c.lineTo(0.6, -1.6);
+      c.moveTo(-0.4, -0.2); c.lineTo(0.4, 1.2); c.lineTo(2.0, 0.9);
+      c.stroke();
+      disc(c, -0.4, -0.2, 0.75, '#ffe07a');
+      disc(c, -0.4, -0.2, 0.35, '#fff6e0');
+    }),
+    // Dust skimmer: a shard of sand fused into glass, tumbling.
     skimmer: frames(k, 9, 4, (c, i) => {
       c.rotate((i / 4) * Math.PI);
       const shard = (g, col) => poly(c, [2.8 + g, 0, 0.4, -1.8 - g, -2.4 - g, -0.4, -0.6, 1.8 + g], col);
@@ -445,37 +465,63 @@ function paintRust(k) {
       poly(c, [2.2, 0, 0.3, -1.2, -1.4, -0.3, -0.4, 1.2], '#f3e6c8');
       poly(c, [1.2, -0.1, 0.3, -0.8, -0.3, -0.2], '#ffffff');
     }),
-    // Rust Raider: a rose-red twin bolt (two slim bolts side by side).
+    // Rust Raider: a scrap rocket, a rust-red tube with a grey nose and
+    // fins, sputtering flame, smoke behind (16 headings x 2 flickers).
     raider: frames(
-      k, 14, HEADINGS,
-      (c, i) => {
-        c.rotate(turned(i));
-        for (const y of [-0.95, 0.95]) capsule(c, -1.8, 1.8, 0.85 + E, K, y);
-        for (const y of [-0.95, 0.95]) {
-          capsule(c, -1.8, 1.8, 0.85, '#b0304e', y);
-          capsule(c, -1.2, 1.8, 0.45, '#ff7aa0', y - 0.1);
-          disc(c, 1.9, y - 0.1, 0.45, '#ffe2ea');
-        }
+      k, 18, HEADINGS * 2,
+      (c, j) => {
+        c.rotate(turned(j >> 1));
+        const f = j & 1 ? 1.0 : 0.6;
+        poly(c, [-2.6, -0.8, -2.6 - 2.6 * f, 0, -2.6, 0.8], '#ff9a3a');
+        poly(c, [-2.6, -0.4, -2.6 - 1.4 * f, 0, -2.6, 0.4], '#fff1cf');
+        for (const sy of [-1, 1]) poly(c, [-0.8, 1.2 * sy, -2.8, (2.6 + E) * sy, -3.0, 1.2 * sy], K);
+        capsule(c, -2.4, 1.6, 1.6 + E, K);
+        poly(c, [1.6, -1.6 - E, 4.6 + E, 0, 1.6, 1.6 + E], K);
+        for (const sy of [-1, 1]) poly(c, [-1.0, 1.1 * sy, -2.6, 2.4 * sy, -2.8, 1.1 * sy], '#6f7480');
+        capsule(c, -2.4, 1.6, 1.6, '#a8402a');
+        capsule(c, -2.0, 1.6, 0.9, '#d8703e', -0.4);
+        c.fillStyle = '#f2cf8a';
+        c.fillRect(-0.6, -1.6, 0.6, 3.2); // (a painted band)
+        poly(c, [1.6, -1.6, 4.4, 0, 1.6, 1.6], '#8a8f9a');
+        poly(c, [1.8, -1.0, 3.6, -0.1, 1.8, -0.1], '#c8ced8');
       },
-      (c, i) => {
-        c.rotate(turned(i));
-        for (const y of [-0.95, 0.95]) poly(c, [-1.6, y - 0.6, -7, y - 0.15, -7, y + 0.15, -1.6, y + 0.6], '#ff7aa0');
+      (c, j) => {
+        c.rotate(turned(j >> 1));
+        for (const [x, y, r] of [[-5.4, -0.4, 1.0], [-7.0, 0.5, 0.9], [-8.4, -0.2, 0.8]]) disc(c, x, y, r, SMOKE);
       },
-      0.45,
+      0.6,
     ),
-    // The mortar crawler's shell: a black iron shell with a brass band, its
-    // fuse sparking (4 frames of tumble).
-    mortarShell: frames(k, 10, 4, (c, i) => {
+    // The mortar crawler's shell: a finned iron bomb with a brass band, its
+    // fuse sparking at the nose (4 frames of tumble).
+    mortarShell: frames(k, 12, 4, (c, i) => {
       c.rotate((i / 4) * Math.PI * 2);
-      oval(c, 0, 0, 2.6 + E, 2.1 + E, '#ffcf8a');
-      oval(c, 0, 0, 2.6, 2.1, '#2a2622');
+      const body = (g, col) => {
+        oval(c, 0.4, 0, 2.5 + g, 1.9 + g, col);
+        poly(c, [-1.6, -0.9 - g, -3.3 - g, -1.7 - g, -3.3 - g, 1.7 + g, -1.6, 0.9 + g], col);
+      };
+      body(E, RIM);
+      body(0, '#2a2622');
       c.fillStyle = '#c98f4a';
-      c.fillRect(-0.4, -2.0, 0.8, 4.0);
-      oval(c, -1.0, -0.8, 0.9, 0.6, '#5a524a');
-      disc(c, 2.5, 0, 0.8, '#ff9a3a');
-      disc(c, 2.6, 0, 0.4, '#fff1cf');
+      c.fillRect(-0.6, -1.85, 0.8, 3.7);
+      oval(c, 1.0, -0.8, 0.9, 0.55, '#5a524a');
+      disc(c, 2.9, 0, 0.8, '#ff9a3a');
+      disc(c, 3.0, 0, 0.4, '#fff1cf');
     }),
   };
+}
+
+// The Dust Pirates' "about to fire" warning: a ragged powder flash in that
+// shooter's colour with puffs of smoke round it (3 sizes, pulsing; it
+// blinks as fast as level 1's star).
+function powderFlash(k, color) {
+  return frames(k, 14, 3, (c, i) => {
+    const g = 0.8 + i * 0.35;
+    for (const [a, d] of [[0.6, 3.6], [2.4, 3.9], [4.2, 3.4]]) disc(c, Math.cos(a) * d * g, Math.sin(a) * d * g, 1.1 + i * 0.2, '#7a6a5e');
+    const R = [3.2, 1.6, 2.6, 1.4, 3.6, 1.7, 2.4, 1.5, 3.0, 1.4, 2.8, 1.6].map((r) => r * g);
+    lumpy(c, R, E, K);
+    lumpy(c, R, 0, color);
+    disc(c, 0, 0, 1.2 + i * 0.25, '#fff6e0');
+  });
 }
 
 const cache = new Map();
@@ -487,7 +533,7 @@ export function bulletArt(k) {
     a.glint = Object.fromEntries(Object.entries(BULLET_COLOR).map(([name, col]) => [name, glints(k, col)]));
     a.marker = marker(k);
     a.rust = paintRust(k);
-    a.rustGlint = Object.fromEntries(Object.entries(RUST_COLOR).map(([name, col]) => [name, glints(k, col)]));
+    a.rustGlint = Object.fromEntries(Object.entries(RUST_COLOR).map(([name, col]) => [name, powderFlash(k, col)]));
     cache.set(k, a);
   }
   return a;

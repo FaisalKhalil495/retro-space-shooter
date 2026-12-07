@@ -31,18 +31,18 @@ const url = await page.evaluate(async ({ k, bg }) => {
   const Z = 12;
   const P = 7.5;
   const rows = [
-    ['SAIL SKIFF', 'drifter_rust', 'drifter_rust', 'RED-HOT RIVET'],
-    ['DUST BAT', 'weaver_rust', 'weaver_rust', 'GREEN VENOM'],
-    ['SAND GALLEON', 'gunner_rust', 'gunner_rust', 'IRON CANNONBALL'],
-    ['KITE GLIDER', 'seeker_rust', 'seeker_rust', 'FLAMING DART'],
+    ['SAIL SKIFF', 'drifter_rust', 'drifter_rust', 'RED-HOT IRON BOLT'],
+    ['DUST BAT', 'weaver_rust', 'weaver_rust', 'CLOT OF DUST'],
+    ['SAND GALLEON', 'gunner_rust', 'gunner_rust', 'CHAIN SHOT'],
+    ['KITE GLIDER', 'seeker_rust', 'seeker_rust', 'FIRE ARROW'],
     ['HARPOON GUN', 'sniper_rust', 'sniper_rust', 'STEEL HARPOON'],
-    ['WINDMILL', 'spinner_rust', 'spinner_rust', 'BRASS COG'],
-    ['CLIFF TURRET', 'turretShut', 'turret', 'BLUE BOLT'],
+    ['WINDMILL', 'spinner_rust', 'spinner_rust', 'TIN PROPELLER'],
+    ['CLIFF TURRET', 'turretShut', 'turret', 'MOLTEN SLAG'],
     ['DUST SKIMMER', 'skimmer', 'skimmer', 'GLASS SHARDS'],
-    ['RUST RAIDER', 'raider', 'raider', 'ROSE TWIN BOLT'],
+    ['RUST RAIDER', 'raider', 'raider', 'SCRAP ROCKET'],
   ];
   const labelW = 200, gap = 12, headH = 80, rowH = 190;
-  const cols = [['TODAY', 200], ['NEW (MAGNIFIED), BESIDE ITS SHOOTER', 640], ['ABOUT TO FIRE: TODAY / NEW', 340], ['AT PLAY SIZE: TODAY / NEW', 500]];
+  const cols = [['LEVEL 1', 200], ['LEVEL 2, NEW (BIG), BY ITS SHOOTER', 640], ['ABOUT TO FIRE: L1 / L2', 340], ['PLAY SIZE: L1 / L2', 500]];
   const W = labelW + cols.reduce((a, c) => a + c[1] + gap, 0) + gap;
   const H = headH + (rows.length + 1) * (rowH + gap) + 60;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -80,24 +80,29 @@ const url = await page.evaluate(async ({ k, bg }) => {
     t.fillStyle = PAL.amberLight; t.fillRect(2.5, 2, 1, 2); t.fillRect(2, 2.5, 2, 1);
     const lo = document.createElement('canvas'); lo.width = lo.height = 6; lo.hi = cv; return lo;
   };
-  const spun = new Set(['gunner_rust', 'spinner_rust', 'skimmer']);
-  const pic = (name, h) => (spun.has(name) ? R[name][h % R[name].length] : name === 'weaver_rust' || name === 'turretShut' ? R[name][h * 2 + (h & 1)] : R[name][h]);
+  const spun = new Set(Object.keys(B.RUST_SPUN));
+  const pic = (name, h) => (spun.has(name) ? R[name][(h * 3) % R[name].length] : R[name][h * (B.RUST_FLICKER[name] || 1) + (h & 1 && B.RUST_FLICKER[name] > 1 ? 1 : 0)]);
   let y = headH;
   for (const [label, name, model, what] of rows) {
     x.fillStyle = '#c9c0ab'; x.font = 'bold 22px sans-serif'; x.fillText(label, 14, y + rowH / 2);
     x.fillStyle = '#e3a857'; x.font = '17px sans-serif'; x.fillText(what, 14, y + rowH / 2 + 26);
+    // level 1's cousin's bullet in the new look (the three of Rust Moon's
+    // own have none: level 1's pod tracer, for reference)
+    const l1 = name.endsWith('_rust') ? name.slice(0, -5) : 'drifter';
+    const l1pic = (h) => (l1 === 'seeker' || l1 === 'spinner' ? A[l1][h % A[l1].length] : l1 === 'weaver' ? A[l1][h * 2] : A[l1][h]);
     panel(colX[0], y, cols[0][1], rowH);
-    put(today(name === 'sniper_rust' ? 'fast' : 'orb', Math.PI), colX[0] + cols[0][1] / 2, y + rowH / 2, Z * 0.5);
+    put(l1pic(8), colX[0] + cols[0][1] / 2, y + rowH / 2, l1 === 'sniper' ? Z * 0.5 : Z);
+    if (!name.endsWith('_rust')) { x.fillStyle = '#7d705e'; x.font = '15px sans-serif'; x.fillText('(NO LEVEL 1 COUSIN)', colX[0] + 8, y + rowH - 12); }
     panel(colX[1], y, cols[1][1], rowH);
     const m = art(model, k).frames.get(model === 'turret' ? 3 : 0);
     put(m, colX[1] + 90, y + rowH / 2, 6);
     [8, 6, 11].forEach((h, i) => put(pic(name, spun.has(name) ? i : h), colX[1] + 250 + i * 140, y + rowH / 2, name === 'sniper_rust' ? Z * 0.5 : Z));
     panel(colX[2], y, cols[2][1], rowH);
-    put(oldGlint(), colX[2] + 60, y + rowH / 2, Z);
+    put(A.glint[l1][2], colX[2] + 60, y + rowH / 2, Z * 0.55);
     A.rustGlint[name].forEach((g, i) => put(g, colX[2] + 150 + i * 62, y + rowH / 2, Z * 0.55));
     panel(colX[3], y, cols[3][1], rowH, true);
-    put(today(name === 'sniper_rust' ? 'fast' : 'orb', Math.PI), colX[3] + 60, y + rowH / 2, P);
-    put(today(name === 'sniper_rust' ? 'fast' : 'orb', Math.PI), colX[3] + 120, y + rowH / 2 + 30, P);
+    put(l1pic(8), colX[3] + 60, y + rowH / 2, P);
+    put(l1pic(7), colX[3] + 120, y + rowH / 2 + 30, P);
     x.strokeStyle = '#e3a857'; x.lineWidth = 2; x.beginPath(); x.moveTo(colX[3] + 180, y + 20); x.lineTo(colX[3] + 180, y + rowH - 20); x.stroke();
     [8, 7, 9].forEach((h, i) => put(pic(name, spun.has(name) ? i : h), colX[3] + 250 + i * 90, y + rowH / 2 + (i - 1) * 30, P));
     y += rowH + gap;
