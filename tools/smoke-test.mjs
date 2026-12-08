@@ -3312,6 +3312,98 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Rust Moon's bullets in the new look (v0.41.0, "scrap and gunpowder"):
+// every picture covers the 3-pixel square that hurts (the mortar's bomb its
+// whole 4 x 4 box), and on level 2 each
+// of the nine shooters fires its own bullet and shows its own powder flash,
+// and the mortar's shell is drawn as the new bomb.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=2&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const B = await import('/js/bullets.js' + v);
+    const out = { uncovered: [] };
+    const A = B.bulletArt(4);
+    for (const [name, set] of Object.entries(A.rust)) {
+      set.forEach((pic, i) => {
+        const hi = pic.hi;
+        const k = hi.width / pic.width;
+        const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+        const c = hi.width / 2;
+        for (let y = Math.round(c - 1.5 * k); y < Math.round(c + 1.5 * k); y++) {
+          for (let x = Math.round(c - 1.5 * k); x < Math.round(c + 1.5 * k); x++) {
+            if (!d[(y * hi.width + x) * 4 + 3] && !out.uncovered.includes(name + i)) out.uncovered.push(name + i);
+          }
+        }
+      });
+    }
+    // the mortar's bomb: its whole 4 x 4 box (it bursts on touch)
+    A.rust.mortarShell.forEach((pic, i) => {
+      const hi = pic.hi;
+      const k = hi.width / pic.width;
+      const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+      const c = hi.width / 2;
+      for (let y = Math.round(c - 2 * k); y < Math.round(c + 2 * k); y++) {
+        for (let x = Math.round(c - 2 * k); x < Math.round(c + 2 * k); x++) {
+          if (!d[(y * hi.width + x) * 4 + 3] && !out.uncovered.includes('shellBox' + i)) out.uncovered.push('shellBox' + i);
+        }
+      }
+    });
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const drawn = new Set();
+    const inner = ctx.drawImage;
+    const own = new Map();
+    for (const [name, set] of Object.entries(A.rust)) set.forEach((p) => own.set(p, name));
+    for (const [name, set] of Object.entries(A.rustGlint)) set.forEach((p) => own.set(p, 'flash:' + name));
+    ctx.drawImage = function (img, ...a) {
+      if (own.has(img)) drawn.add(own.get(img));
+      return inner.call(this, img, ...a);
+    };
+    out.fired = {};
+    const shooters = { drifter: 'drifter_rust', weaver: 'weaver_rust', gunner: 'gunner_rust', seeker: 'seeker_rust', sniper: 'sniper_rust', spinner: 'spinner_rust', cliffTurret: 'turretShut', dustSkimmer: 'skimmer', raider: 'raider', mortarCrawler: 'mortarShell' };
+    for (const [type, key] of Object.entries(shooters)) {
+      g.enemies = [];
+      g.enemyShots = [];
+      g.runner.events = [];
+      g.terrain.spires = [];
+      g.player.x = 30;
+      const ground = type === 'cliffTurret' || type === 'mortarCrawler';
+      const e = g.spawnEnemy(type, type === 'mortarCrawler' ? 120 : 160, ground ? 100 : 70);
+      if (type === 'weaver') e.spitAt = 1; // (one bat in three never spits)
+      for (let i = 0; i < 6 * 60; i++) {
+        g.player.invuln = 1;
+        g.player.y = ground ? 60 : e.y + e.h / 2 - g.player.h / 2;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        if (i % 2 === 0) g.draw(ctx, (n) => Math.round(n * 2) / 2);
+        if (drawn.has(key)) break;
+      }
+      for (let i = 0; i < 12; i++) {
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        g.draw(ctx, (n) => Math.round(n * 2) / 2);
+      }
+      out.fired[type] = drawn.has(key);
+    }
+    out.drawn = [...drawn].sort();
+    return out;
+  });
+  const flashes = ['drifter_rust', 'weaver_rust', 'gunner_rust', 'seeker_rust', 'sniper_rust', 'spinner_rust', 'turretShut', 'skimmer', 'raider', 'crawler'];
+  const ok = !r.uncovered.length && Object.values(r.fired).every(Boolean) && flashes.every((n) => r.drawn.includes('flash:' + n)) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Rust Moon's bullets in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses
