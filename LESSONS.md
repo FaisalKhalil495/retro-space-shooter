@@ -744,6 +744,14 @@ rock, pickups reachable) before the first hand-over.
   with old and new run in turns; one idea that sounded right (painting
   lights small and stretching them once) measured worse and was dropped;
   in a crowd, give the first few the full show and the rest a plain one.
+- Step 2 (v0.41.0, bullets): the first sheet gave each Dust Pirate its
+  own bullet, but in level 1's language (glowing capsules, a glob, a star
+  warning) with new colours; the owner: "too similar to stage 1". Lesson:
+  a new world's pieces need a new *idea*, not a recolour; put the earlier
+  level's version beside each new one on the sheet so the difference is
+  judged directly. The second set ("scrap and gunpowder": real tumbling
+  objects, smoke instead of light, a powder-flash warning) was approved
+  at once.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

@@ -1,4 +1,4 @@
-import { PAL } from './config.js?v=0.40.1';
+import { PAL } from './config.js?v=0.41.0';
 
 // Level 1's bullets and warnings in the new look (finishing level 1's
 // redesign, step 2): every enemy fires its own bullet, a different shape
@@ -385,7 +385,9 @@ function paintRust(k) {
         poly(c, [-6.9, -0.3, -8.0, -1.4, -8.6, -1.4, -7.6, -0.1, -7.6, 0.1, -8.6, 1.4, -8.0, 1.4, -6.9, 0.3], '#f3e6c8');
         poly(c, [4.1, 0, 2.0, -1.15, 2.4, 0, 2.0, 1.15], '#a6aab4');
         // the burning rag: a flame wrapped round the shaft, tongues blown back
+        disc(c, 0, 0, 1.95 + E, K);
         poly(c, [1.6, -1.9 - E, -2.6 - f, -1.2, -3.8, -0.2 - f, -2.4, 0.4, -3.2 - f, 1.6, 1.6, 2.0 + E], K);
+        disc(c, 0, 0, 1.95, '#e0562a');
         poly(c, [1.4, -1.8, -2.4 - f, -1.1, -3.5, -0.2 - f, -2.2, 0.4, -3.0 - f, 1.5, 1.4, 1.9], '#e0562a');
         oval(c, 0.2, 0, 1.75, 1.6, '#ff9a3a');
         oval(c, 0.5, -0.2, 1.0, 0.85, '#ffd27a');
@@ -411,10 +413,11 @@ function paintRust(k) {
         c.fillRect(-10.5, -0.5, 9, 1.0);
         c.fillStyle = '#c9a26a';
         c.fillRect(-4.5, -0.6, 1.2, 1.2); // (a brass band)
+        disc(c, 0, 0, 1.95 + E, K);
         head(0, '#a6aab4');
         poly(c, [3.6, 0, 1.2, -0.8, 0.2, 0, 1.2, 0.8], '#e8eef8');
-        disc(c, 0, 0, 1.5, '#8a8f9a');
-        disc(c, 0.3, -0.3, 0.8, '#e8eef8');
+        disc(c, 0, 0, 1.95, '#8a8f9a'); // (a steel collar: the part that hurts)
+        disc(c, 0.3, -0.3, 0.9, '#e8eef8');
       },
       (c, i) => {
         c.rotate(turned(i));
@@ -461,7 +464,9 @@ function paintRust(k) {
       c.rotate((i / 4) * Math.PI);
       const shard = (g, col) => poly(c, [2.8 + g, 0, 0.4, -1.8 - g, -2.4 - g, -0.4, -0.6, 1.8 + g], col);
       shard(E, K);
+      disc(c, 0, 0, 1.95 + E, K);
       shard(0, '#b39a78');
+      disc(c, 0, 0, 1.95, '#b39a78');
       poly(c, [2.2, 0, 0.3, -1.2, -1.4, -0.3, -0.4, 1.2], '#f3e6c8');
       poly(c, [1.2, -0.1, 0.3, -0.8, -0.3, -0.2], '#ffffff');
     }),
@@ -534,6 +539,7 @@ export function bulletArt(k) {
     a.marker = marker(k);
     a.rust = paintRust(k);
     a.rustGlint = Object.fromEntries(Object.entries(RUST_COLOR).map(([name, col]) => [name, powderFlash(k, col)]));
+    a.rustGlint.crawler = powderFlash(k, '#ffb04a'); // (the mortar crawler's tube)
     cache.set(k, a);
   }
   return a;
@@ -553,6 +559,33 @@ export function drawBullet(ctx, s, k, snap) {
   }
   ctx.drawImage(f, snap(s.x) - f.width / 2, snap(s.y) - f.height / 2);
   return true;
+}
+
+// Rust Moon's shooters (by sprite) and their bullets' keys.
+export const RUST_KEY = { drifter: 'drifter_rust', weaver: 'weaver_rust', gunner: 'gunner_rust', seeker: 'seeker_rust', sniper: 'sniper_rust', spinner: 'spinner_rust', turretShut: 'turretShut', skimmer: 'skimmer', raider: 'raider' };
+// Draws a Rust Moon bullet in the new look (from: the shooter's sprite).
+// Returns false if it isn't one. Tumbling ones spin at their own rate (each
+// starts at its own turn); the rest point the way they fly.
+export function drawRustBullet(ctx, s, k, snap) {
+  const key = RUST_KEY[s.from];
+  const set = key && bulletArt(k).rust[key];
+  if (!set) return false;
+  let f;
+  const spin = RUST_SPUN[key];
+  if (spin) f = set[Math.floor(s.t * 16 + (s.turn ?? (s.turn = Math.random() * spin))) % spin];
+  else {
+    const fl = RUST_FLICKER[key] || 1;
+    const h = (Math.round(Math.atan2(s.vy, s.vx) / ((Math.PI * 2) / HEADINGS)) + HEADINGS) % HEADINGS;
+    f = set[h * fl + (Math.floor(s.t * 12) % fl)];
+  }
+  ctx.drawImage(f, snap(s.x) - f.width / 2, snap(s.y) - f.height / 2);
+  return true;
+}
+// The mortar's shell in the new look (e: the shell, centred in its box).
+export function drawRustShell(ctx, e, k, snap) {
+  const set = bulletArt(k).rust.mortarShell;
+  const f = set[Math.floor(e.t * 10) % set.length];
+  ctx.drawImage(f, snap(e.x + e.w / 2) - f.width / 2, snap(e.y + e.h / 2) - f.height / 2);
 }
 
 // The mortar's target ring in the new look: a ring of red dashes with a

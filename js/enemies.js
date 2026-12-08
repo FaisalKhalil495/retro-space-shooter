@@ -1,15 +1,15 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.40.1';
-import { ROCKS } from './rockart.js?v=0.40.1';
-import { SPRITES } from './sprites.js?v=0.40.1';
-import { ROCKJAW_TYPE } from './bosses.js?v=0.40.1';
-import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.40.1';
-import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.40.1';
-import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.40.1';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.40.1';
-import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.40.1';
-import { sfx } from './audio.js?v=0.40.1';
-import { WOLF_TYPES } from './wolves.js?v=0.40.1';
-import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.40.1';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.41.0';
+import { ROCKS } from './rockart.js?v=0.41.0';
+import { SPRITES } from './sprites.js?v=0.41.0';
+import { ROCKJAW_TYPE } from './bosses.js?v=0.41.0';
+import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.41.0';
+import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.41.0';
+import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.41.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.41.0';
+import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.41.0';
+import { sfx } from './audio.js?v=0.41.0';
+import { WOLF_TYPES } from './wolves.js?v=0.41.0';
+import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.41.0';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),
@@ -1232,7 +1232,7 @@ function fizzle(e, game) {
   game.burst(e.x + e.w / 2, e.y + e.h / 2, 4, 25, ICE_COLORS.slice(2));
 }
 
-const SHELL_TIME = 0.9; // seconds from launch to burst
+export const SHELL_TIME = 0.9; // seconds from launch to burst
 const DIVE_VY = 30; // a pod falling faster than this is dive-bombing
 // Is a mortar crawler at (or about to walk into) a spire? Then it digs under.
 const crawlerAtRock = (e, terrain) => terrain.hits(e.x - 3, terrain.floorY - e.h, e.w + 4, e.h) !== null;
