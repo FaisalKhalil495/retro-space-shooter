@@ -3313,7 +3313,8 @@ for (const phone of PHONES) {
 }
 
 // Rust Moon's bullets in the new look (v0.41.0, "scrap and gunpowder"):
-// every picture covers the 3-pixel square that hurts, and on level 2 each
+// every picture covers the 3-pixel square that hurts (the mortar's bomb its
+// whole 4 x 4 box), and on level 2 each
 // of the nine shooters fires its own bullet and shows its own powder flash,
 // and the mortar's shell is drawn as the new bomb.
 {
@@ -3341,6 +3342,18 @@ for (const phone of PHONES) {
         }
       });
     }
+    // the mortar's bomb: its whole 4 x 4 box (it bursts on touch)
+    A.rust.mortarShell.forEach((pic, i) => {
+      const hi = pic.hi;
+      const k = hi.width / pic.width;
+      const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+      const c = hi.width / 2;
+      for (let y = Math.round(c - 2 * k); y < Math.round(c + 2 * k); y++) {
+        for (let x = Math.round(c - 2 * k); x < Math.round(c + 2 * k); x++) {
+          if (!d[(y * hi.width + x) * 4 + 3] && !out.uncovered.includes('shellBox' + i)) out.uncovered.push('shellBox' + i);
+        }
+      }
+    });
     window.__ember.frozen = true;
     window.__ember.play();
     const g = window.__ember.game;

@@ -402,7 +402,7 @@ function paintRust(k) {
     // Harpoon gun: a barbed steel harpoon on a trailing rope (its aim line
     // stays red: the harpoon itself is steel).
     sniper_rust: frames(
-      k, 24, HEADINGS,
+      k, 40, HEADINGS,
       (c, i) => {
         c.rotate(turned(i));
         const head = (g, col) => poly(c, [4.6 + g * 1.6, 0, 1.4, -1.8 - g, 1.8, -0.7, -0.2, -2.0 - g, 0.2, -0.5, -2.0, -0.5, -2.0, 0.5, 0.2, 0.5, -0.2, 2.0 + g, 1.8, 0.7, 1.4, 1.8 + g], col);
@@ -473,7 +473,7 @@ function paintRust(k) {
     // Rust Raider: a scrap rocket, a rust-red tube with a grey nose and
     // fins, sputtering flame, smoke behind (16 headings x 2 flickers).
     raider: frames(
-      k, 18, HEADINGS * 2,
+      k, 20, HEADINGS * 2,
       (c, j) => {
         c.rotate(turned(j >> 1));
         const f = j & 1 ? 1.0 : 0.6;
@@ -498,19 +498,19 @@ function paintRust(k) {
     ),
     // The mortar crawler's shell: a finned iron bomb with a brass band, its
     // fuse sparking at the nose (4 frames of tumble).
-    mortarShell: frames(k, 12, 4, (c, i) => {
+    mortarShell: frames(k, 14, 4, (c, i) => {
       c.rotate((i / 4) * Math.PI * 2);
       const body = (g, col) => {
-        oval(c, 0.4, 0, 2.5 + g, 1.9 + g, col);
+        disc(c, 0, 0, 2.6 + g, col); // (round enough to cover its 4 x 4 box: a test checks)
         poly(c, [-1.6, -0.9 - g, -3.3 - g, -1.7 - g, -3.3 - g, 1.7 + g, -1.6, 0.9 + g], col);
       };
       body(E, RIM);
       body(0, '#2a2622');
       c.fillStyle = '#c98f4a';
-      c.fillRect(-0.6, -1.85, 0.8, 3.7);
-      oval(c, 1.0, -0.8, 0.9, 0.55, '#5a524a');
-      disc(c, 2.9, 0, 0.8, '#ff9a3a');
-      disc(c, 3.0, 0, 0.4, '#fff1cf');
+      c.fillRect(-0.6, -2.55, 0.8, 5.1);
+      oval(c, 0.8, -1.0, 1.0, 0.6, '#5a524a');
+      disc(c, 2.8, 0, 0.8, '#ff9a3a');
+      disc(c, 2.9, 0, 0.4, '#fff1cf');
     }),
   };
 }
@@ -519,7 +519,7 @@ function paintRust(k) {
 // shooter's colour with puffs of smoke round it (3 sizes, pulsing; it
 // blinks as fast as level 1's star).
 function powderFlash(k, color) {
-  return frames(k, 14, 3, (c, i) => {
+  return frames(k, 18, 3, (c, i) => {
     const g = 0.8 + i * 0.35;
     for (const [a, d] of [[0.6, 3.6], [2.4, 3.9], [4.2, 3.4]]) disc(c, Math.cos(a) * d * g, Math.sin(a) * d * g, 1.1 + i * 0.2, '#7a6a5e');
     const R = [3.2, 1.6, 2.6, 1.4, 3.6, 1.7, 2.4, 1.5, 3.0, 1.4, 2.8, 1.6].map((r) => r * g);
@@ -537,9 +537,20 @@ export function bulletArt(k) {
     a = paintAll(k);
     a.glint = Object.fromEntries(Object.entries(BULLET_COLOR).map(([name, col]) => [name, glints(k, col)]));
     a.marker = marker(k);
-    a.rust = paintRust(k);
-    a.rustGlint = Object.fromEntries(Object.entries(RUST_COLOR).map(([name, col]) => [name, powderFlash(k, col)]));
-    a.rustGlint.crawler = powderFlash(k, '#ffb04a'); // (the mortar crawler's tube)
+    // (Rust Moon's are painted the first time they're asked for: Game asks
+    // as level 2 starts, so other levels never paint them)
+    let rust = null;
+    let rustGlint = null;
+    Object.defineProperty(a, 'rust', { get: () => rust || (rust = paintRust(k)) });
+    Object.defineProperty(a, 'rustGlint', {
+      get: () => {
+        if (!rustGlint) {
+          rustGlint = Object.fromEntries(Object.entries(RUST_COLOR).map(([name, col]) => [name, powderFlash(k, col)]));
+          rustGlint.crawler = powderFlash(k, '#ffb04a'); // (the mortar crawler's tube)
+        }
+        return rustGlint;
+      },
+    });
     cache.set(k, a);
   }
   return a;
@@ -586,6 +597,13 @@ export function drawRustShell(ctx, e, k, snap) {
   const set = bulletArt(k).rust.mortarShell;
   const f = set[Math.floor(e.t * 10) % set.length];
   ctx.drawImage(f, snap(e.x + e.w / 2) - f.width / 2, snap(e.y + e.h / 2) - f.height / 2);
+  if (e.flash > 0) {
+    // (hit: washed pale, like today's)
+    ctx.fillStyle = PAL.cream;
+    ctx.beginPath();
+    ctx.arc(snap(e.x + e.w / 2), snap(e.y + e.h / 2), 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 // The mortar's target ring in the new look: a ring of red dashes with a

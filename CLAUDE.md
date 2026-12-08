@@ -1088,7 +1088,9 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   Raider a scrap rocket sputtering flame and smoke; the mortar's shell a
   finned iron bomb and its target ring red dashes with a dark edge
   (closing in and blinking as before, its dashes closing up in the last
-  third). The "about to fire" warning is a ragged powder flash with puffs
+  third; the bomb round enough to cover its whole 4 x 4 box, washed pale
+  when hit). Rust Moon's pictures are painted only as level 2 starts. The
+  "about to fire" warning is a ragged powder flash with puffs
   of smoke in that shooter's colour (the windmill's at its hub, the
   turret's and crawler's at their guns), blinking as fast as before.
   Every picture covers the 3-pixel square that hurts (a test checks:
@@ -1493,8 +1495,8 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   exactly while it can be hurt, the bat's jaw-open frames are used, and a
   tunnelling crawler is still its dirt mound.
 - The smoke test's "Rust Moon's bullets in the new look" check (v0.41.0):
-  every Rust Moon bullet picture (and the mortar's bomb) covers the square
-  that hurts at every heading and turn, and on level 2 each of the nine
+  every Rust Moon bullet picture covers the square that hurts at every
+  heading and turn (the mortar's bomb its whole 4 x 4 box), and on level 2 each of the nine
   shooters fires its own bullet, shows its own powder flash, and the
   mortar's shell is drawn as the new bomb.
 - The smoke test's "double detail" check: sharp pictures exactly twice

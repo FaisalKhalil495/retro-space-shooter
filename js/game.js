@@ -201,6 +201,7 @@ export class Game {
       // (the new look's bullets, glints and "!" tags, and its pickups,
       // drone and rockets: painted now, never mid-play)
       bulletArt(look.k);
+      if (this.level.number === 2) bulletArt(look.k).rust && bulletArt(look.k).rustGlint; // (Rust Moon's bullets and powder flashes)
       gearArt(look.k);
       lifeShip(look.k);
       art('gravel', look.k).sets.forEach((set) => set.all()); // (gravel chips: any level may throw some)
