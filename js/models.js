@@ -1,6 +1,6 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.41.0';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.41.0';
-import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.41.0';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.42.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.42.0';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.42.0';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards

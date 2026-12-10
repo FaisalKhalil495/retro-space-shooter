@@ -3404,6 +3404,114 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Rust Moon's world in the new look (v0.42.0, the dusk canyon): level 2
+// in the new look draws js/canyon2.js's layers and the new spires, floor
+// and spire shadows; each new spire has exactly today's outline (so it
+// hits where it shows); the moving layers join up where they repeat;
+// switching the look while playing draws today's canyon again; today's
+// look never draws the new one.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=2&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const T = await import('/js/terrain.js' + v);
+    const C2 = await import('/js/canyon2.js' + v);
+    const L = await import('/js/look.js' + v);
+    const D = await import('/js/detail.js' + v);
+    const out = { outline: 1, seams: [] };
+    // the outline: the same half-pixel cells filled as today's spire
+    const mask = (pic) => {
+      const hi = pic.hi;
+      const k = hi.width / pic.width;
+      const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+      const m = [];
+      for (let y = 0; y < pic.height * 2; y++) {
+        for (let x = 0; x < pic.width * 2; x++) {
+          const px = Math.floor((x + 0.5) * k / 2);
+          const py = Math.floor((y + 0.5) * k / 2);
+          m.push(d[(py * hi.width + px) * 4 + 3] > 0 ? 1 : 0);
+        }
+      }
+      return m;
+    };
+    for (const [w, h, seed] of [[10, 30, 1], [14, 8, 7], [16, 74, 3], [12, 50, 11]]) {
+      const a = mask(T.spireImage(w, h, seed));
+      const b = mask(T.duskSpireImage(w, h, seed, 4));
+      let same = 0;
+      for (let i = 0; i < a.length; i++) same += a[i] === b[i] ? 1 : 0;
+      out.outline = Math.min(out.outline, +(same / a.length).toFixed(3));
+    }
+    // the moving layers: the skyline's height where the picture ends and
+    // where it starts again
+    const A = C2.canyonArt(4);
+    for (const name of ['vfar', 'far', 'mid']) {
+      const pic = A[name];
+      const hi = pic.hi;
+      const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+      const top = (x) => {
+        for (let y = 0; y < hi.height; y++) if (d[(y * hi.width + x) * 4 + 3]) return y / 4;
+        return 99;
+      };
+      const gap = Math.abs(top(0) - top(hi.width - 1));
+      if (gap > 2.5) out.seams.push(name + ':' + gap);
+    }
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    out.newBg = !!g.bg.c2;
+    out.dusk = g.terrain.duskNow;
+    const cv = document.createElement('canvas');
+    cv.width = 1560;
+    cv.height = 1080;
+    const ctx = D.useDetail(cv.getContext('2d'));
+    const seen = new Set();
+    const floorNew = T.duskFloorTile(14, 4);
+    const floorOld = T.floorTile(14);
+    const inner = CanvasRenderingContext2D.prototype.drawImage;
+    ctx.drawImage = ((wrapped) => function (img, ...a) {
+      if (img === floorNew) seen.add('floorNew');
+      if (img === floorOld) seen.add('floorOld');
+      if (img && img.k === 4 && g.terrain.spires.some((s) => s.dusk === img)) seen.add('spireNew');
+      if (img && g.terrain.spires.some((s) => s.img === img)) seen.add('spireOld');
+      if (img && img.width && T.spireFoot && [10, 11, 12, 13, 14, 15, 16].some((w) => T.spireFoot(w, 4) === img)) seen.add('foot');
+      return wrapped.call(this, img, ...a);
+    })(ctx.drawImage);
+    const frame = (n, tag) => {
+      for (let i = 0; i < n; i++) {
+        g.player.invuln = 1;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        ctx.setTransform(7.5, 0, 0, 7.5, 0, 0);
+        g.draw(ctx, (q) => Math.round(q * 7.5) / 7.5);
+      }
+      out[tag] = [...seen].sort();
+      seen.clear();
+    };
+    const s = g.terrain.addSpire(40, 12, 5);
+    s.x = 120;
+    frame(30, 'newLook');
+    // switched to today's look while playing (the test link's button)
+    L.setLook(1);
+    g.rebuildBackground();
+    out.todayBg = !g.bg.c2 && !g.terrain.duskNow;
+    frame(10, 'today');
+    L.setLook(4);
+    g.rebuildBackground();
+    frame(10, 'back');
+    void inner;
+    return out;
+  });
+  const has = (list, ...names) => names.every((n) => list.includes(n));
+  const ok = r.outline >= 0.995 && !r.seams.length && r.newBg && r.dusk && has(r.newLook, 'floorNew', 'spireNew', 'foot') && !r.newLook.includes('floorOld') && !r.newLook.includes('spireOld') && r.todayBg && has(r.today, 'floorOld', 'spireOld') && !r.today.includes('floorNew') && has(r.back, 'floorNew', 'spireNew') && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Rust Moon's world in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

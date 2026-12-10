@@ -1,6 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.41.0';
-import { seeded } from './util.js?v=0.41.0';
-import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.41.0';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.42.0';
+import { seeded } from './util.js?v=0.42.0';
+import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.42.0';
+import { look, isNew } from './look.js?v=0.42.0';
+import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.42.0';
 
 // Solid things in the way, for levels that have them:
 //   - Rust Moon (and later the Ember Mines' tunnels): a floor strip along the
@@ -126,6 +128,151 @@ function paintFloorTile(c, h) {
   c.fillRect(12, 11.5, 0.5, 0.5);
 }
 
+// ---- Rust Moon in the new look (the dusk canyon, js/canyon2.js) ----
+// A spire lit by the low sun on the right: the same outline as today's
+// (the same rows from the same dice, so it hits exactly where it shows),
+// a dark outline so it never looks like scenery, shades by how it faces
+// the sun, a bright rim down its lit side, a lit top, strata and grit.
+// Painted at the look's fineness, once, as the spire appears.
+export function duskSpireImage(w, h, seed, k = look.k) {
+  const r = seeded(seed);
+  const rows = [];
+  for (let y = 0; y < h; y++) {
+    const t = y / h;
+    rows.push(Math.max(1.5, (w / 2) * (0.45 + 0.55 * Math.sqrt(t))) + (r() - 0.5) * 1.2);
+  }
+  const P = DUSK.spire.map((c) => {
+    const n = parseInt(c.slice(1), 16);
+    return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+  });
+  const hi = document.createElement('canvas');
+  hi.width = w * k;
+  hi.height = h * k;
+  const pic = document.createElement('canvas');
+  pic.width = w;
+  pic.height = h;
+  pic.hi = hi;
+  pic.k = k;
+  const x2 = hi.getContext('2d');
+  const img = x2.createImageData(hi.width, hi.height);
+  const buf = new Uint32Array(img.data.buffer);
+  const W = hi.width;
+  // (per column: where it is, its half-pixel cell, the strata's wobble)
+  const colX = new Float32Array(W);
+  const cellX = new Float32Array(W);
+  const wob = new Float32Array(W);
+  for (let i = 0; i < W; i++) {
+    colX[i] = (i + 0.5) / k - w / 2;
+    cellX[i] = Math.abs((Math.floor((i / k) * DETAIL) + 0.5) / DETAIL - w / 2);
+    wob[i] = Math.sin((i / k) * 0.8) * 0.6;
+  }
+  let hash = (seed * 2654435761) >>> 0;
+  for (let j = 0; j < hi.height; j++) {
+    const y = j / k;
+    // (the outline is worked out on today's half-pixel grid, exactly as
+    // today's spire; the shading inside at the look's own fineness)
+    const fy = Math.floor(y * DETAIL);
+    const yi = Math.floor(fy / DETAIL);
+    const f = (fy % DETAIL) / DETAIL;
+    const half = rows[yi] * (1 - f) + rows[Math.min(h - 1, yi + 1)] * f;
+    const top = y < 1.6;
+    const row = j * W;
+    for (let i = 0; i < W; i++) {
+      hash = (hash * 1664525 + 1013904223) >>> 0;
+      const cx = cellX[i];
+      if (cx > half) continue;
+      if (cx > half - 0.5 || fy === 0) {
+        buf[row + i] = P[0];
+        continue;
+      }
+      const dx = colX[i];
+      const n = dx / half;
+      let s = n > 0.6 ? 4 : n > 0.15 ? 3 : n > -0.35 ? 2 : 1;
+      if (n > 0.6 && Math.abs(dx) > half - 1.1) s = 5; // the lit rim
+      if (top && s < 5) s++; // its lit top
+      if (y > 2 && Math.floor(y + wob[i]) % 5 === 0 && s > 1) s--; // strata
+      if (hash < 0.06 * 4294967296 && s > 1) s--; // grit
+      buf[row + i] = P[s];
+    }
+  }
+  x2.putImageData(img, 0, 0);
+  return pic;
+}
+// What a spire throws on the floor in front of it, drawn after the floor:
+// its long shadow, cast to the left away from the sun, and rubble round
+// its foot. One picture per width (FOOT_L to the left of the spire).
+const FOOT_L = 16;
+const feet = new Map();
+export function spireFoot(w, k = look.k) {
+  const key = w + ':' + k;
+  if (feet.has(key)) return feet.get(key);
+  const c = document.createElement('canvas');
+  c.width = w + FOOT_L + 4;
+  c.height = 4;
+  c.hi = document.createElement('canvas');
+  c.hi.width = c.width * k;
+  c.hi.height = c.height * k;
+  const o = c.hi.getContext('2d');
+  o.scale(k, k);
+  o.translate(FOOT_L, 1.5); // (x 0 = the spire's left side, y 0 = the floor's top)
+  o.fillStyle = 'rgba(10,4,10,0.45)';
+  o.beginPath();
+  o.ellipse(w / 2 - 7, 1.2, w * 0.5 + 7, 1.4, 0, 0, Math.PI * 2);
+  o.fill();
+  const P = DUSK.spire;
+  for (const dx of [-1.5, w + 0.2, w * 0.2 - 2]) {
+    o.fillStyle = P[0];
+    o.fillRect(dx - 0.25, -1.25, 2, 1.5);
+    o.fillStyle = P[3];
+    o.fillRect(dx, -1, 1.5, 0.75);
+  }
+  feet.set(key, c);
+  return c;
+}
+// The canyon floor at dusk: a lit lip, ripples of sand, specks and
+// pebbles, darkening downwards; a strip a screen and two tiles wide whose
+// pattern repeats every DUSK_TILE pixels.
+const DUSK_TILE = 32;
+const DUSK_DUST = ['#7a3a2e', '#c4603a', '#f0a060'];
+const duskFloors = new Map();
+export function duskFloorTile(h, k = look.k) {
+  const key = h + ':' + k;
+  if (duskFloors.has(key)) return duskFloors.get(key);
+  const F = DUSK.floor;
+  const floorRamp = [[0, F.mid], [1, F.base]];
+  const W = VIEW_W + DUSK_TILE * 2;
+  const tops = {};
+  const val = (c) => tops[c] || (tops[c] = (() => {
+    const n = parseInt(c.slice(1), 16);
+    return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+  })());
+  const pic = paintPic(W, h, k, 0.5, (x, d, bx, by) => {
+    const u = x % DUSK_TILE;
+    if (d < 0.5) return val(F.lip);
+    if (d < 1.5) return val(F.top);
+    const g = Math.sin(Math.floor(u * 2) * 12.9898 + Math.floor(d * 2) * 78.233) * 43758.5453;
+    if (g - Math.floor(g) > 0.965) return val(F.speck);
+    if (d < 6 && Math.sin((u / DUSK_TILE) * Math.PI * 2 * 4 + Math.floor(d) * 1.7) > 0.88) return val(F.top);
+    return rampPix(floorRamp, d / h, bx, by);
+  });
+  // pebbles, lit on top (the same in every tile)
+  const o = pic.hi.getContext('2d');
+  o.scale(k, k);
+  const pr = seeded(5);
+  const pebbles = [];
+  for (let i = 0; i < 5; i++) pebbles.push([pr() * (DUSK_TILE - 3), 2 + pr() * (h - 4), 0.8 + pr() * 1.4]);
+  for (let t = 0; t < W; t += DUSK_TILE) {
+    for (const [x, y, w] of pebbles) {
+      o.fillStyle = F.base;
+      o.fillRect(t + x, y + 0.5, w + 0.5, 0.5);
+      o.fillStyle = mix(F.top, F.lip, 0.2);
+      o.fillRect(t + x, y, w, 0.5);
+    }
+  }
+  duskFloors.set(key, pic);
+  return pic;
+}
+
 // A slab of ice, painted once at double detail: a pale block with clipped
 // corners, a deep blue rim (so it shows against anything), a lit bevel on
 // the upper left, a few facet lines and frost specks.
@@ -242,10 +389,10 @@ export class Terrain {
   // floor: height of the floor strip in game pixels (0 = no ground).
   // snow: the White Front's snowfield, which the background draws itself
   // (only its solid line is here), and shots stopping on it throw up snow.
-  constructor(floor = 0, { snow = false } = {}) {
+  constructor(floor = 0, { snow = false, canyon = false } = {}) {
     this.floor = floor;
     this.snow = snow;
-    this.dust = snow ? SNOW_DUST : null;
+    this.canyon = canyon; // (Rust Moon: in the new look, the dusk canyon's rock)
     this.spires = [];
     this.slabs = [];
     this.scroll = 0;
@@ -259,6 +406,16 @@ export class Terrain {
     for (let i = 0; i < 6; i++) slabImage(44, 44, i);
   }
 
+  // What a shot stopping on the ground throws up (null: the usual dust).
+  get dust() {
+    return this.snow ? SNOW_DUST : this.duskNow ? DUSK_DUST : null;
+  }
+
+  // Is the canyon drawn in the new look just now?
+  get duskNow() {
+    return this.canyon && isNew();
+  }
+
   get floorY() {
     return VIEW_H - this.floor;
   }
@@ -267,7 +424,11 @@ export class Terrain {
   // turret can be mounted on top.
   addSpire(h, w = 12, seed = 1) {
     h = Math.min(h, MAX_SPIRE);
-    const s = { x: VIEW_W + 4, w, h, top: this.floorY - h, img: spireImage(w, h, seed) };
+    const s = { x: VIEW_W + 4, w, h, top: this.floorY - h, seed, img: null, dusk: null };
+    // (Only the picture for the look being shown is painted now; the
+    // other, if the look is switched while playing, when it's first drawn.)
+    if (this.duskNow) s.dusk = duskSpireImage(w, h, seed);
+    else s.img = spireImage(w, h, seed);
     this.spires.push(s);
     return s;
   }
@@ -489,11 +650,25 @@ export class Terrain {
       if (shown > 0) ctx.drawImage(slabCrackImage(s, shown).canvas, x, y);
     }
     if (!this.floor) return;
-    for (const s of this.spires) ctx.drawImage(s.img, snap(s.x), snap(s.top));
+    const y0 = this.floorY;
+    if (this.duskNow) {
+      // The new look's canyon: lit spires, the floor at dusk, and each
+      // spire's shadow and rubble on it.
+      for (const s of this.spires) {
+        if (!s.dusk || s.dusk.k !== look.k) s.dusk = duskSpireImage(s.w, s.h, s.seed);
+        ctx.drawImage(s.dusk, snap(s.x), snap(s.top));
+      }
+      ctx.drawImage(duskFloorTile(this.floor), -snap(this.scroll % DUSK_TILE), y0);
+      for (const s of this.spires) ctx.drawImage(spireFoot(s.w), snap(s.x) - FOOT_L, y0 - 1.5);
+      return;
+    }
+    for (const s of this.spires) {
+      if (!s.img) s.img = spireImage(s.w, s.h, s.seed);
+      ctx.drawImage(s.img, snap(s.x), snap(s.top));
+    }
     if (this.snow) return;
     // The floor: a strip of layered ground with pebbles, scrolling along
     // (a tile painted once, repeated).
-    const y0 = this.floorY;
     // (Snapped like the spires, so they don't slide about on it.)
     const off = snap(this.scroll % FLOOR_TILE);
     ctx.drawImage(floorTile(this.floor), -off, y0);

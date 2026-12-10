@@ -1,15 +1,16 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.41.0';
-import { ROCKS } from './rockart.js?v=0.41.0';
-import { SPRITES } from './sprites.js?v=0.41.0';
-import { ROCKJAW_TYPE } from './bosses.js?v=0.41.0';
-import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.41.0';
-import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.41.0';
-import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.41.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.41.0';
-import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.41.0';
-import { sfx } from './audio.js?v=0.41.0';
-import { WOLF_TYPES } from './wolves.js?v=0.41.0';
-import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.41.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.42.0';
+import { ROCKS } from './rockart.js?v=0.42.0';
+import { SPRITES } from './sprites.js?v=0.42.0';
+import { ROCKJAW_TYPE } from './bosses.js?v=0.42.0';
+import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.42.0';
+import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.42.0';
+import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.42.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.42.0';
+import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.42.0';
+import { sfx } from './audio.js?v=0.42.0';
+import { isNew } from './look.js?v=0.42.0';
+import { WOLF_TYPES } from './wolves.js?v=0.42.0';
+import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.42.0';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),
@@ -670,11 +671,11 @@ export const ENEMY_TYPES = {
       if (rock && !e.under) {
         e.under = true;
         e.charge = 0;
-        game.burst(e.x + e.w / 2, terrain.floorY - 2, 10, 50, DIRT);
+        game.burst(e.x + e.w / 2, terrain.floorY - 2, 10, 50, dirt());
       } else if (e.under && !rock && !crawlerCovered(e, terrain, CRAWLER_ROOM)) {
         e.under = false;
         e.timer = Math.max(e.timer, 0.6); // a moment before it can fire
-        game.burst(e.x + e.w / 2, terrain.floorY - 2, 10, 50, DIRT);
+        game.burst(e.x + e.w / 2, terrain.floorY - 2, 10, 50, dirt());
       }
       // Underground it tunnels fast; tucked behind a spire it hurries on;
       // out in the open it walks slowly while it shells you.
@@ -710,6 +711,7 @@ export const ENEMY_TYPES = {
       // (Columns of half a pixel, rising and falling as it churns.)
       const floorY = game.terrain.floorY;
       let hidden = false;
+      const DIRT = dirt();
       const m = crispOf(ctx); // (columns meet on whole screen pixels: no seams)
       for (let i = 0; i < e.w; i += FINE) {
         if (i % 1 === 0) hidden = !!game.terrain.hits(e.x + i, floorY - 4, 1, 4); // (once per pixel)
@@ -1255,7 +1257,9 @@ const RAIDER_FIRST = 0.5; // a raider's first shot (once you're in its sights)
 const RAIDER_TURN = 0.45; // ...and how much later each one in its convoy fires
 const RAIDER_BLINK = 0.3; // its warning blink before each shot
 const TURRET_OPEN = 1.6; // seconds a cliff turret stays open (its core exposed)
-const DIRT = ['#57302a', '#7a4632', '#9a6a4a'];
+const DIRT_TODAY = ['#57302a', '#7a4632', '#9a6a4a'];
+const DIRT_DUSK = ['#3e2026', '#7a3a2e', '#c4603a']; // (the new look's canyon at dusk)
+const dirt = () => (isNew() ? DIRT_DUSK : DIRT_TODAY);
 const SHELL_G = 120; // gravity on a mortar shell (pixels per second squared)
 
 const SPLIT_WARNING = 0.5; // seconds a spat rock cracks before it bursts

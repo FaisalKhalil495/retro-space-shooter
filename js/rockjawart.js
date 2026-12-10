@@ -1,4 +1,4 @@
-import { Mesh, V, turn, renderSteps } from './model.js?v=0.41.0';
+import { Mesh, V, turn, renderSteps } from './model.js?v=0.42.0';
 
 // ROCKJAW in the new look (the owner's pick "1 Faithful" of three designs,
 // after v0.38.3): today's Rockjaw rebuilt as lit stone. Grey-mauve rock,

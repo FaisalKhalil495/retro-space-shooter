@@ -752,6 +752,21 @@ rock, pickups reachable) before the first hand-over.
   judged directly. The second set ("scrap and gunpowder": real tumbling
   objects, smoke instead of light, a powder-flash warning) was approved
   at once.
+- Step 3 (v0.42.0, the dusk canyon): three whole-screen concept pictures
+  with the real enemies placed on them made the choice quick ("A").
+  Building it, the first version drew about 25% fewer frames: big
+  layered pictures stretched to the screen every frame. Fixed by making
+  each moving layer once at the screen's own size and copying it pixel
+  for pixel, and putting the slow layers into one picture repainted
+  every sixth frame. Since whole-game clock times wander on this
+  computer, a small timer that draws only the background, old and new in
+  turns, settled it (the same cost as today's canyon). Also time how
+  long a picture takes to paint when it's painted mid-game: the first
+  spire painter was 3x slower than today's (a stutter as tall spires
+  appear) until it was written as one plain loop with no per-pixel
+  maths. And when a picture must keep an exact outline (spires hit where
+  they show), work the outline out on the old grid and only shade at the
+  new fineness, then test it cell for cell.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
