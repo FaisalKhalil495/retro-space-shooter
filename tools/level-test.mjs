@@ -54,9 +54,11 @@ await page.evaluate(async () => {
   const inner = ctx.drawImage;
   const blurry = (window.__blurry = {});
   ctx.drawImage = (img, ...a) => {
-    // (A picture shrunk to half size or less is sharp enough as it is.)
+    // (A picture drawn no bigger than its own pixels on the screen is as
+    // sharp as it can be: one shrunk to half size or less here, or one
+    // made at the screen's own size and copied pixel for pixel.)
     const shrink = a.length === 2 ? 1 : a.length === 4 ? img.width / a[2] : a[2] / a[6];
-    if (img && !img.hi && shrink < 2) {
+    if (img && !img.hi && ctx.getTransform().a / shrink > 1.01) {
       const at = new Error().stack.split('\n').slice(2).find((l) => !l.includes('detail.js')) || '';
       const k = `${img.width}x${img.height} ${at.trim().replace(/.*\/js\//, '').replace(/\?v=[0-9.]+/, '')}`;
       blurry[k] = (blurry[k] || 0) + 1;

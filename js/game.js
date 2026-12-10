@@ -1,28 +1,28 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.41.0';
-import { SPRITES } from './sprites.js?v=0.41.0';
-import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.41.0';
-import { LEVELS, LevelRunner } from './levels.js?v=0.41.0';
-import { Background } from './background.js?v=0.41.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.41.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.41.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.41.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.41.0';
-import { sfx } from './audio.js?v=0.41.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.41.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.41.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.41.0';
-import { Blasts } from './blasts.js?v=0.41.0';
-import { Speech } from './speech.js?v=0.41.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.41.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.41.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.41.0';
-import { look, isNew } from './look.js?v=0.41.0';
-import { Fx, SHARDS } from './fx.js?v=0.41.0';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.41.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.41.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.41.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.41.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.41.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.42.0';
+import { SPRITES } from './sprites.js?v=0.42.0';
+import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.42.0';
+import { LEVELS, LevelRunner } from './levels.js?v=0.42.0';
+import { Background } from './background.js?v=0.42.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.42.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.42.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.42.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.42.0';
+import { sfx } from './audio.js?v=0.42.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.42.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.42.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.42.0';
+import { Blasts } from './blasts.js?v=0.42.0';
+import { Speech } from './speech.js?v=0.42.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.42.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.42.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.42.0';
+import { look, isNew } from './look.js?v=0.42.0';
+import { Fx, SHARDS } from './fx.js?v=0.42.0';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.42.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.42.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.42.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.42.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.42.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -183,7 +183,7 @@ export class Game {
     startMusic(this.level.music); // the level's theme (a restart keeps it playing)
     // The scenery stands on the same ground line as the solid terrain.
     this.bg = new Background(this.rand, { ...this.level.background, floor: this.level.floor || 0 });
-    this.terrain = new Terrain(this.level.floor || 0, { snow: !!(this.level.background && this.level.background.whiteFront) });
+    this.terrain = new Terrain(this.level.floor || 0, { snow: !!(this.level.background && this.level.background.whiteFront), canyon: !!(this.level.background && this.level.background.canyon) });
     if (this.level.background && this.level.background.frost) this.terrain.warmUp(); // (a level of ice)
     this.weapons.reset();
     this.powerups.reset();
@@ -1532,7 +1532,7 @@ export class Game {
     ctx.globalAlpha = 1;
     this.gore.draw(ctx, snap);
     if (fresh) {
-      if (this.bg.b2) this.bg.b2.drawFront(ctx, snap);
+      this.bg.drawFront(ctx, snap);
       // (the warning markers' red light, lit this frame with the tag)
       for (const m of this.markers) {
         if (Math.floor(m.t * 10) % 2 === 0) this.fx.glow(m.x + 0.5, clamp(m.y + 3.5, 6, VIEW_H - 6), 14, 'red', 0.55);
