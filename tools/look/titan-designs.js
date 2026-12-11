@@ -326,8 +326,213 @@ const golemArm = (m, S, F, a, stage, part) => stoneArm(m, S, F, a, stage, part, 
   mm.add(d, (p) => V.add(turn(p, 'z', ang + Math.PI), fp));
 });
 
+// ============================================================ the second round
+// (the owner: A, B and C "look exactly the same": one body with small
+// add-ons. These three differ in outline, material and colour.)
+MATS.pale = ['#3a2a20', '#6a5038', '#9a7a54', '#c4a272', '#e2c896'];
+MATS.glyph = ['#2a3a48', '#3e6a7a', '#5aa0a8', '#84c8c4', '#b8ece0'];
+MATS.light = ['#e0782a', '#f8a048', '#ffc870', '#ffe2a4', '#fff8e0'];
+MATS.gun = ['#0e1016', '#1c2029', '#2e3442', '#4a5266', '#76809a'];
+MATS.lens = ['#1a0808', '#3a0c0c', '#5e1414', '#7e2020', '#9e3030'];
+const PALE = layers(['pale', 'pale', 'pale', 'ochre', 'pale', 'pale'], 3.4);
+
+// ---- 1 MONOLITH: an ancient standing stone that woke up. One tall slab,
+// no neck: its face is carved into the top of the stone; runes cut down
+// it glow. Its shoulders and arms aren't joined to it: stones float beside
+// it, held by threads of light, the fists great floating boulders.
+function monoBody(m, stage, heart) {
+  carve(m, [[-14, -2], [14, -2], [16, 50], [13, 72], [6, 79], [-3, 81], [-11, 76], [-16, 54]], -9, 9, 2.6, PALE, 'slab');
+  // a corner broken off long ago, and the grooves of its cheeks
+  rock(m, [13, 74, 6], [4, 4, 4], 133, PALE, 'chip');
+  for (const x of [-9, 8]) box(m, x, 50, 8.9, x + 0.9, 62, 9.5, 'deep', 'cheek' + x);
+  // its face: a deep brow, the eye socket, a mouth cut as a slot of light
+  carve(m, [[-14, 63], [13, 63], [14, 67.5], [-15, 67.5]], 6, 12, 1.2, () => 'ochre', 'brow');
+  box(m, -9, 46, 8.8, 7, 48, 9.6, stage > 0 ? 'seam' : 'seamDim', 'mouth');
+  // runes cut down it (cool light: the invaders' magic in old stone)
+  const rune = stage > 0 ? 'light' : 'glyph';
+  for (const [x, y0, y1] of [[-10, 8, 38], [9, 12, 36], [-1, 4, 20]]) {
+    rod(m, [x, y0, 9.2], [x, y1, 9.2], 0.45, rune, 'rune' + x, 4);
+    for (let y = y0 + 3; y < y1; y += 7) rod(m, [x - 2, y, 9.2], [x + 2, y + 2, 9.2], 0.4, rune, 'runeX' + x + y, 4);
+  }
+  if (stage > 0) rod(m, [-4, 2, 9.4], [3, 30, 9.6], 0.9, 'seam', 'crack', 4);
+  if (stage === 2) {
+    for (const [a, b] of [[[-15, 40, 8], [-8, 52, 9.4]], [[10, 60, 9.4], [15, 50, 8]]]) rod(m, a, b, 0.7, 'ember', 'burn' + a[0], 4);
+    if (heart > 0) glowCore(m, [0, 28, 10.6], 4 + heart * 1.8, 'heart');
+    else crystal(m, [0, 25, 9.6], [0, 1, 0.6], 6, 2.4, 'dim', 'heartShut');
+  }
+  // the floating shoulder stones, held by threads of light
+  for (const sd of [-1, 1]) {
+    rock(m, [sd * 27, 54, 0], [7, 6, 6], sd > 0 ? 131 : 137, PALE, 'shoulder' + sd);
+    rod(m, [sd * 16, 54, 0], [sd * 21, 54, 0], 0.4, 'light', 'thread' + sd, 4);
+  }
+}
+function monoHead(m, stage, visor, eye) {
+  // the eye in the stone's face, under a lid of stone that slides up
+  if (visor > 0 || eye > 0) glowCore(m, [0, 0, 9.4], 4.4 + eye * 1.6, 'eye');
+  else m.ball([0, 0, 9.2], 4.2, 'dark', 'socket', { n: 12, m: 3, squash: [1, 0.8, 0.2] });
+  carve(m, [[-6.5, -4], [6.5, -4], [6, 4], [-6, 4]], 8.6, 10.6, 0.8, () => 'ochre', 'lid', { xform: (p) => V.add(p, [0, visor * 8, 0]) });
+}
+function monoArm(m, S, F, a, stage, part) {
+  const { E, fdir, ram } = bones(S, F, a.bend ?? 1);
+  // floating stones along the arm, smaller towards the fist, threads of
+  // light between them
+  const path = [[S, E, 3], [E, F, 4]];
+  let i = 0;
+  let prev = null;
+  for (const [p0, p1, n] of path) {
+    for (let j = 1; j <= n; j++) {
+      const c = V.mix(p0, p1, j / (n + 0.6));
+      const r = 5 - i * 0.35;
+      rock(m, c, [r * 1.15, r, r], 141 + i * 3, PALE, part + 'stone' + i);
+      if (prev) rod(m, prev, c, 0.35, 'light', part + 'thread' + i, 4);
+      prev = c;
+      i++;
+    }
+  }
+  const fp = V.add(F, V.mul(fdir, 4));
+  rod(m, prev, fp, 0.35, 'light', part + 'threadF', 4);
+  rock(m, fp, a.open ? [8, 11, 9] : [11, 10, 10], part === 'L' ? 161 : 163, PALE, part + 'fist');
+  knuckles(m, fp, fdir, a.crystals || [1, 1, 1], a.hot, stage, part, 5, 10);
+}
+
+// ---- 2 CANYON BEAST: a hunched brute of dark red rock, like a great ape.
+// A huge humped back bristling with the canyon's own rock towers, its head
+// low and thrust forward under the hump, a jutting jaw with stone tusks,
+// small fierce eyes (its forehead splits open to bare one big eye),
+// enormous forearms and fists it leans on.
+const BEAST_SHOULDER = { L: [-18, 40, 6], R: [18, 44, -6] };
+function beastBody(m, stage, heart) {
+  rock(m, [8, 30, -3], [24, 17, 13], 171, CLIFF, 'hump');
+  rock(m, [-8, 16, 2], [18, 13, 12], 173, CLIFF, 'chest');
+  // the rock towers growing from its back (the level's own spires)
+  for (const [x, h, r, lean] of [[-2, 22, 8, 0.25], [12, 36, 7.5, -0.12], [27, 16, 6, -0.7]]) {
+    const base = [x, 42, -4];
+    const top = V.add(base, [-Math.sin(lean) * h, Math.cos(lean) * h, 0]);
+    carve(m, [[-r, 0], [r, 0], [r * 0.55, h], [-r * 0.55, h]], -r * 0.8, r * 0.8, 1.2, CLIFF, 'tower' + x, { flatTop: true, xform: (p) => V.add(turn(p, 'z', lean), base) });
+    void top;
+  }
+  for (const sd of [-1, 1]) rock(m, V.add(BEAST_SHOULDER[sd < 0 ? 'L' : 'R'], [0, 2, 0]), [11, 10, 10], sd > 0 ? 175 : 177, CLIFF, 'shoulder' + sd);
+  if (stage > 0) {
+    rock(m, [-6, 22, 11], [9, 8, 3], 179, () => 'dark', 'chestHole');
+    glowCore(m, [-6, 22, 13.2], 4, 'furnace');
+    for (const [a, b] of [[[-18, 30, 11], [-10, 36, 13]], [[8, 40, 13], [16, 30, 12]]]) rod(m, a, b, 0.6, 'seam', 'crack' + a[0], 4);
+  }
+  if (stage === 2) {
+    for (const [a, b] of [[[-4, 50, 8], [8, 44, 12]], [[20, 36, 11], [28, 28, 9]]]) rod(m, a, b, 0.7, 'ember', 'burn' + a[0], 4);
+    if (heart > 0) glowCore(m, [-6, 22, 14.4], 4 + heart * 1.6, 'heart');
+    else crystal(m, [-6, 19, 13.4], [0, 1, 0.6], 6, 2.4, 'dim', 'heartShut');
+  }
+}
+function beastHead(m, stage, visor, eye) {
+  // a wedge of a skull thrust forward, a heavy underbite with tusks
+  rock(m, [0, 0, 0], [13, 9, 10], 181, CLIFF, 'skull');
+  rock(m, [-3, -9, 3], [14, 5.5, 10], 183, CLIFF, 'jaw');
+  for (const sd of [-1, 1]) crystal(m, [-9 + sd * 2.5, -6, 8 + sd * 2], [-0.25, 1, 0.2], 7, 1.8, 'pale', 'tusk' + sd);
+  for (const x of [-7, 1]) m.ball([x, 2, 9.4], 1.7, 'seam', 'eyeSmall' + x, { n: 6, m: 3 });
+  // the forehead splits open: one big eye
+  if (visor > 0 || eye > 0) glowCore(m, [-3, 6, 9.2], 3.6 + eye * 1.4, 'eye');
+  for (const sd of [-1, 1]) {
+    const plate = new Mesh();
+    rock(plate, [sd * 3.6, 0, 0], [5, 3, 2.4], 185 + sd, CLIFF, 'brow' + sd);
+    m.add(plate, (p) => V.add(turn(p, 'z', sd * visor * 0.7), [-3 + sd * visor * 3.5, 6.6, 8]));
+  }
+}
+function beastArm(m, S, F, a, stage, part) {
+  const { E, fdir, ram } = bones(S, F, a.bend ?? 1);
+  stoneLimb(m, S, E, 6.5, part === 'L' ? 191 : 193, CLIFF, part + 'upper');
+  const fStart = ram > 0 ? V.add(E, V.mul(fdir, ram)) : E;
+  if (ram > 0) rod(m, E, V.add(fStart, V.mul(fdir, 4)), 3.6, 'iron', part + 'ram', 8);
+  const fEnd = V.add(fStart, V.mul(fdir, FORE * 0.7));
+  stoneLimb(m, fStart, fEnd, 10, part === 'L' ? 195 : 197, CLIFF, part + 'fore');
+  const fp = V.add(fEnd, V.mul(fdir, 6));
+  rock(m, fp, a.open ? [9, 12, 11] : [12.5, 11, 11], part === 'L' ? 199 : 201, CLIFF, part + 'fist');
+  knuckles(m, fp, fdir, a.crystals || [1, 1, 1], a.hot, stage, part, 5.4, 11.5);
+}
+
+// ---- 3 IRON COLOSSUS: the invaders' war machine dressed in canyon rock.
+// A dark iron skeleton you can see through: a spine, curved ribs round a
+// glowing furnace, pistons for muscles; a few slabs of sandstone bolted on
+// as armour; a domed iron helmet with one great lens behind an iris
+// shutter; smoking stacks on its back; iron arms with stone gauntlets and
+// claws.
+function ironBody(m, stage, heart) {
+  box(m, -15, -2, -8, 15, 10, 8, 'gun', 'pelvis');
+  rod(m, [0, 6, -5], [0, 56, -5], 4, 'gun', 'spine', 8);
+  for (let y = 12; y < 54; y += 7) rod(m, [0, y, -5], [0, y + 2, -5], 5, 'brass', 'vert' + y, 8);
+  // ribs: curved bars round the furnace
+  for (let i = 0; i < 4; i++) {
+    const y = 22 + i * 7.5;
+    const w = 18 + Math.sin((i / 3) * Math.PI) * 5;
+    let prev = null;
+    for (let j = 0; j <= 8; j++) {
+      const a = Math.PI * (j / 8);
+      const p = [-Math.cos(a) * w, y + Math.sin(a) * 2, -5 + Math.sin(a) * 15];
+      if (prev) rod(m, prev, p, 1.7, 'gun', 'rib' + i + '_' + j, 5);
+      prev = p;
+    }
+  }
+  // the furnace glowing inside (its heart, open in stage 3)
+  glowCore(m, [0, 34, 2], stage === 2 && heart > 0 ? 6 + heart * 2 : 4.6, 'furnace');
+  // pistons for the stomach muscles
+  for (const x of [-8, 8]) {
+    rod(m, [x, 6, 4], [x * 1.1, 20, 6], 1.6, 'brass', 'piston' + x, 6);
+    rod(m, [x * 1.1, 20, 6], [x * 1.2, 26, 7], 0.9, 'steel', 'pistonRod' + x, 6);
+  }
+  // sandstone slabs bolted on as armour (knocked off as it's hurt)
+  const slabs = stage === 0 ? [[-20, 26, -4, 44], [4, 26, 20, 42], [-12, 10, 10, 22]] : stage === 1 ? [[4, 26, 20, 42]] : [];
+  slabs.forEach(([x0, y0, x1, y1], i) => {
+    carve(m, [[x0, y0], [x1, y0 + 1], [x1 - 1, y1], [x0 + 1, y1 - 1]], 9, 12.5, 1.2, SANDSTONE, 'armour' + i);
+    for (const [bx, by] of [[x0 + 2, y0 + 2], [x1 - 3, y0 + 2], [x0 + 2, y1 - 3], [x1 - 3, y1 - 3]]) m.ball([bx, by, 12.8], 0.8, 'brass', 'bolt' + i + bx + by, { n: 6, m: 3 });
+  });
+  // shoulders: iron balls under stone pauldrons; stacks smoking behind
+  for (const sd of [-1, 1]) {
+    m.ball([sd * 27, 48, 0], 6.5, 'gun', 'joint' + sd, { n: 10, m: 5 });
+    carve(m, [[sd * 18, 52], [sd * 36, 50], [sd * 38, 56], [sd * 20, 60]].sort((a, b) => (sd > 0 ? 0 : 0)), -8, 8, 1.6, SANDSTONE, 'pauldron' + sd, { flatTop: true });
+    rod(m, [sd * 12, 50, -9], [sd * 14, 66, -9], 2, 'gun', 'stack' + sd, 6);
+    m.ball([sd * 14, 66, -9], 2.2, 'ember', 'stackGlow' + sd, { n: 6, m: 3, squash: [1, 0.3, 1] });
+  }
+  if (stage === 2) for (const [a, b] of [[[-18, 50, 6], [-8, 56, 6]], [[10, 12, 9], [16, 4, 8]]]) rod(m, a, b, 0.7, 'ember', 'burn' + a[0], 4);
+}
+function ironHead(m, stage, visor, eye) {
+  m.ball([0, 0, 0], 9, 'gun', 'dome', { n: 14, m: 7, squash: [1, 0.95, 0.95] });
+  m.lathe([[-1, 9.6, 9.6], [1, 9.6, 9.6]], 14, 'brass', 'rim', { caps: false });
+  box(m, -7, -9, 2, 6, -5, 9, 'gun', 'jaw');
+  for (let i = 0; i < 3; i++) box(m, -5 + i * 3.6, -8.2, 8.9, -3.6 + i * 3.6, -5.6, 9.5, 'dark', 'grille' + i);
+  rod(m, [4, 7, -2], [8, 15, -4], 0.5, 'steel', 'antenna', 4);
+  // the great lens behind an iris shutter (it opens like a camera)
+  m.ball([-1, 1, 8.6], 4.6, 'brass', 'lensRing', { n: 14, m: 2, squash: [1, 1, 0.2] });
+  if (visor > 0 || eye > 0) glowCore(m, [-1, 1, 9.4], 3.4 + eye * 1.3, 'eye');
+  else m.ball([-1, 1, 9.3], 3.6, 'lens', 'lens', { n: 12, m: 3, squash: [1, 1, 0.3] });
+  const shut = 1 - visor;
+  if (shut > 0.05) for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const blade = new Mesh();
+    blade.tri([0, 0, 0], [3.8, -1.2, 0], [3.8, 1.6, 0], 'gun', 'iris' + i);
+    m.add(blade, (p) => V.add(turn(V.mul(p, shut), 'z', ang), [-1 + Math.cos(ang) * (1 - shut) * 3, 1 + Math.sin(ang) * (1 - shut) * 3, 10]));
+  }
+}
+function ironArm(m, S, F, a, stage, part) {
+  const { E, fdir, ram } = bones(S, F, a.bend ?? 1);
+  rod(m, S, E, 3.2, 'gun', part + 'bone', 8);
+  rod(m, V.mix(S, E, 0.15), V.mix(S, E, 0.75), 4.4, 'brass', part + 'cylinder', 8);
+  m.ball(E, 5.2, 'gun', part + 'elbow', { n: 10, m: 5 });
+  const fStart = ram > 0 ? V.add(E, V.mul(fdir, ram)) : E;
+  if (ram > 0) rod(m, E, V.add(fStart, V.mul(fdir, 4)), 2.8, 'steel', part + 'ram', 8);
+  const fEnd = V.add(fStart, V.mul(fdir, FORE * 0.72));
+  carvedLimb(m, fStart, fEnd, 11, SANDSTONE, part + 'gauntlet');
+  const fp = V.add(fEnd, V.mul(fdir, 5));
+  // an iron claw of three fingers round a block of stone
+  const ang = Math.atan2(fdir[1], fdir[0]);
+  carve(m, [[-6, -6], [6, -6], [7, 0], [6, 6], [-6, 6], [-7, 0]], -7, 7, 1.6, SANDSTONE, part + 'fist', { xform: (p) => V.add(turn(p, 'z', ang), fp) });
+  for (let i = 0; i < 3; i++) {
+    const base = V.add(fp, turn([-2, -5 + i * 5, 7.4], 'z', ang));
+    rod(m, base, V.add(base, turn([-7, 0, -1], 'z', ang)), 1, 'gun', part + 'claw' + i, 5);
+  }
+  knuckles(m, fp, fdir, a.crystals || [1, 1, 1], a.hot, stage, part, 5, 9.5);
+}
+
 // ---- whole poses (same pose as titanMesh) ----
-function make(body, head, arm) {
+function make(body, head, arm, { shoulder = SHOULDER, headAt = V.add(NECK, [0, 0, 3]) } = {}) {
   return (pose = {}) => {
     const { stage = 0, heart = 0, visor = 0, eye = 0, tilt = 0, ledge = true } = pose;
     const m = new Mesh();
@@ -337,11 +542,11 @@ function make(body, head, arm) {
     m.add(b, lean);
     const h = new Mesh();
     head(h, stage, visor, eye);
-    m.add(h, (p) => lean(V.add(p, V.add(NECK, [0, 0, 3]))));
+    m.add(h, (p) => lean(V.add(p, headAt)));
     for (const s of ['L', 'R']) {
       if (!pose[s]) continue;
       const a = new Mesh();
-      arm(a, lean(SHOULDER[s]), pose[s].F, pose[s], stage, s);
+      arm(a, lean(shoulder[s]), pose[s].F, pose[s], stage, s);
       m.add(a);
     }
     if (ledge) m.add(titanLedge());
@@ -349,8 +554,14 @@ function make(body, head, arm) {
   };
 }
 export const SPIN = [['y', -0.2]];
-export const DESIGNS = [
+// (the first round, which the owner found too alike)
+export const ROUND1 = [
   { name: 'A  SANDSTONE GIANT', mesh: make(sandBody, sandHead, sandArm) },
   { name: 'B  LIVING MESA', mesh: make(mesaBody, mesaHead, mesaArm) },
   { name: 'C  BOUND GOLEM', mesh: make(golemBody, golemHead, golemArm) },
+];
+export const DESIGNS = [
+  { name: '1  MONOLITH', mesh: make(monoBody, monoHead, monoArm, { headAt: [0, 56, 0] }) },
+  { name: '2  CANYON BEAST', mesh: make(beastBody, beastHead, beastArm, { shoulder: BEAST_SHOULDER, headAt: [-24, 38, 8] }) },
+  { name: '3  IRON COLOSSUS', mesh: make(ironBody, ironHead, ironArm, { headAt: [-2, 66, 2] }) },
 ];
