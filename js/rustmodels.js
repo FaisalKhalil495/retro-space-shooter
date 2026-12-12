@@ -6,7 +6,7 @@
 // bakes them into animation frames and wrecks. Each model is built like the
 // others: one unit = one game pixel, nose towards +x, y up, z towards the
 // camera.
-import { Mesh, turn, V } from './model.js?v=0.42.0';
+import { Mesh, turn, V } from './model.js?v=0.43.0';
 
 export const DUST = {
   rust: ['#34120d', '#682418', '#9c3a22', '#c85e34', '#ea985c'],

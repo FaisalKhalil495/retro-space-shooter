@@ -1,4 +1,4 @@
-import { STALKER_K, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.42.0';
+import { STALKER_K, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.43.0';
 
 // The Mesa Titan's pictures (the new look): its pieces, baked from the
 // owner's painting (js/stalkerart.js, 4 pixels a game pixel), painted at
@@ -138,6 +138,53 @@ export function piece(name, k, look = 0) {
   pic.hi = hi;
   pic.ox = (G.gx - P[0]) / B;
   pic.oy = (G.gy - P[1]) / B;
+  cache.set(key, pic);
+  return pic;
+}
+// The same piece already turned by angle a (clockwise, about its pivot),
+// painted pixel by pixel (each takes the nearest pixel of the piece as
+// baked): drawn without turning, it costs a slow phone far less than the
+// screen turning a big picture every frame. For the pieces that hold one
+// angle for long (its body and head at a stage's lean).
+export function turned(name, a, k, look = 0) {
+  const key = 'turned|' + name + '|' + a.toFixed(4) + '|' + k + '|' + look;
+  let pic = cache.get(key);
+  if (pic) return pic;
+  const G = name === 'torso' && look ? torsoGrid(look) : grid(name);
+  const P = pivotOf(name);
+  const cs = Math.cos(a), sn = Math.sin(a);
+  const cx = [G.gx, G.gx + G.w, G.gx, G.gx + G.w].map((x) => (x - P[0]) / B);
+  const cy = [G.gy, G.gy, G.gy + G.h, G.gy + G.h].map((y) => (y - P[1]) / B);
+  const rx = cx.map((x, i) => x * cs - cy[i] * sn);
+  const ry = cx.map((x, i) => x * sn + cy[i] * cs);
+  const ox = Math.floor(Math.min(...rx)) - 1;
+  const oy = Math.floor(Math.min(...ry)) - 1;
+  const W = (Math.ceil(Math.max(...rx)) + 1 - ox) * k;
+  const H = (Math.ceil(Math.max(...ry)) + 1 - oy) * k;
+  const hi = document.createElement('canvas');
+  hi.width = W;
+  hi.height = H;
+  const ctx = hi.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const buf = new Uint32Array(img.data.buffer);
+  for (let j = 0; j < H; j++) {
+    const v = oy + (j + 0.5) / k;
+    for (let i = 0; i < W; i++) {
+      const u = ox + (i + 0.5) / k;
+      const bx = Math.floor((u * cs + v * sn) * B + P[0] - G.gx);
+      const by = Math.floor((-u * sn + v * cs) * B + P[1] - G.gy);
+      if (bx < 0 || by < 0 || bx >= G.w || by >= G.h) continue;
+      const c = G.v[by * G.w + bx];
+      if (c) buf[j * W + i] = RGB[c - 1];
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  pic = document.createElement('canvas');
+  pic.width = W / k;
+  pic.height = H / k;
+  pic.hi = hi;
+  pic.ox = ox;
+  pic.oy = oy;
   cache.set(key, pic);
   return pic;
 }

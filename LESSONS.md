@@ -767,6 +767,26 @@ rock, pickups reachable) before the first hand-over.
   maths. And when a picture must keep an exact outline (spires hit where
   they show), work the outline out on the old grid and only shade at the
   new fineness, then test it cell for cell.
+- Step 4 (v0.43.0, the boss): the owner turned down the Siege Crawler's
+  redesigns, chose a new boss (the Mesa Titan) from four drawn ideas,
+  then rejected three rounds of Titans built from code-made 3D shapes
+  ("weird", "exactly the same", "horrible"). Lessons: a big living
+  character built from simple code shapes reads as a pile of lumps; when
+  offering variations make them clearly different (outline, proportions,
+  pose), not the same body in new paint; and when code art keeps
+  failing, offer the owner's route that worked before (their own
+  painting, traced). The first AI painting was "too bulky"; a second
+  prompt for four lean designs, run in a different AI tool (Nano Banana),
+  gave one everyone liked. Tracing it as separate moving pieces, with
+  light and shade taken from the painting and hidden parts filled by
+  mirroring, kept the painting's look while letting it move.
+- Building it: test what a player can actually reach, not just that the
+  numbers work. The eye sat back on the side of the skull, behind the
+  face, and the lifted brow still covered it, so shots never got there;
+  later its hanging head covered its open heart. Both only showed up by
+  listing what each stopped shot hit. And a fist moving to hover over
+  you flew straight through you on the way (an unwarned hit): moving
+  parts need their path checked, not just where they end up.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

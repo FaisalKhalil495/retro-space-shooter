@@ -1,12 +1,12 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.42.0';
-import { sfx } from './audio.js?v=0.42.0';
-import { clamp } from './util.js?v=0.42.0';
-import { ROCK, METAL } from './gore.js?v=0.42.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.42.0';
-import { look } from './look.js?v=0.42.0';
-import { drawMortarRing } from './bullets.js?v=0.42.0';
-import { duskSpireImage } from './terrain.js?v=0.42.0';
-import { PLACE, MARK, BOX, piece, solidAt, turnPt, crystalPic, shardPic, eyePic, heartPic, pistonPic, rockPic, PISTON_LEN } from './stalkerpics.js?v=0.42.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.43.0';
+import { sfx } from './audio.js?v=0.43.0';
+import { clamp } from './util.js?v=0.43.0';
+import { ROCK, METAL } from './gore.js?v=0.43.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.43.0';
+import { look } from './look.js?v=0.43.0';
+import { drawMortarRing } from './bullets.js?v=0.43.0';
+import { duskSpireImage } from './terrain.js?v=0.43.0';
+import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, eyePic, heartPic, pistonPic, rockPic, PISTON_LEN } from './stalkerpics.js?v=0.43.0';
 
 // THE MESA TITAN · THE RISEN CANYON — Rust Moon's boss in the new look
 // (owner, after v0.42.0: a new kind of boss in place of the Siege Crawler;
@@ -138,8 +138,9 @@ function pose(e, dt, g) {
         A.hand.y += (dy / d) * step;
       }
     }
-    // the hand never goes into the canyon floor
-    A.hand.y = Math.min(A.hand.y, g.terrain.floorY - 5);
+    // the hand never goes into the canyon floor (except with all of it,
+    // rising out of it or sinking back)
+    if (!e.sink) A.hand.y = Math.min(A.hand.y, g.terrain.floorY - 5);
     const dx = A.hand.x - S.x, dy = A.hand.y - S.y;
     const d = Math.hypot(dx, dy) || 0.01;
     const a = Math.atan2(dy, dx);
@@ -815,6 +816,12 @@ export const MESA_TITAN_TYPE = {
     piece('brow', k);
     piece('torso', k, 1);
     piece('torso', k, 2);
+    // (its body and head turned to each stage's lean)
+    for (const ph of [1, 2, 3]) {
+      turned('torso', LEAN[ph], k, ph - 1);
+      turned('head', LEAN[ph], k);
+      turned('brow', LEAN[ph], k);
+    }
     for (const s of [1, 1.25]) {
       for (const L of ARM.F.marks.concat(ARM.B.marks)) {
         const l = Math.hypot(L.tip.x - L.base.x, L.tip.y - L.base.y) * s;
@@ -1042,15 +1049,18 @@ export const MESA_TITAN_TYPE = {
     return e.mode !== 'enter';
   },
 
-  // Bumping into it: shoved clear (the nearest way out that's free).
+  // Bumping into it: shoved clear, the nearest way out that's free (left,
+  // up or down, in that order of preference).
   knockback(e, p) {
-    for (const [dx, dy] of [[-10, 0], [0, -10], [0, 10], [-12, -12], [-12, 12], [-20, 0], [0, -20], [0, 20], [-26, 0]]) {
-      const x = p.x + dx, y = p.y + dy;
-      if (x < 2 || x + p.w > VIEW_W - 2 || y < HUD_H + 1) continue;
-      if (!scan(e, x, y, p.w, p.h, false)) {
-        p.x = x;
-        p.y = y;
-        return;
+    for (let d = 6; d <= 90; d += 4) {
+      for (const [ux, uy] of [[-1, 0], [0, -1], [0, 1], [-0.7, -0.7], [-0.7, 0.7]]) {
+        const x = p.x + ux * d, y = p.y + uy * d;
+        if (x < 2 || x + p.w > VIEW_W - 2 || y < HUD_H + 1 || y + p.h > e.bbox.y1 - 2) continue;
+        if (!scan(e, x, y, p.w, p.h, false)) {
+          p.x = x;
+          p.y = y;
+          return;
+        }
       }
     }
     p.x = clamp(p.x - 14, 2, VIEW_W - p.w - 2);
@@ -1148,12 +1158,19 @@ export const MESA_TITAN_TYPE = {
     for (const P of e.parts) {
       if (e.headOff && (P.n === 'head' || P.n === 'brow')) continue; // (fallen: drawn below)
       if (P.n === 'foreF' || P.n === 'foreB') drawPiston(ctx, P.arm, k, sk, shake);
-      const pic = piece(P.n, k, P.look || 0);
-      ctx.save();
-      ctx.translate(sk(P.x) + shake, sk(P.y));
-      if (P.a) ctx.rotate(P.a);
-      ctx.drawImage(pic, pic.ox, pic.oy, pic.width, pic.height);
-      ctx.restore();
+      // (its body and head at the stage's lean: painted already turned)
+      const still = (P.n === 'torso' || ((P.n === 'head' || P.n === 'brow') && e.head === 0)) && e.lean === LEAN[e.phase] && e.mode !== 'dying';
+      if (still || !P.a) {
+        const pic = still ? turned(P.n, P.a, k, P.look || 0) : piece(P.n, k, P.look || 0);
+        ctx.drawImage(pic, sk(P.x + pic.ox) + shake, sk(P.y + pic.oy), pic.width, pic.height);
+      } else {
+        const pic = piece(P.n, k, P.look || 0);
+        ctx.save();
+        ctx.translate(sk(P.x) + shake, sk(P.y));
+        ctx.rotate(P.a);
+        ctx.drawImage(pic, pic.ox, pic.oy, pic.width, pic.height);
+        ctx.restore();
+      }
       if (P.n === 'torso' && e.heart > 0.05) {
         const o = 1 + Math.min(2, Math.floor(e.heart * 3 + (Math.sin(g.time * 9) > 0.5 ? 0.5 : 0)));
         const h = heartPic(o, k, e.flash > 0 && e.hitWhat && e.hitWhat.what === 'heart');

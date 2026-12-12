@@ -253,6 +253,54 @@ this story. (Frostring's looks: the invaders moving into the ice ring.)
     fight lasts about 90 s on the test autopilot. Steps: a picture sheet of
     the finished Titan and its attacks → build (v0.43.0) → owner tests
     and tuning.
+  - **Its look: the owner's own painting, traced** (after three rounds of
+    code-built Titans the owner called weird, "exactly the same" and
+    "horrible"; then a ChatGPT painting, "too bulky"; then four lean
+    designs from Google's Nano Banana, of which the owner took my pick,
+    **design 2, "the stalker"**: `art/rust-moon/boss/owner-titan2.jpg`): a
+    hunched giant of canyon stone on a machine skeleton, spiked stone
+    plates along its back, a skull-like head with fangs and glowing eyes,
+    machinery ribs, a glowing seam in its chest, long clawed arms. Traced
+    into the pieces that move (`tools/rust-moon/stalker-pieces.js`:
+    head, brow, body, both upper arms, both forearms with their hands,
+    both legs, each with its pivot), each pixel's material (stone,
+    machinery, glow) and light and shadow taken from the painting and
+    mapped onto the game's own colours; what one piece hides of another in
+    the painting is filled in by mirroring what shows, so nothing has a
+    hole when they move apart. Baked by `tools/rust-moon/bake-stalker.mjs`
+    into `js/stalkerart.js` (4 pixels a game pixel, about 50 KB); the
+    owner approved the sheet (`tools/rust-moon/stalker-sheet.mjs`).
+  - **Built (v0.43.0, `js/mesatitan.js`; pictures `js/stalkerpics.js`)**:
+    it stands full height on the canyon floor at the right (about 80 x 100
+    game pixels, its feet hidden by the floor), and **rises out of the
+    canyon floor** for its entrance (not from behind a wall: the painting
+    is the whole giant); it dies toppling back and sinking into the floor,
+    its head falling off. Its arms reach by bending at the elbow, and
+    further by **telescoping their forearms out on pistons** (up to 140
+    px, right across the screen). The screen turns each piece about its
+    pivot as it's drawn (crisp: each of its pixels is a quarter of a game
+    pixel); its body and head, which hold the stage's lean most of the
+    time, are painted already turned once per stage (cheaper on a slow
+    phone). Hit areas are the pieces' own pixels. As built: its eye and
+    heart are set back in its skull and chest, so while one is open a
+    shot at its height that meets stone in front of it counts (the brow
+    and, as it lies winded, its hanging head would otherwise shield
+    them). A broken hand brings its eye beam the very next round, then
+    every other round (every round but one in three with both broken).
+    The thrown tower is one of Rust Moon's own spires (`duskSpireImage`).
+    The arm swipe strikes along a band aimed at you (its dotted edges and
+    arrowheads shown first), out to the screen's edge, holds and pulls
+    back. The slam's fist rises first and then moves across above you
+    (never sweeping through you unwarned); its dust wave costs 1. 180 HP;
+    crystals 3 / 4 / 4 hits; rest between rounds 1.8 / 1.5 / 1.25 s.
+    Measured on the level test's autopilot (8 seeds): the fight about 85 s
+    (55-118); a never-dodging mortal autopilot loses about 26 blocks a
+    minute, against the Siege Crawler's 20 and the Glacier Warden's 26
+    measured the same way (much of it from flying into the fists it aims
+    at), so it may want easing after the owner's test. Speed (4x-slowed
+    processor, 30 s of the fight): 394 frames, against 522 for Rust Moon's
+    ordinary play in the new look (the test browser turns pictures in
+    software; a phone's graphics chip does it far more cheaply).
 - **Frostring (level 3), step 3C** (plan approved by the owner after
   v0.16.0). Steps: 3C-0 looks (done) → 3C-1 the level, in two releases:
   the world (v0.17.0, built) then the three new enemies (v0.18.0,
@@ -1290,7 +1338,7 @@ game is shared by its link and the home-screen install.
 | 2 | **The Outer Belt** | Full level 1 (2–3 min of planned waves + asteroids); pickups (extra life, bombs, rockets, laser) + corner ammo icon; boss Rockjaw; level-complete screen; basic sound effects (shots, explosions, button clicks — iPhone feedback relies on sound). | Done (v0.10.3, after a full code review) |
 | 3 | **Levels 2–5** | Rust Moon, Frostring, the ice planet, Ember Mines + bosses; tunnel walls you can crash into; new enemy types per setting. Built in steps, owner tests each: 3A level flow → 3B Rust Moon (3B-1 level, 3B-2 Siege Crawler) → 3C Frostring + Glacier Warden → 3D the ice planet + its boss → 3E Ember Mines + Drill Worm → wrap-up review. | In progress — 3A done (v0.11.0), 3B done (Rust Moon v0.12.1, Siege Crawler v0.13.0, owner fixes to v0.16.0); 3C done (Frostring world v0.17.0, its enemies v0.18.0, Glacier Warden v0.19.0, turning plates v0.19.1, review fixes v0.19.2); 3D: choices done (3D-0), step 1 built (v0.30.0: the White Front's world and six sky Wolves), step 2 built (v0.31.0: the ground Wolves, the Rocket Sled, the full 231-enemy level; review fixes v0.31.1), its music (v0.32.0, owner approved by ear), its boss Frostbreaker built (v0.33.0; three weak points v0.36.0; fairness rework v0.37.0, owner testing). **Next: 3D review; then 3E Ember Mines** |
 | G | **Double detail** | Every picture redrawn with twice the pixels each way (owner chose "Option 2" after v0.19.2). Steps, owner tests each: 1 foundation, lettering, skies, shots/sparks/explosions, HUD, pickups and your ship (v0.20.0) → 2 level 1 enemies, rocks, Rockjaw → 3 Rust Moon set, spires, Siege Crawler → 4 Frostring set, slabs, Glacier Warden → 5 review. Then the ice planet (3D). | Done (v0.24.0) — step 1 (v0.20.0), step 2 (v0.21.0: level 1 enemies, cargo pod, asteroids, Rockjaw; review fixes v0.21.1–v0.21.2), step 3 (v0.22.0: Rust Moon set, spires, floor, Siege Crawler; review fixes v0.22.1, smoother stage 2 v0.22.2), step 4 (v0.23.0: Frostring's enemies and ice; v0.23.1: the Glacier Warden; review fixes v0.23.2), step 5 wrap-up review (v0.24.0; owner testing) |
-| R | **The new look** (owner, after v0.37.0: "a complete redesign"; levels 1–3 look empty beside level 4, and "the design of the third stage sucks") | The game should look like a retro game made in 2026: pixel-art sprites, with modern depth, light, motion and impact around them. Plan agreed: **R0** a look sample of level 1 for the owner to judge (built, v0.38.0, behind the hidden test link `?look=4`; the normal game is unchanged) → **R1** effects for the whole game (light, staged explosions, deaths by type, hit feel) → **R2** animated enemies and ship, a level at a time → **R3** new backgrounds for levels 1 and 2 → **R4** Frostring's new design (3–4 concept pictures first; real iceberg shapes, not rectangles) → **R5** the four bosses redrawn and animated → **R6** level 4's lift, menus and HUD, review. What stays: rules, difficulty, hit areas, controls, music, saves. Level 5 and the store app wait for it. To settle from the sample: "no glow effects" becomes "warm soft light, never neon" (if the owner approves); how fine the art is (today's 2 pixels a game pixel, or 4); an "Effects: High / Low" option for slow phones. | R0 done: the owner likes the new design (after v0.38.0); they saw frames drop a little in heavy blasts, fixed in v0.38.1 (pictures painted ahead of need, lighter blasts, effects that scale themselves down on a slow phone, no pause on ordinary kills). Level 1's enemies in the new look: Crimson Blades tried (v0.38.2, owner's pick from a table of six) and taken out again at the owner's request; the Slate Raiders are back (v0.38.3). **Finishing level 1's redesign** (owner, after v0.38.3: "complete the redesign of the first level"; plan approved, art at NEW FINE): step 1 Rockjaw (v0.38.4, owner approved) → 2 enemy bullets and warnings (v0.38.5, owner approved) → 3 pickups, power-ups and specials (v0.38.6, owner approved) → your ship redesigned on the owner's request: the Corsair (v0.38.7) → 4 score bar and on-screen writing (v0.38.8) → 5 finishing (v0.38.9: your ship's respawn and low-health effects, Effects High/Low, speed check (level 1 from 0 / 60 / 120 s and Rockjaw on a 4x-slowed processor: 522 / 518 / 396 / about 416 frames in 30 s; Rockjaw within 2% of v0.38.8 run alongside), full review of everything since v0.38.3) → **stage review (v0.39.0)**: a code review of the whole new look from v0.38.0 and a played-through check of levels 1–4 in it; fixed: your ship's pictures painted as levels 2–4 start (they were painted mid-game, a stutter at your death blast), the sniper's aim line as thick as today's, a Special pressed during a big blast's pause no longer lost, one explosion sound per rock Rockjaw smashes, the look button never over the pause button, the boss bar's lights and the HUD's line ends tidy, a bomb's own flash kept, the level-clear count from the bonus really added, Rockjaw's death the same however fast a phone paints, the safety shimmer softer, popups below the score bar (owner testing). **Level 1's redesign is complete** on the test link. **The owner decided (after v0.39.0) to redesign the whole game before switching the new look on for everyone**: it stays behind `?look=4` until every level is done; on the day it goes live, the title badge, home-screen icon and link preview change to the Corsair. Next: level 2 (Rust Moon), level by level like level 1. Its enemies: the owner picked **A, the Dust Pirates rebuilt as models** (`js/rustmodels.js`; sheet `tools/look/rust-sheet.mjs`) over three other complete sets (B Scrap Crawlers, C Brass Nomads, D Sand Brood: `tools/look/rust-sets.js`, table `tools/look/rust-sets-sheet.mjs`; unused sets may suit later levels). **Level 2's redesign** (plan approved): step 1 its ten enemies (v0.40.0; speed on a 4x-slowed processor, 30 s from the start: 644 frames, against level 1's 589 in the new look and 913 in today's; the owner then saw the game lag when a bomb wiped out a screenful of enemies: **v0.40.1** fixed it, see the Look notes) → 2 its bullets and warnings (v0.41.0, owner approved) → 3 the canyon world (background, spires, floor; the owner picked concept "A: Dusk canyon" of three pictures, `tools/look/canyon-concepts.js`, sheet `tools/look/canyon-sheet.mjs`, over "B: Dust storm" and "C: Red night"; built v0.42.0, owner testing) → 4 the boss: the owner turned down the Siege Crawler's redesigns and picked a new boss, the **Mesa Titan** (see its entry; fight plan approved; next its picture sheet, then v0.43.0) → 5 finishing, speed check, review. |
+| R | **The new look** (owner, after v0.37.0: "a complete redesign"; levels 1–3 look empty beside level 4, and "the design of the third stage sucks") | The game should look like a retro game made in 2026: pixel-art sprites, with modern depth, light, motion and impact around them. Plan agreed: **R0** a look sample of level 1 for the owner to judge (built, v0.38.0, behind the hidden test link `?look=4`; the normal game is unchanged) → **R1** effects for the whole game (light, staged explosions, deaths by type, hit feel) → **R2** animated enemies and ship, a level at a time → **R3** new backgrounds for levels 1 and 2 → **R4** Frostring's new design (3–4 concept pictures first; real iceberg shapes, not rectangles) → **R5** the four bosses redrawn and animated → **R6** level 4's lift, menus and HUD, review. What stays: rules, difficulty, hit areas, controls, music, saves. Level 5 and the store app wait for it. To settle from the sample: "no glow effects" becomes "warm soft light, never neon" (if the owner approves); how fine the art is (today's 2 pixels a game pixel, or 4); an "Effects: High / Low" option for slow phones. | R0 done: the owner likes the new design (after v0.38.0); they saw frames drop a little in heavy blasts, fixed in v0.38.1 (pictures painted ahead of need, lighter blasts, effects that scale themselves down on a slow phone, no pause on ordinary kills). Level 1's enemies in the new look: Crimson Blades tried (v0.38.2, owner's pick from a table of six) and taken out again at the owner's request; the Slate Raiders are back (v0.38.3). **Finishing level 1's redesign** (owner, after v0.38.3: "complete the redesign of the first level"; plan approved, art at NEW FINE): step 1 Rockjaw (v0.38.4, owner approved) → 2 enemy bullets and warnings (v0.38.5, owner approved) → 3 pickups, power-ups and specials (v0.38.6, owner approved) → your ship redesigned on the owner's request: the Corsair (v0.38.7) → 4 score bar and on-screen writing (v0.38.8) → 5 finishing (v0.38.9: your ship's respawn and low-health effects, Effects High/Low, speed check (level 1 from 0 / 60 / 120 s and Rockjaw on a 4x-slowed processor: 522 / 518 / 396 / about 416 frames in 30 s; Rockjaw within 2% of v0.38.8 run alongside), full review of everything since v0.38.3) → **stage review (v0.39.0)**: a code review of the whole new look from v0.38.0 and a played-through check of levels 1–4 in it; fixed: your ship's pictures painted as levels 2–4 start (they were painted mid-game, a stutter at your death blast), the sniper's aim line as thick as today's, a Special pressed during a big blast's pause no longer lost, one explosion sound per rock Rockjaw smashes, the look button never over the pause button, the boss bar's lights and the HUD's line ends tidy, a bomb's own flash kept, the level-clear count from the bonus really added, Rockjaw's death the same however fast a phone paints, the safety shimmer softer, popups below the score bar (owner testing). **Level 1's redesign is complete** on the test link. **The owner decided (after v0.39.0) to redesign the whole game before switching the new look on for everyone**: it stays behind `?look=4` until every level is done; on the day it goes live, the title badge, home-screen icon and link preview change to the Corsair. Next: level 2 (Rust Moon), level by level like level 1. Its enemies: the owner picked **A, the Dust Pirates rebuilt as models** (`js/rustmodels.js`; sheet `tools/look/rust-sheet.mjs`) over three other complete sets (B Scrap Crawlers, C Brass Nomads, D Sand Brood: `tools/look/rust-sets.js`, table `tools/look/rust-sets-sheet.mjs`; unused sets may suit later levels). **Level 2's redesign** (plan approved): step 1 its ten enemies (v0.40.0; speed on a 4x-slowed processor, 30 s from the start: 644 frames, against level 1's 589 in the new look and 913 in today's; the owner then saw the game lag when a bomb wiped out a screenful of enemies: **v0.40.1** fixed it, see the Look notes) → 2 its bullets and warnings (v0.41.0, owner approved) → 3 the canyon world (background, spires, floor; the owner picked concept "A: Dusk canyon" of three pictures, `tools/look/canyon-concepts.js`, sheet `tools/look/canyon-sheet.mjs`, over "B: Dust storm" and "C: Red night"; built v0.42.0, owner testing) → 4 the boss: the owner turned down the Siege Crawler's redesigns and picked a new boss, the **Mesa Titan** (see its entry; fight plan approved; its look traced from the owner's own painting, design 2; built v0.43.0, owner testing) → 5 finishing, speed check, review. |
 | A | **Store apps** | After levels 4 and 5 (owner, after v0.29.0): the game wrapped as a real app with **Capacitor** (all files, music included, packed inside: works offline, native feel, vibration on iPhone too). **Android (Google Play) first**, then iPhone (App Store) if the owner wants it. Claude makes the app build, privacy policy page, screenshots and store text; the owner makes the accounts and pays (Play $25 once; Apple $99 a year, iPhone builds done by a cloud service since there's no Mac). Google needs 12 testers for 14 days before a new account's first game goes public: the owner gathers them meanwhile. Check the stores' current rules before starting. Age rating about 17+/18+ (blood, swearing). | Planned, after 3E |
 | 4 | **Levels 6–9** | Stormveil, Shipwreck Graveyard, Molten Deep, Hive World + bosses (two-phase Hive Mother); ending screen. Shipped as free app updates after the store launch. | |
 | 5 | **Menus & Progress** | Title screen, pause button/menu, continue option, "Continue from Level X" remembered, Practice mode, high-score table on the phone. | Done early (v0.25.0 menus and saving, v0.25.1 boss checkpoint, v0.27.0 squadron-badge opening screen and vertical main menu; owner's "make it presentable" request) |
@@ -1400,6 +1448,20 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   are tagged there: `nose`, `mast`, `blade0/1`, `hole2/3`), its hit map
   (`scan`: blades first, the core only at heights no blade guards, then
   armour), and its helpers `cinder` and `frostWreck`.
+- `js/mesatitan.js` — (v0.43.0) the Mesa Titan, Rust Moon's boss in the
+  new look (`levels.js` `bossNew` / `bossOf(level)`: today's look keeps
+  the Siege Crawler): its rig (`pose`: hands ease to where they're wanted,
+  each arm reaches them by bending and telescoping), its pixel-exact hit
+  areas (`thingAt`: crystals, the open eye or heart, stone), 7 attacks
+  (`ATTACKS`; the double slam and chasing fists are slams grouped by
+  `of`), rounds (`startRound`), hazards (rings, dust waves, the rock
+  wall, swipe bands, beam guides), its death, and its thrown tower
+  (`titanTower`). Each attack marks when its warning starts (`a.warned`)
+  and when it can hurt (`a.live`) for the tests; `forceRound` and
+  `runningAttacks` are for the tests. `js/stalkerpics.js` paints its
+  pieces from `js/stalkerart.js` (`piece`, `turned`, `solidAt`) and the
+  things the fight adds (crystals, eye, heart, piston tubes, rocks,
+  shards).
 - **The new look (the look sample, v0.38.0; only drawn with `?look=2` or
   `?look=4` in the link, where a button beside the pause button switches
   TODAY / NEW / NEW FINE while you play)**: `js/look.js` (which look, and
@@ -1543,6 +1605,17 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   1 / 2 / 2 attacks at once, never starts a pair's second within 1 s, keeps
   out of the left (84 / 72 / 64 px) except when ramming, and steams at
   least 3 times in stage 3.
+- The smoke test's "Mesa Titan rules" check (v0.43.0): crystals take
+  shots and not its health, three off and the fist is broken (+50 each)
+  and they grow back; the eye only while open, the heart only while open;
+  a bomb shatters every crystal, the laser breaks those it reaches,
+  rockets go for a crystal or the open eye; every attack warns at least
+  0.3 s; left alone 60 s in each stage it runs at most 1 / 2 / 2 attacks
+  at once, a pair's second at least 1 s after the first; no safe spot
+  (front, top, low, far left, over it) within 25 s of stage 3; bumping
+  costs 2 and leaves you clear; a stage break roars, gives a bonus and
+  grows its crystals back. The level test (LOOK=4) expects the Mesa
+  Titan on Rust Moon (its lines and stage bonuses).
 - The smoke test's "Rockjaw in the new look" check (v0.38.4): nothing of
   his is painted on the spot, all his pictures get painted, they cover at
   least 97% of the circle that hurts (shut, open, every stage, rolling),
