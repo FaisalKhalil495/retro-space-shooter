@@ -112,6 +112,21 @@ const url = await page.evaluate(async ({ ref }) => {
     piston(aF);
     put(P.foreF, J.elF, aF.F, aF.fo);
     put(P.crysF, J.elF, aF.F, aF.fo);
+    // its lights (in the game, the soft lights the new look adds): burning
+    // eye, glowing throat, the seam in its chest
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    const glow = (gx, gy, r, rgb, a) => {
+      const gr = x.createRadialGradient(ox + gx, oy + gy, 0, ox + gx, oy + gy, r);
+      gr.addColorStop(0, `rgba(${rgb},${a})`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = gr;
+      x.fillRect(ox + gx - r, oy + gy - r, r * 2, r * 2);
+    };
+    glow(J.eye[0], J.eye[1], pose.eye ? 9 : 5, '255,80,30', pose.eye ? 0.7 : 0.55);
+    glow(17, 41.5, 6, '255,110,40', 0.3);
+    glow(41, 50, 10, '255,150,50', 0.3);
+    x.restore();
   }
   const A = canyonArt(K);
   const floorPic = T.duskFloorTile(14, K);
