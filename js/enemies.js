@@ -1,16 +1,17 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.42.0';
-import { ROCKS } from './rockart.js?v=0.42.0';
-import { SPRITES } from './sprites.js?v=0.42.0';
-import { ROCKJAW_TYPE } from './bosses.js?v=0.42.0';
-import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.42.0';
-import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.42.0';
-import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.42.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.42.0';
-import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.42.0';
-import { sfx } from './audio.js?v=0.42.0';
-import { isNew } from './look.js?v=0.42.0';
-import { WOLF_TYPES } from './wolves.js?v=0.42.0';
-import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.42.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.43.0';
+import { ROCKS } from './rockart.js?v=0.43.0';
+import { SPRITES } from './sprites.js?v=0.43.0';
+import { ROCKJAW_TYPE } from './bosses.js?v=0.43.0';
+import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.43.0';
+import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.43.0';
+import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.43.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.43.0';
+import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.43.0';
+import { sfx } from './audio.js?v=0.43.0';
+import { isNew } from './look.js?v=0.43.0';
+import { WOLF_TYPES } from './wolves.js?v=0.43.0';
+import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.43.0';
+import { MESA_TITAN_TYPE, TITAN_MINIONS } from './mesatitan.js?v=0.43.0';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),
@@ -797,6 +798,8 @@ export const ENEMY_TYPES = {
   rockjaw: ROCKJAW_TYPE,
   siegeCrawler: SIEGE_CRAWLER_TYPE,
   ...CRAWLER_MINIONS,
+  mesaTitan: MESA_TITAN_TYPE, // (Rust Moon's boss in the new look)
+  ...TITAN_MINIONS,
   glacierWarden: GLACIER_WARDEN_TYPE,
   ...WARDEN_MINIONS,
 

@@ -20,6 +20,8 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(base + (process.env.LOOK ? '?look=' + process.env.LOOK : ''));
+const NEW_LOOK = +process.env.LOOK >= 2;
+const RUST_BOSS = NEW_LOOK ? 'Mesa Titan' : 'Siege Crawler';
 await page.waitForTimeout(300);
 // The game's dice come from a seed, so a run can be replayed exactly: a
 // fresh seed each time (for variety), printed; replay one with SEED=n.
@@ -329,11 +331,12 @@ const checks = {
   'Rust Moon enemies appeared': ['cliffTurret', 'dustSkimmer', 'mortarCrawler', 'mortarShell', 'raider', 'sniper', 'spinner', 'gunner']
     .every((t) => r2.types.includes(t)),
   'Rust Moon cargo pods all collected': pickups2.every((k) => r2.collected.includes(k)),
-  'Siege Crawler appeared': r2.bossSeen,
-  'Siege Crawler talks in speech bubbles': ['STEP INTO MY FUCKING SIGHTS', 'YOU SCRATCHED MY FUCKING PAINT', 'ALL GUNS. NOW.']
+  // (in the new look Rust Moon's boss is the Mesa Titan)
+  [`${RUST_BOSS} appeared`]: r2.bossSeen && r2.types.includes(NEW_LOOK ? 'mesaTitan' : 'siegeCrawler'),
+  [`${RUST_BOSS} talks in speech bubbles`]: (NEW_LOOK ? ['THIS CANYON IS MY FUCKING BODY', 'MY FUCKING HANDS!', "I'LL BURY YOU IN STONE"] : ['STEP INTO MY FUCKING SIGHTS', 'YOU SCRATCHED MY FUCKING PAINT', 'ALL GUNS. NOW.'])
     .every((line) => r2.said.includes(line)),
-  'a Siege Crawler stage bonus for each broken stage': r2.bonuses === 2,
-  'Siege Crawler never attacks while talking': !r2.talkAttacks,
+  [`a ${RUST_BOSS} stage bonus for each broken stage`]: r2.bonuses === 2,
+  [`${RUST_BOSS} never attacks while talking`]: !r2.talkAttacks,
   'Rust Moon cleared': r2.state === 'clear',
   'level 3 (Frostring) follows level 2': level3.level === 3 && level3.state === 'playing',
   'Frostring cargo pods all collected': pickups2.every((k) => r3.collected.includes(k)),
