@@ -11,6 +11,7 @@ import { sfx } from './audio.js?v=0.42.0';
 import { isNew } from './look.js?v=0.42.0';
 import { WOLF_TYPES } from './wolves.js?v=0.42.0';
 import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.42.0';
+import { MESA_TITAN_TYPE, TITAN_MINIONS } from './mesatitan.js?v=0.42.0';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),
@@ -797,6 +798,8 @@ export const ENEMY_TYPES = {
   rockjaw: ROCKJAW_TYPE,
   siegeCrawler: SIEGE_CRAWLER_TYPE,
   ...CRAWLER_MINIONS,
+  mesaTitan: MESA_TITAN_TYPE, // (Rust Moon's boss in the new look)
+  ...TITAN_MINIONS,
   glacierWarden: GLACIER_WARDEN_TYPE,
   ...WARDEN_MINIONS,
 

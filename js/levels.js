@@ -1,5 +1,6 @@
 import { PATTERNS } from './waves.js?v=0.42.0';
 import { SNOW_FLOOR } from './whitefront.js?v=0.42.0';
+import { isNew } from './look.js?v=0.42.0';
 
 // Level scripts. Each event is [seconds from the start, pattern, options].
 // The final 'boss' event waits for the screen to clear, flashes a warning
@@ -121,6 +122,7 @@ export const LEVELS = [
     name: 'RUST MOON',
     music: 'rust',
     boss: 'siegeCrawler',
+    bossNew: 'mesaTitan', // (the new look's boss: the Mesa Titan)
     floor: 14,
     shotSpeed: 1.1,
     skin: 'rust', // its own look for the enemy types it shares with level 1
@@ -476,6 +478,10 @@ export const LEVELS = [
   },
 ];
 
+// Which boss a level ends with: in the new look a level can have a boss of
+// its own (Rust Moon's Mesa Titan; today's game keeps the Siege Crawler).
+export const bossOf = (level) => (isNew() && level.bossNew) || level.boss;
+
 // Plays a level's timeline. The level ends with either a 'boss' event
 // (wait for stragglers, warning, boss) or an 'end' event (a level without a
 // boss: it's cleared once the last enemies have gone).
@@ -544,7 +550,7 @@ export class LevelRunner {
     } else if (this.phase === 'warning') {
       if (this.phaseTimer > 3) {
         this.startPhase('fight');
-        g.spawnEnemy(this.level.boss, 0, 0);
+        g.spawnEnemy(bossOf(this.level), 0, 0);
       }
     }
   }

@@ -1,7 +1,7 @@
 // Three new looks for the Mesa Titan (after the owner found the first one
 // "weird": a pile of round purple lumps, no face, pipe arms). Not loaded by
 // the game: tools/look/titan-designs-sheet.mjs draws them beside the first
-// draft (js/titanart.js). Each is carved, layered rock in the canyon's own
+// draft (tools/look/titan-model.js). Each is carved, layered rock in the canyon's own
 // colours, blocky rather than round, with a real face and stone arms:
 //   A  SANDSTONE GIANT  stacked bands of ochre and red sandstone
 //   B  LIVING MESA      a cliff that stood up: mesas for shoulders and head
@@ -11,7 +11,7 @@
 // z towards the camera, the waist at the origin, facing left.
 import { Mesh, V, turn, rockMesh } from '../../js/model.js';
 import { rod } from '../../js/rustmodels.js';
-import { TITAN_MATS, SHOULDER, NECK, titanLedge } from '../../js/titanart.js';
+import { TITAN_MATS, SHOULDER, NECK, titanLedge } from './titan-model.js';
 
 export const MATS = {
   ...TITAN_MATS,

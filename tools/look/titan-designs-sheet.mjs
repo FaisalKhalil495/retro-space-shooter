@@ -1,5 +1,5 @@
 // The Mesa Titan's new looks (tools/look/titan-designs.js) beside the first
-// draft (js/titanart.js): each at stage 1, with a hand broken and its eye
+// draft (tools/look/titan-model.js): each at stage 1, with a hand broken and its eye
 // open, at stage 3 winded with its heart open, and in the game at play
 // size slamming a fist at your ship in the dusk canyon.
 // node tools/look/titan-designs-sheet.mjs <out.jpg> [fineness]
@@ -25,7 +25,7 @@ const url = await page.evaluate(async ({ k }) => {
   const B = await import('/js/bullets.js' + v);
   const { useDetail } = await import('/js/detail.js' + v);
   const { renderModel } = await import('/js/model.js' + v);
-  const TA = await import('/js/titanart.js' + v);
+  const TA = await import('/tools/look/titan-model.js');
   const D = await import('/tools/look/titan-designs.js?' + Date.now());
   const { SPIN, fromScreen } = TA;
   const OX = 150, OY = 126;

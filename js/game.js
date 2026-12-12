@@ -1,7 +1,7 @@
 import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.42.0';
 import { SPRITES } from './sprites.js?v=0.42.0';
 import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.42.0';
-import { LEVELS, LevelRunner } from './levels.js?v=0.42.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.42.0';
 import { Background } from './background.js?v=0.42.0';
 import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.42.0';
 import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.42.0';
@@ -194,7 +194,7 @@ export class Game {
     this.runner = new LevelRunner(this, this.level);
     // A boss whose pictures take a moment to paint gets them painted now, as
     // the level starts, rather than as it arrives (a pause mid-game).
-    const boss = this.level.boss && ENEMY_TYPES[this.level.boss];
+    const boss = this.level.boss && ENEMY_TYPES[bossOf(this.level)];
     if (boss && boss.prepare) boss.prepare();
     if (this.level.number !== 1) forgetRockjaw(); // (the new look's Rockjaw: big pictures, no longer needed)
     if (isNew()) {
@@ -1213,7 +1213,7 @@ export class Game {
     this.reachedBoss = true;
     this.warning = { t: 0 };
     sfx.warning();
-    startMusic(ENEMY_TYPES[this.level.boss].music);
+    startMusic(ENEMY_TYPES[bossOf(this.level)].music);
   }
 
   // Something hit the player. The shield soaks it up if it's running;
@@ -1736,7 +1736,7 @@ export class Game {
     if (boss && this.bossOnScreen()) drawBossBar(ctx, { name: boss.T.name, frac: Math.max(0, boss.hp) / boss.maxHp, trail: this.hud.trail, flash: boss.flash > 0, time: this.time });
     if (this.toast) drawToast(ctx, this.toast.text, 1.4 - this.toast.t, 1.4, this.toast.bad);
     if (this.banner) drawBanner(ctx, this.level.number, this.level.name, this.banner.t);
-    if (this.warning) drawWarning(ctx, ENEMY_TYPES[this.level.boss].name, this.warning.t, this.time);
+    if (this.warning) drawWarning(ctx, ENEMY_TYPES[bossOf(this.level)].name, this.warning.t, this.time);
     if (this.title) drawTitleCard(ctx, this.title.T.name, this.title.T.title, this.title.t, TITLE_TIME);
     if (this.state === 'clear') drawClear(ctx, { t: this.stateTimer, name: this.level.name, lives: this.lives, bonusEach: LIFE_BONUS, bonus: this.bonus, score: this.score, next: this.nextLine(), time: this.time });
   }
@@ -1829,7 +1829,7 @@ export class Game {
         ctx.fillRect(x + 4, 80, 4, 2);
       }
       if (on) drawTextCentered(ctx, 'WARNING', VIEW_W / 2, 57, PAL.amberLight, 2);
-      drawTextCentered(ctx, ENEMY_TYPES[this.level.boss].name + ' APPROACHES', VIEW_W / 2, 71, PAL.cream);
+      drawTextCentered(ctx, ENEMY_TYPES[bossOf(this.level)].name + ' APPROACHES', VIEW_W / 2, 71, PAL.cream);
     }
 
     if (this.title) {

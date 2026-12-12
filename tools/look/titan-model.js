@@ -1,5 +1,5 @@
-import { Mesh, V, turn, rockMesh } from './model.js?v=0.42.0';
-import { rod } from './rustmodels.js?v=0.42.0';
+import { Mesh, V, turn, rockMesh } from '../../js/model.js';
+import { rod } from '../../js/rustmodels.js';
 
 // THE MESA TITAN, Rust Moon's boss in the new look (the owner's pick after
 // turning down the Siege Crawler's redesigns, after v0.42.0): an invader

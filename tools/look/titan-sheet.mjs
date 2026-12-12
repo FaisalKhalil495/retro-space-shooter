@@ -2,7 +2,7 @@
 // its fight (stage 1, a hand broken and its visor up, stage 2, stage 3
 // winded with its heart open), then each attack at play size in the dusk
 // canyon with its warning, beside your ship. Uses the game's own art
-// (js/titanart.js, the canyon, the warning tag and target ring).
+// (tools/look/titan-model.js, the canyon, the warning tag and target ring).
 // node tools/look/titan-sheet.mjs <out.jpg> [fineness]
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ const url = await page.evaluate(async ({ k }) => {
   const B = await import('/js/bullets.js' + v);
   const { useDetail } = await import('/js/detail.js' + v);
   const { renderModel, rockMesh } = await import('/js/model.js' + v);
-  const TA = await import('/js/titanart.js' + v);
+  const TA = await import('/tools/look/titan-model.js');
   const { titanMesh, titanHead, TITAN_LOOK, SPIN, fromScreen } = TA;
 
   const OX = 150, OY = 126; // where its waist sits on the screen
