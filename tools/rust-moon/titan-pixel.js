@@ -21,7 +21,7 @@ const S = 0.105;
 const P = (x, y) => [x * S, y * S]; // (a place given in the picture's pixels)
 // Joints (game pixels).
 export const J = {
-  head: P(290, 330), eye: P(212, 306),
+  head: P(290, 330), eye: P(212, 306), jaw: P(250, 418), mouth: P(170, 400),
   torso: P(470, 760), heart: P(392, 476),
   shF: P(306, 448), elF: P(258, 600), haF: P(172, 846),
   shB: P(596, 418), elB: P(702, 548), haB: P(648, 892),
@@ -137,7 +137,7 @@ const grow = (pts, f) => {
 // One design drawn three ways. kind: 'brute', 'stalker' or 'warlord'.
 // (Drawn in the picture's pixels, P(): following the forms of the design
 // the owner picked, each one redrawn as our own clean shape.)
-function design(kind) {
+function design(kind, stage = 0) {
   const brute = kind === 'brute', war = kind === 'warlord';
   const F = brute ? 1.16 : 1; // (how much thicker its limbs are)
   const Q = (pts, f = 1) => grow(pts.map(([x, y]) => P(x, y)), f);
@@ -172,9 +172,7 @@ function design(kind) {
       SH(circ(J.eye, 2.3, 1.05, 12, -0.3), 'eye', 0, { flat: true }),
       // its maw hangs open: a glowing throat behind long interlocking fangs
       SH(Q([[98, 374], [236, 374], [248, 420], [104, 418]]), 'maw', 0, { flat: true }),
-      SH(Q([[108, 412], [228, 412], [262, 432], [228, 474], [150, 478], [114, 442]], brute ? 1.12 : 1), 'stone', 0.45),
       ...[[104, 124], [138, 158], [172, 192], [206, 226]].map(([a0, a1], i) => SH(spike(P(a0, 372), P(a1, 372), P((a0 + a1) / 2 - 3, 418 + (i % 2) * 14), -0.2), 'bone', 0)),
-      ...[[120, 138], [156, 174], [192, 210], [226, 242]].map(([a0, a1], i) => SH(spike(P(a0, 418), P(a1, 418), P((a0 + a1) / 2 + 2, 384 - (i % 2) * 10), 0.2), 'bone', 0.3)),
       ...(brute ? [
         // great horns curving back off its brow
         SH(spike(P(200, 228), P(250, 212), P(330, 150), -2.5), 'bone', 0.2),
@@ -182,6 +180,11 @@ function design(kind) {
       ] : []),
     ];
     pieces.brow = [SH(Q([[105, 300], [150, 262], [235, 255], [282, 288], [240, 300], [175, 296], [112, 322]], brute ? 1.08 : 1), 'stone', -0.4)];
+    // its lower jaw (it drops open, turning at the hinge, JAW)
+    pieces.jaw = [
+      SH(Q([[108, 412], [228, 412], [262, 432], [228, 474], [150, 478], [114, 442]], brute ? 1.12 : 1), 'stone', 0.45),
+      ...[[120, 138], [156, 174], [192, 210], [226, 242]].map(([a0, a1], i) => SH(spike(P(a0, 418), P(a1, 418), P((a0 + a1) / 2 + 2, 384 - (i % 2) * 10), 0.2), 'bone', 0.3)),
+    ];
   }
   // ---- the crest along its spine ----
   const inner = [[270, 300], [330, 248], [400, 222], [470, 215], [545, 225], [610, 258], [650, 310], [672, 370]];
@@ -235,6 +238,25 @@ function design(kind) {
     ...[0, 1, 2].map((i) => SH(chamfer(...P(432 + i * 6, 598 + i * 26), ...P(528 - i * 6, 618 + i * 26), 0.9), 'mech', -0.25)),
     SH(Q([[405, 660], [560, 645], [585, 705], [545, 790], [452, 806], [405, 765], [392, 700]], F), war ? 'iron' : 'stone', 0.15, { round: 2 }),
   ];
+  // its body as it breaks: stage 2, seams of fire opened across it; stage
+  // 3, slabs broken off its back and shoulder, the fire inside showing
+  if (stage >= 1) {
+    const seams = [[[340, 420], [420, 470], [500, 440]], [[520, 280], [580, 330], [630, 320]], [[380, 150], [430, 200], [470, 190]], [[560, 160], [600, 210]], [[420, 690], [480, 720], [540, 700]]];
+    for (const line of seams) for (let i = 0; i < line.length - 1; i++) pieces.torso.push(SH(limb(P(...line[i]), P(...line[i + 1]), 1.3, 1.1), 'maw', 0, { flat: true, line: false }));
+  }
+  if (stage >= 2) {
+    const hole = (cx, cy, r) => {
+      const pts = [];
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2, f = i % 2 ? 0.62 : 1;
+        pts.push([cx + Math.cos(a) * r * f, cy + Math.sin(a) * r * f * 0.85]);
+      }
+      return Q(pts);
+    };
+    pieces.torso.push(SH(hole(430, 130, 48), 'dark', 0, { flat: true }), SH(hole(430, 132, 34), 'maw', 0, { flat: true }));
+    pieces.torso.push(SH(hole(600, 330, 42), 'dark', 0, { flat: true }), SH(hole(600, 332, 28), 'maw', 0, { flat: true }));
+    pieces.torso.push(SH(hole(500, 470, 26), 'dark', 0, { flat: true }), SH(hole(500, 472, 16), 'maw', 0, { flat: true }));
+  }
   // ---- legs ----
   const band = (a, b, t, w) => SH(limb(lerp(a, b, t), lerp(a, b, t + 0.12), w, w), 'iron', 0.2, { round: 0.8 });
   pieces.legF = [
@@ -314,6 +336,7 @@ function design(kind) {
 }
 
 export const TAKES = [design('brute'), design('stalker'), design('warlord')];
+export { design };
 
 // ---- painting ----
 function inside(pts, x, y) {

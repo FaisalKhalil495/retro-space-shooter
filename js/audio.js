@@ -162,7 +162,101 @@ function noise({ dur, vol, f0 = 2000, f1 = 200, q = 0.7, type = 'lowpass', when 
   src.stop(t + dur + 0.02);
 }
 
+// A monster's scream: a raw, rasping voice (two detuned saws and a
+// square, beating against each other), shaped by the throat's resonances
+// ("aah"), sliding up to its peak and falling away, shaken by a fast
+// flutter that makes it tear; a rush of breath under it and a deep growl
+// beneath that, all through the overdrive.
+let lastScream = -9;
+function scream({ dur, f0, peak, f1, vol, rasp = 38, low = 70, when = 0, breath = 0.22 }) {
+  const t = ac.currentTime + when;
+  const out = grit();
+  const pre = ac.createGain();
+  pre.gain.value = 1;
+  // the throat: three resonances
+  const mix = ac.createGain();
+  mix.gain.value = 1;
+  for (const [f, q, g] of [[750, 5, 1], [1250, 6, 0.7], [2600, 7, 0.35]]) {
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = f;
+    bp.Q.value = q;
+    const gg = ac.createGain();
+    gg.gain.value = g;
+    pre.connect(bp).connect(gg).connect(mix);
+  }
+  // its loudness: in fast, held, falling away; torn by the flutter
+  const env = ac.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, dur * 0.2));
+  env.gain.setValueAtTime(vol, t + dur * 0.55);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const am = ac.createGain();
+  am.gain.value = 0.65;
+  const flut = ac.createOscillator();
+  flut.frequency.value = rasp;
+  const depth = ac.createGain();
+  depth.gain.value = 0.35;
+  flut.connect(depth).connect(am.gain);
+  mix.connect(am).connect(env).connect(out);
+  flut.start(t);
+  flut.stop(t + dur + 0.05);
+  const pitch = (osc, k) => {
+    osc.frequency.setValueAtTime(f0 * k, t);
+    osc.frequency.exponentialRampToValueAtTime(peak * k, t + dur * 0.3);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * k), t + dur);
+    const vib = ac.createOscillator();
+    const vd = ac.createGain();
+    vib.frequency.value = 6.5;
+    vd.gain.value = peak * k * 0.035;
+    vib.connect(vd).connect(osc.frequency);
+    vib.start(t);
+    vib.stop(t + dur + 0.05);
+  };
+  for (const [type, det, k] of [['sawtooth', -18, 1], ['sawtooth', 13, 1], ['square', 0, 0.5]]) {
+    const osc = ac.createOscillator();
+    osc.type = type;
+    osc.detune.value = det;
+    pitch(osc, k);
+    osc.connect(pre);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+  // breath through the throat, and the growl under it all
+  if (breath) noise({ dur: dur * 0.9, vol: breath, f0: 2400, f1: 900, q: 1.4, type: 'bandpass', when });
+  if (low) growlVoice({ f0: low, f1: low * 0.6, dur: dur * 0.9, vol: vol * 0.55, cutoff: 700, wobble: 13, when });
+}
+
 export const sfx = {
+  // The Mesa Titan's screams. kind: 'big' (rising out of the canyon, a
+  // stage breaking), 'rage' (a fist broken, rearing up to slam, calling up
+  // the lava), 'pain' (its mouth or heart hit; it won't shriek again for a
+  // moment) or 'death' (long, falling away into a rumble).
+  scream(kind = 'big') {
+    if (!ready()) return;
+    const now = ac.currentTime;
+    if (kind === 'pain') {
+      if (now - lastScream < 0.7) return;
+      scream({ dur: 0.42, f0: 420, peak: 640, f1: 300, vol: 0.2, rasp: 44, low: 0, breath: 0.12 });
+    } else if (kind === 'rage') {
+      scream({ dur: 1.0, f0: 230, peak: 470, f1: 200, vol: 0.26, rasp: 36, low: 75 });
+    } else if (kind === 'death') {
+      scream({ dur: 2.8, f0: 380, peak: 560, f1: 70, vol: 0.3, rasp: 30, low: 60, breath: 0.25 });
+      tone({ type: 'sine', f0: 60, f1: 25, dur: 2.6, vol: 0.45, when: 0.4 });
+    } else {
+      scream({ dur: 1.7, f0: 200, peak: 520, f1: 170, vol: 0.32, rasp: 34, low: 68 });
+      tone({ type: 'sine', f0: 72, f1: 32, dur: 1.4, vol: 0.4 });
+    }
+    lastScream = now;
+  },
+  // The roar of its fire breath: rushing, crackling flame.
+  fire(dur) {
+    if (!ready()) return;
+    noise({ dur, vol: 0.32, f0: 900, f1: 500, q: 0.6 });
+    noise({ dur, vol: 0.14, f0: 3200, f1: 2200, q: 2, type: 'bandpass' });
+    for (let i = 0; i < Math.floor(dur * 14); i++) noise({ dur: 0.05, vol: 0.12, f0: 4000, f1: 1500, q: 1, type: 'bandpass', when: Math.random() * dur });
+    growlVoice({ f0: 55, f1: 48, dur, vol: 0.14, cutoff: 500, wobble: 9 });
+  },
   shoot() {
     if (!ready() || ac.currentTime - lastShot < 0.05) return;
     lastShot = ac.currentTime;
@@ -399,3 +493,46 @@ export const sfx = {
       tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.13, when: i * 0.12 }));
   },
 };
+
+// For the tools: records sounds into a buffer instead of playing them, so
+// they can be saved to a file and listened to. plan: [[seconds, (sfx) =>
+// make some sounds], ...]. Returns the rendered AudioBuffer.
+export async function recordSfx(plan, seconds) {
+  const saved = { ac, master, sfxGain, musicGain, noiseBuf };
+  const sr = 44100;
+  const off = new OfflineAudioContext(2, Math.ceil(sr * seconds), sr);
+  const comp = off.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  const m = off.createGain();
+  m.gain.value = 0.6;
+  m.connect(comp);
+  comp.connect(off.destination);
+  const sg = off.createGain();
+  sg.connect(m);
+  const nb = off.createBuffer(1, sr, sr);
+  const d = nb.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // (an offline context is never "running": say it is, so sounds are made)
+  Object.defineProperty(off, 'state', { value: 'running' });
+  const use = () => {
+    ac = off;
+    master = m;
+    sfxGain = sg;
+    noiseBuf = nb;
+  };
+  const back = () => ({ ac, master, sfxGain, musicGain, noiseBuf } = saved);
+  for (const [t, fn] of plan) {
+    off.suspend(t).then(() => {
+      use();
+      lastScream = -9;
+      try {
+        fn(sfx);
+      } finally {
+        back();
+      }
+      off.resume();
+    });
+  }
+  return off.startRendering();
+}

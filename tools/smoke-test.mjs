@@ -2815,12 +2815,12 @@ for (const phone of PHONES) {
   await context.close();
 }
 
-// The Mesa Titan (v0.43.0, Rust Moon's boss in the new look): its crystals
+// The Mesa Titan (v0.43.0, Rust Moon's boss in the new look; the Brute v0.44.0): its crystals
 // take your shots (and not its health), a fist with no crystals is broken
-// and grows them back; its eye takes hits only while it's open (its eye
-// beam), its heart only while it's open (winded after its body slam); a
+// and grows them back; its mouth takes hits only while it's open (its
+// fire breath), its heart only while it's open (winded after its body slam); a
 // bomb shatters every crystal, the laser breaks the ones it reaches,
-// rockets go for a crystal or the open eye; every attack warns at least
+// rockets go for a crystal or the open mouth; every attack warns at least
 // 0.3 s; never more than one attack at once in stage 1 and two after, the
 // second of a pair at least 1 s after the first; no safe spot within 25 s
 // of stage 3; bumping into it costs 2 and leaves you clear; breaking a
@@ -2889,14 +2889,15 @@ for (const phone of PHONES) {
     run(b, 12);
     res.crystals.back = b.crys.F.every((c) => c.hp > 0);
 
-    // Its eye: shut, shots at its height do nothing; open (its beam), they hurt.
+    // Its mouth: shut, shots at its height do nothing; open (breathing
+    // fire), they hurt.
     b = fresh(1);
-    run(b, 1.5, fire, () => b.eyeAt.y);
-    res.eye = { shut: b.maxHp - b.hp };
+    run(b, 1.5, fire, () => b.mouthAt.y);
+    res.mouth = { shut: b.maxHp - b.hp };
     const hp1 = b.hp;
-    MT.forceRound(b, ['beam']);
-    run(b, 2.5, fire, () => b.eyeAt.y);
-    res.eye.open = hp1 - b.hp;
+    MT.forceRound(b, ['breath']);
+    run(b, 2.5, fire, () => b.mouthAt.y);
+    res.mouth.open = hp1 - b.hp;
 
     // Its heart: only while it lies winded after its body slam (stage 3).
     b = fresh(3);
@@ -2920,19 +2921,19 @@ for (const phone of PHONES) {
     g.update(1 / 120, { ...idle, special: true });
     run(b, 0.8, idle, () => mid(b, 'F', 1));
     res.laser = b.crys.F.filter((c) => c.hp <= 0).length;
-    // Rockets go for a crystal, or the eye once it's open.
+    // Rockets go for a crystal, or its mouth once it's open.
     b = fresh(1);
     const ap = b.T.aimPoint(b);
     res.rockets = { crystal: Math.abs(ap.y - mid(b, 'F', 0)) < 0.01 };
-    MT.forceRound(b, ['beam']);
+    MT.forceRound(b, ['breath']);
     run(b, 0.3);
     const ap2 = b.T.aimPoint(b);
-    res.rockets.eye = b.eyeOpen && ap2.x === b.eyeAt.x && ap2.y === b.eyeAt.y;
+    res.rockets.mouth = b.mouthOpen && ap2.x === b.mouthAt.x && ap2.y === b.mouthAt.y;
 
     // Every attack warns at least 0.3 s before it can hurt you.
     res.warnings = {};
-    for (const name of ['slam', 'throw', 'spray', 'swipe', 'beam', 'clap', 'body']) {
-      b = fresh(name === 'body' ? 3 : name === 'clap' ? 2 : 1);
+    for (const name of ['slam', 'throw', 'spray', 'backhand', 'breath', 'clap', 'grab', 'geysers', 'body']) {
+      b = fresh(name === 'body' || name === 'geysers' ? 3 : name === 'clap' || name === 'grab' ? 2 : 1);
       MT.forceRound(b, [name]);
       const a = b.round[0];
       for (let i = 0; i < 4 * 120 && a.live === undefined; i++) {
@@ -3008,10 +3009,10 @@ for (const phone of PHONES) {
 
     // Breaking it into stage 2.
     b = fresh(1);
-    MT.forceRound(b, ['beam']);
+    MT.forceRound(b, ['breath']);
     run(b, 0.3);
     b.hp = Math.floor(b.maxHp * 0.66) + 1;
-    b.hitWhat = { what: 'eye' };
+    b.hitWhat = { what: 'mouth' };
     const s0 = g.score;
     g.damage(b, 2);
     res.stage2 = { phase: b.phase, mode: b.mode, bonus: g.score - s0, openInTransition: b.T.isVulnerable(b) };
@@ -3020,8 +3021,8 @@ for (const phone of PHONES) {
     return res;
   });
   const ok = r.crystals.left === '0,0,0' && r.crystals.hp === 0 && r.crystals.score >= 150 && r.crystals.regrow && r.crystals.back &&
-    r.eye.shut === 0 && r.eye.open > 0 && r.heart.shut === 0 && r.heart.open > 0 &&
-    r.bomb.crystals === '0,0,0|0,0,0' && r.bomb.hp === 0 && r.laser >= 1 && r.rockets.crystal && r.rockets.eye &&
+    r.mouth.shut === 0 && r.mouth.open > 0 && r.heart.shut === 0 && r.heart.open > 0 &&
+    r.bomb.crystals === '0,0,0|0,0,0' && r.bomb.hp === 0 && r.laser >= 1 && r.rockets.crystal && r.rockets.mouth &&
     Object.values(r.warnings).every((v) => v >= 0.3) &&
     [1, 2, 3].every((k) => r.rhythm[k].most >= 1 && r.rhythm[k].most <= (k === 1 ? 1 : 2) && !r.rhythm[k].early) &&
     Object.values(r.noSafeSpot).every((n) => n > 0) &&

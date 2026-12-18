@@ -107,7 +107,8 @@ const url = await page.evaluate(async ({ ref }) => {
       x.fillStyle = '#fff6c0';
       x.beginPath(); x.ellipse(ox + J.eye[0], oy + J.eye[1], 1.1, 0.8, 0, 0, 7); x.fill();
     }
-    put(P.brow, J.head, [J.head[0], J.head[1] - (pose.eye ? 3.4 : 0)]);
+    if (P.jaw) put(P.jaw, J.jaw, J.jaw, pose.eye ? -0.4 : 0);
+    put(P.brow, J.head, [J.head[0], J.head[1] - (pose.eye && !P.jaw ? 3.4 : 0)]);
     put(P.upperF, J.shF, aF.sh, aF.up);
     piston(aF);
     put(P.foreF, J.elF, aF.F, aF.fo);
