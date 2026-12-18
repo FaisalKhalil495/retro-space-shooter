@@ -1,13 +1,12 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.44.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.44.0';
 import { sfx } from './audio.js?v=0.44.0';
-import { clamp, fillDisc } from './util.js?v=0.44.0';
-import { crispOf } from './detail.js?v=0.44.0';
+import { clamp } from './util.js?v=0.44.0';
 import { ROCK, METAL } from './gore.js?v=0.44.0';
 import { BOMB_DAMAGE } from './weapons.js?v=0.44.0';
 import { look } from './look.js?v=0.44.0';
 import { drawMortarRing } from './bullets.js?v=0.44.0';
 import { duskSpireImage } from './terrain.js?v=0.44.0';
-import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, throatPic, heartPic, pistonPic, rockPic, PISTON_LEN } from './stalkerpics.js?v=0.44.0';
+import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, throatPic, heartPic, pistonPic, rockPic, flamePic, geyserPic, FIRE_RAMP, GEYSER_W, PISTON_LEN } from './stalkerpics.js?v=0.44.0';
 
 // THE MESA TITAN · THE RISEN CANYON — Rust Moon's boss in the new look
 // (owner, after v0.42.0: a new kind of boss in place of the Siege Crawler).
@@ -964,6 +963,11 @@ export const MESA_TITAN_TYPE = {
     }
     for (let n = 0; n < 3; n++) pistonPic(n, k);
     for (let i = 1; i <= 5; i++) rockPic(6, 5, i, k);
+    for (let r = FLAME_MIN; r <= FLAME_MAX; r += 0.25) {
+      flamePic(r, true, k);
+      flamePic(r, false, k);
+    }
+    for (let f = 0; f < 4; f++) geyserPic(GEYSER_H, f, k);
     for (let i = 1; i <= TOWER_LOOKS; i++) towerPic(i, k);
     for (let i = 0; i < 6; i++) rockPic(7 + (i % 3), 6 + (i % 4) * 2, 30 + i, k);
   },
@@ -1287,6 +1291,12 @@ export const MESA_TITAN_TYPE = {
     for (const P of e.parts) {
       if (e.headOff && (P.n === 'head' || P.n === 'brow' || P.n === 'jaw')) continue; // (fallen: drawn below)
       if (P.n === 'foreF' || P.n === 'foreB') drawPiston(ctx, P.arm, k, sk, shake);
+      if (P.n === 'head' && e.open > 0.05) {
+        // (the fire in its throat, behind its fangs, showing as its jaw drops)
+        const o = 1 + Math.min(2, Math.floor(e.open * 3));
+        const pic2 = throatPic(o, k, e.flash > 0 && e.hitWhat && e.hitWhat.what === 'mouth');
+        ctx.drawImage(pic2, sk(e.mouthAt.x) + pic2.ox + shake, sk(e.mouthAt.y) + pic2.oy, pic2.width, pic2.height);
+      }
       // (its body and head at the stage's lean: painted already turned)
       const still = (P.n === 'torso' || ((P.n === 'head' || P.n === 'brow' || (P.n === 'jaw' && !e.open)) && e.head === 0)) && e.lean === LEAN[e.phase] && e.mode !== 'dying';
       if (still || !P.a) {
@@ -1305,11 +1315,6 @@ export const MESA_TITAN_TYPE = {
         const h = heartPic(o, k, e.flash > 0 && e.hitWhat && e.hitWhat.what === 'heart');
         ctx.drawImage(h, sk(e.heartAt.x) + h.ox + shake, sk(e.heartAt.y) + h.oy, h.width, h.height);
         g.fx.glow(e.heartAt.x, e.heartAt.y, 14 + e.heart * 10, 'amber', 0.5 * e.heart);
-      }
-      if (P.n === 'head' && e.open > 0.05) {
-        const o = 1 + Math.min(2, Math.floor(e.open * 3));
-        const pic2 = throatPic(o, k, e.flash > 0 && e.hitWhat && e.hitWhat.what === 'mouth');
-        ctx.drawImage(pic2, sk(e.mouthAt.x) + pic2.ox + shake, sk(e.mouthAt.y) + pic2.oy, pic2.width, pic2.height);
       }
       if (P.n === 'foreF' || P.n === 'foreB') drawCrystals(e, ctx, P.side, k, sk, shake, g);
     }
@@ -1429,7 +1434,9 @@ function drawGrab(ctx, r, g) {
   ctx.fillRect(Math.round(r.x * 2) / 2 - 0.5, Math.round(r.y * 2) / 2 - 2, 1, 4);
 }
 // Lava geysers: cracks glowing open in the floor, then columns of fire.
-const FIRE = ['#ffd27a', '#ff8a2a', '#e8601a', '#c8340e'];
+const FIRE = FIRE_RAMP;
+const GEYSER_H = Math.ceil(VIEW_H - 14 - HUD_H); // (Rust Moon's floor is 14 tall)
+const FLAME_MIN = 1, FLAME_MAX = 5.5;
 function drawVents(ctx, vents, g, k) {
   if (!vents.length) return;
   const fy = g.terrain.floorY;
@@ -1452,19 +1459,14 @@ function drawVents(ctx, vents, g, k) {
       continue;
     }
     if (!v.on) continue;
-    // (the column: a flickering pillar of fire, white-hot in the middle)
+    // (the column: a flickering pillar of fire, white-hot in the middle;
+    // one picture painted once, cut to the height it has reached)
     const age = v.t - GEYSER_WARN;
     const top = Math.max(HUD_H, fy - age * 600);
-    for (let y = fy; y > top; y -= 1.5) {
-      const wob = Math.sin(y * 0.5 + g.time * 30) * 0.8;
-      const wd = 7 + Math.sin(y * 0.31 + g.time * 18) * 1.2;
-      ctx.fillStyle = FIRE[3];
-      ctx.fillRect(Math.round((v.x - wd / 2 + wob) * 2) / 2, y - 1.5, Math.round(wd * 2) / 2, 1.5);
-      ctx.fillStyle = FIRE[2];
-      ctx.fillRect(Math.round((v.x - wd / 3 + wob) * 2) / 2, y - 1.5, Math.round(wd * 1.33) / 2, 1.5);
-      ctx.fillStyle = Math.random() < 0.5 ? FIRE[0] : FIRE[1];
-      ctx.fillRect(Math.round((v.x - 1 + wob) * 2) / 2, y - 1.5, 2, 1.5);
-    }
+    const H = Math.ceil(fy - HUD_H);
+    const pic = geyserPic(H, Math.floor(g.time * 20 + v.x) & 3, k);
+    const hh = fy - top;
+    if (hh > 0.5) ctx.drawImage(pic, 0, H - hh, GEYSER_W, hh, Math.round((v.x - GEYSER_W / 2) * 2) / 2, top, GEYSER_W, hh);
     g.fx.glow(v.x, (fy + top) / 2, 18, 'warm', 0.5);
   }
 }
@@ -1479,16 +1481,16 @@ function drawGuides(ctx, m, arc, g) {
 // its core, flickering.
 function drawFire(ctx, B, g) {
   const ux = Math.cos(B.ang), uy = Math.sin(B.ang);
-  const m = crispOf(ctx);
-  for (let d = 2; d < B.len; d += 1.5) {
-    const r = fireR(d) * (0.85 + Math.random() * 0.3);
-    const x = B.x + ux * d + (Math.random() - 0.5) * 0.8, y = B.y + uy * d + (Math.random() - 0.5) * 0.8;
-    ctx.fillStyle = FIRE[3];
-    fillDisc(ctx, x, y, r, m);
-    ctx.fillStyle = FIRE[2];
-    fillDisc(ctx, x, y, r * 0.72, m);
-    ctx.fillStyle = d < B.len * 0.6 ? FIRE[0] : FIRE[1];
-    fillDisc(ctx, x, y, Math.max(0.5, r * 0.38), m);
+  const k = look.k;
+  // (puffs painted once: each at least as wide as the stream that hurts,
+  // close enough together to leave no gaps)
+  for (let d = 2; d < B.len; ) {
+    const R = fireR(d);
+    const r = Math.min(FLAME_MAX, Math.round(R * (1 + Math.random() * 0.25) * 4) / 4 + 0.25);
+    const pic = flamePic(Math.max(FLAME_MIN, r), d < B.len * 0.6, k);
+    const x = B.x + ux * d + (Math.random() - 0.5) * 0.6, y = B.y + uy * d + (Math.random() - 0.5) * 0.6;
+    ctx.drawImage(pic, Math.round((x + pic.ox) * k) / k, Math.round((y + pic.oy) * k) / k, pic.width, pic.height);
+    d += Math.max(1.2, R * 0.6);
   }
   g.fx.glow(B.x + ux * B.len, B.y + uy * B.len, 14, 'warm', 0.6);
   for (let d = 20; d < B.len; d += 36) g.fx.glow(B.x + ux * d, B.y + uy * d, 12, 'warm', 0.4);

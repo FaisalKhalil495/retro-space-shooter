@@ -323,6 +323,58 @@ export function pistonPic(n, k) {
     return shapes(list, k);
   });
 }
+// Its fire: a puff of flame of radius r (0.25 steps; white-hot or orange
+// in its core), its middle at (0, 0). The breath is drawn as a stream of
+// these (painted once: far cheaper than filling discs every frame).
+export const FIRE_RAMP = ['#ffd27a', '#ff8a2a', '#e8601a', '#c8340e'];
+export function flamePic(r, hot, k) {
+  return kept(['flame', r, hot, k].join('|'), () =>
+    shapes([
+      { ell: [0, 0, r, r], col: FIRE_RAMP[3] },
+      { ell: [0, 0, r * 0.72, r * 0.72], col: FIRE_RAMP[2] },
+      { ell: [0, 0, Math.max(0.5, r * 0.38), Math.max(0.5, r * 0.38)], col: hot ? FIRE_RAMP[0] : FIRE_RAMP[1] },
+    ], k, false),
+  );
+}
+// A lava geyser's column of fire, h tall and 10 wide (its middle at x 5,
+// its foot at the bottom), in flicker frame f (0..3); drawn cut to the
+// height it has reached.
+export const GEYSER_W = 10;
+export function geyserPic(h, f, k) {
+  return kept(['geyser', h, f, k].join('|'), () => {
+    const W = GEYSER_W * k, H = h * k;
+    const hi = document.createElement('canvas');
+    hi.width = W;
+    hi.height = H;
+    const ctx = hi.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    const buf = new Uint32Array(img.data.buffer);
+    const C = FIRE_RAMP.map(hexRGB);
+    let seed = 7 + f * 131;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    const t = f * 0.06;
+    // (rows 1.5 game pixels tall, as it used to be drawn: a dark rim, an
+    // orange body and a hot flickering core)
+    for (let y0 = 0; y0 < h; y0 += 1.5) {
+      const y = h - y0;
+      const wob = Math.sin(y * 0.5 + t * 30) * 0.8;
+      const wd = 7 + Math.sin(y * 0.31 + t * 18) * 1.2;
+      const core = rnd() < 0.5 ? C[0] : C[1];
+      const bands = [[5 - wd / 2 + wob, wd, C[3]], [5 - wd / 3 + wob, wd * 0.667, C[2]], [5 - 1 + wob, 2, core]];
+      const ja = Math.max(0, Math.floor((h - y0 - 1.5) * k)), jb = Math.min(H, Math.ceil((h - y0) * k));
+      for (const [x, w, col] of bands) {
+        const ia = Math.max(0, Math.round((Math.round(x * 2) / 2) * k)), ib = Math.min(W, Math.round((Math.round(x * 2) / 2 + Math.round(w * 2) / 2) * k));
+        for (let j = ja; j < jb; j++) for (let i = ia; i < ib; i++) buf[j * W + i] = col;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const pic = document.createElement('canvas');
+    pic.width = GEYSER_W;
+    pic.height = h;
+    pic.hi = hi;
+    return pic;
+  });
+}
 // A slab of canyon rock for its rock wall, falling rocks and the tower it
 // throws: a rough lump w x h lit from the top-left (seed: its shape).
 export function rockPic(w, h, seed, k) {

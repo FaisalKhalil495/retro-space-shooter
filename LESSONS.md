@@ -787,6 +787,20 @@ rock, pickups reachable) before the first hand-over.
   listing what each stopped shot hit. And a fist moving to hover over
   you flew straight through you on the way (an unwarned hit): moving
   parts need their path checked, not just where they end up.
+- The owner then turned down the traced painting itself ("looks
+  horrible", "you just copy-paste the image"): they wanted the AI picture
+  as *inspiration*, and the game's own pixel art. Lesson: when the owner
+  brings an AI picture, ask whether it's the art or the idea; tracing it
+  gave a muddy shrunk painting, not pixel art. What worked: draw it by
+  code as clean shapes in flat tones lit from one side (a lit rim, a
+  shadow rim, a dome, a dark line where shapes overlap, a dark outline),
+  following the picture's forms, at 2 pixels a game pixel. My first two
+  passes of my own were blocky and turtle-like; they only came right once
+  I followed the forms of the design the owner liked instead of
+  inventing loose shapes, and I judged each pass honestly before
+  showing it. Three takes on one skeleton (bold, lean, armoured) made the
+  choice easy; "make it look scary" meant dark values, fire light from
+  inside, an open glowing mouth, longer spikes and claws.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
