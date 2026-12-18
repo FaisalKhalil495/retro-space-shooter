@@ -1,44 +1,47 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.43.0';
-import { sfx } from './audio.js?v=0.43.0';
-import { clamp } from './util.js?v=0.43.0';
-import { ROCK, METAL } from './gore.js?v=0.43.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.43.0';
-import { look } from './look.js?v=0.43.0';
-import { drawMortarRing } from './bullets.js?v=0.43.0';
-import { duskSpireImage } from './terrain.js?v=0.43.0';
-import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, eyePic, heartPic, pistonPic, rockPic, PISTON_LEN } from './stalkerpics.js?v=0.43.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.44.0';
+import { sfx } from './audio.js?v=0.44.0';
+import { clamp } from './util.js?v=0.44.0';
+import { ROCK, METAL } from './gore.js?v=0.44.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.44.0';
+import { look } from './look.js?v=0.44.0';
+import { drawMortarRing } from './bullets.js?v=0.44.0';
+import { duskSpireImage } from './terrain.js?v=0.44.0';
+import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, throatPic, heartPic, pistonPic, rockPic, flamePic, geyserPic, FIRE_RAMP, GEYSER_W, PISTON_LEN } from './stalkerpics.js?v=0.44.0';
 
 // THE MESA TITAN · THE RISEN CANYON — Rust Moon's boss in the new look
-// (owner, after v0.42.0: a new kind of boss in place of the Siege Crawler;
-// its look traced from the owner's own painting, design 2 "the stalker").
-// An invader war-giant of canyon stone on a machine skeleton, standing on
-// the canyon floor at the right: spiked stone plates on its back, a
-// skull-like head thrust forward, long arms whose forearms telescope out on
-// pistons to reach right across the screen.
+// (owner, after v0.42.0: a new kind of boss in place of the Siege Crawler).
+// Its look, "the Brute" (owner's pick, after v0.43.0, of three pixel-art
+// takes we drew ourselves, inspired by the owner's Nano Banana design): a
+// hulking giant of dark canyon stone with fire glowing through its cracks,
+// bone horns, burning eyes and a maw that hangs open over a glowing throat,
+// standing on the canyon floor at the right; long arms whose forearms
+// telescope out on pistons to reach right across the screen. It screams.
 //
 // Weak spots, at three heights, so you move all over:
 //   low: three crystals on each fist (a few hits each, +50). A fist with no
 //     crystals is broken (dark, no crystal attacks); they grow back 8 s
 //     later (6 s in stage 3), a glow creeping in. Fists are easiest to hit
 //     as they rest on the floor after a slam.
-//   high: its eye. Once a hand is broken it uses its eye beam, and its brow
-//     lifts while the beam charges, fires and a moment after: only then can
-//     the eye be hit, and the eye drains its health (with both hands broken,
-//     beams come more often).
+//   high: its mouth. Once a hand is broken it breathes fire: its jaw drops
+//     and its throat blazes while it draws breath, burns and a moment
+//     after: only then can its mouth be hit, and that drains its health
+//     (with both hands broken, it breathes fire more often).
 //   middle: stage 3, after its body slam it's winded for 2 s and a heart
 //     crystal glows open in its chest.
 // Attacks (every one warned; never more than two at once, the second a
 // second after the first):
-//   stage 1 (one at a time): fist slam, tower throw, crystal spray, arm
-//     swipe, eye beam.
-//   stage 2 (66%, "MY FUCKING HANDS!"; its chest cracks open, crystals grow
-//     back bigger): + rockfall clap, double slam; pairs every other round.
-//   stage 3 (33%, "I'LL BURY YOU IN STONE"): + body slam, fists that chase
-//     you (three slams in a row); pairs.
-// Rock and machine: rock dust and explosions, no blood.
+//   stage 1 (one at a time): fist slam, tower throw, crystal spray,
+//     backhand (its arm sweeps a marked arc), fire breath.
+//   stage 2 (66%, "MY FUCKING HANDS!"; seams of fire open across it,
+//     crystals grow back bigger): + rockfall clap, double slam, crushing
+//     grab; pairs every other round.
+//   stage 3 (33%, "I'LL BURY YOU IN STONE"; slabs break off it, the fire
+//     inside showing): + body slam, fists that chase you, lava geysers;
+//     pairs.
+// Rock and fire: rock dust and explosions, no blood.
 
 // ---------------------------------------------------------------- numbers
-const HP = 180;
+const HP = 165;
 const FOOT = 106; // its feet's undersides, from the top of its picture
 const SINK = 4; // (its feet sunk a little into the canyon floor)
 export const RIGHT = BOX.x1; // its right edge, from its picture's left
@@ -55,18 +58,26 @@ const EXT_MAX = 140; // how far a forearm telescopes out
 const SLAM_WARN = [0, 0.9, 0.8, 0.7];
 const SLAM_DROP = 0.16;
 const SLAM_REST = [0, 0.95, 0.85, 0.75];
-const BEAM_WARN = [0, 0.9, 0.8, 0.7];
+const BEAM_WARN = [0, 0.9, 0.8, 0.7]; // fire breath: drawing breath, its slice shown
 const BEAM_SWEEP = 1.0;
 const BEAM_WIDTH = [0, 0.5, 0.6, 0.7];
-const EYE_AFTER = 1.0; // its eye stays open after the beam
-const SWIPE_WARN = [0, 0.9, 0.8, 0.7];
+const OPEN_AFTER = 1.0; // its mouth stays open after the fire
+const SWEEP_WARN = [0, 0.9, 0.8, 0.7]; // backhand
+const SWEEP_TIME = 0.38;
+const SWEEP_ARC = 1.1; // radians it sweeps through
+const GRAB_TRACK = 0.55; // crushing grab: it follows you, then locks
+const GRAB_CLOSE = [0, 0.6, 0.6, 0.5]; // ...and the circle closes this long before the snap
+const GRAB_R = 9; // caught within this of where it snaps: crushed (3 blocks)
+const GEYSER_WARN = 0.85;
+const GEYSER_TIME = 0.65;
+const GEYSER_N = [0, 0, 4, 5];
+const JAW_OPEN = 0.45; // radians its jaw drops
 const SPRAY_WARN = [0, 0.5, 0.45, 0.4];
 const SPRAY_N = [0, 5, 6, 7];
 const CLAP_N = [0, 5, 6, 7];
 const WINDED = 2.0;
 const WAVE_H = 9; // a slam's dust wave (1 block)
 const WALL_H = 16; // the body slam's wall of rock
-const BAND = 6; // an arm swipe's band: this far either side of its line
 const SMOKE = ['#3a2a2a', '#4d3f45', '#5e4a44'];
 const SPARKS = ['#fff6c0', '#ffd448', '#f2a428'];
 
@@ -171,15 +182,18 @@ function pose(e, dt, g) {
   const hp = onT(PLACE.head.pivot);
   const ha = lean + e.head;
   put('head', hp, ha);
-  const browUp = turnPt(0, -e.brow, ha);
-  put('brow', { x: hp.x + browUp.x, y: hp.y + browUp.y }, ha);
+  const jo = turnPt(PLACE.jaw.pivot.x - PLACE.head.pivot.x, PLACE.jaw.pivot.y - PLACE.head.pivot.y, ha);
+  put('jaw', { x: hp.x + jo.x, y: hp.y + jo.y }, ha - e.open * JAW_OPEN);
+  put('brow', hp, ha);
   put('upperF', arms.F.S, arms.F.up, { side: 'F' });
   put('foreF', arms.F.F, arms.F.fore, { side: 'F', arm: arms.F });
   e.parts = parts;
   e.armsNow = arms;
-  // its eye and heart
-  const eo = turnPt(MARK.eye.x - PLACE.head.pivot.x, MARK.eye.y - PLACE.head.pivot.y, ha);
-  e.eyeAt = { x: hp.x + eo.x, y: hp.y + eo.y };
+  // its mouth (its throat, lower as the jaw drops) and heart
+  const eo = turnPt(MARK.mouth.x - PLACE.head.pivot.x, MARK.mouth.y - PLACE.head.pivot.y + e.open * 1.8, ha);
+  e.mouthAt = { x: hp.x + eo.x, y: hp.y + eo.y };
+  const ey = turnPt(MARK.eye.x - PLACE.head.pivot.x, MARK.eye.y - PLACE.head.pivot.y, ha);
+  e.eyesAt = { x: hp.x + ey.x, y: hp.y + ey.y };
   e.heartAt = onT(MARK.heart);
   // its crystals (base, tip and the angle from one to the other)
   e.crysAt = {};
@@ -210,14 +224,14 @@ function pose(e, dt, g) {
 // just stone (n: which piece). null: nothing.
 function thingAt(e, x, y) {
   const t = pieceAt(e, x, y);
-  // Its eye and heart are set back in its skull and chest (and its head
-  // hangs in front of its chest as it lies winded): while one is open, a
-  // shot at its height that meets stone in front of it counts as reaching
-  // it (lined up with the glow, it always gets there).
-  const eye = e.eyeOpen && Math.abs(y - e.eyeAt.y) <= 2.6 && x <= e.eyeAt.x + 3;
+  // Its throat and heart are set back in its mouth and chest (and its
+  // head hangs in front of its chest as it lies winded): while one is
+  // open, a shot at its height that meets stone in front of it counts as
+  // reaching it (lined up with the glow, it always gets there).
+  const eye = e.mouthOpen && Math.abs(y - e.mouthAt.y) <= 3 && x <= e.mouthAt.x + 3;
   const heart = e.heartOpen && Math.abs(y - e.heartAt.y) <= 4 && x <= e.heartAt.x + 4;
   if (t && t.what !== 'stone') return t;
-  if (eye && (t || Math.abs(x - e.eyeAt.x) <= 3)) return { what: 'eye' };
+  if (eye && (t || Math.abs(x - e.mouthAt.x) <= 3)) return { what: 'mouth' };
   if (heart && (t || Math.abs(x - e.heartAt.x) <= 4)) return { what: 'heart' };
   return t;
 }
@@ -270,7 +284,7 @@ function scan(e, x, y, w, h, shots) {
       if (!shots) return 'hit';
       e.hitWhat = t;
       if (t.what === 'crystal') return 'hit';
-      if (t.what === 'eye' || t.what === 'heart') return e.mode === 'fight' ? 'hit' : 'block';
+      if (t.what === 'mouth' || t.what === 'heart') return e.mode === 'fight' ? 'hit' : 'block';
       return 'block';
     }
   }
@@ -301,7 +315,8 @@ function breakCrystal(e, s, k, g) {
   g.score += 50;
   g.popups.push({ x: mx - 4, y: my - 8, text: '+50', t: 0.8 });
   if (broken(e, s)) {
-    e.beamDue = true; // (a hand broken: its eye beam comes next)
+    e.beamDue = true; // (a hand broken: its fire breath comes next)
+    sfx.scream('rage');
     e.regrow[s] = REGROW[e.phase];
     e.growT[s] = 0;
     sfx.crack();
@@ -494,92 +509,199 @@ const ATTACKS = {
     return a.t > warn + 0.5;
   },
 
-  // Arm swipe: red markers show the band its arm will strike along (aimed
-  // at you, out to the edge of the screen); then the forearm shoots out
-  // along it on its piston, holds and pulls back. Fly above or below.
-  swipe(e, a, dt, g) {
+  // Backhand: a red arc shows the slice its arm will sweep (from its
+  // shoulder out to just past you); its arm winds back, then shoots out
+  // straight on its piston and sweeps through it (2 blocks), and pulls
+  // back. Get out of the slice: further away, above or below it.
+  backhand(e, a, dt, g) {
     const s = a.side;
-    const warn = SWIPE_WARN[e.phase];
+    const warn = SWEEP_WARN[e.phase];
     const S = e.armsNow[s].S;
     if (!a.started) {
       a.started = true;
       const p = pc(g);
-      let ang = Math.atan2(p.y - S.y, p.x - S.x);
-      if (ang < 0) ang += Math.PI * 2;
-      a.ang = clamp(ang, Math.PI * 0.62, Math.PI * 1.32); // (always out to the left)
-      const end = rayEnd(g, S.x, S.y, a.ang);
-      a.len = Math.min(end.len, ARM[s].L1 + ARM[s].L2 + EXT_MAX);
-      a.band = { x: S.x, y: S.y, ang: a.ang, len: a.len };
-      e.bands.push(a.band);
+      let mid = Math.atan2(p.y - S.y, p.x - S.x);
+      if (mid < 0) mid += Math.PI * 2;
+      mid = clamp(mid, Math.PI * 0.62, Math.PI * 1.36); // (always out to the left)
+      a.dir = g.rand() < 0.5 ? 1 : -1;
+      a.a0 = mid - (a.dir * SWEEP_ARC) / 2;
+      a.a1 = mid + (a.dir * SWEEP_ARC) / 2;
+      a.R = clamp(Math.hypot(p.x - S.x, p.y - S.y) + 22, 40, ARM[s].L1 + ARM[s].L2 + EXT_MAX);
+      a.sweep = { x: S.x, y: S.y, a0: a.a0, a1: a.a1, R: a.R, dir: a.dir };
+      e.sweeps.push(a.sweep);
       a.warned = a.t;
       sfx.charge(warn);
     }
-    const ux = Math.cos(a.ang), uy = Math.sin(a.ang);
-    const back = ARM[s].L1 + ARM[s].L2 - 4;
+    const back = (ARM[s].L1 + ARM[s].L2) * 0.8;
     if (a.t < warn) {
-      reach(e, s, S.x + ux * back * 0.75, S.y + uy * back * 0.75 - 4, 200);
+      // (wound back, behind where the sweep begins)
+      const w = a.a0 - a.dir * 0.35;
+      reach(e, s, S.x + Math.cos(w) * back, S.y + Math.sin(w) * back, 220);
       return false;
     }
-    if (a.band) {
+    if (a.live === undefined) {
       a.live = a.t;
-      e.bands = e.bands.filter((b) => b !== a.band);
-      a.band = null;
+      a.prev = a.a0;
+      e.sweeps = e.sweeps.filter((w) => w !== a.sweep);
       sfx.cannon();
+      sfx.rumble();
     }
-    const out = 0.24;
     const t = a.t - warn;
-    const k = t < out ? t / out : t < out + 0.35 ? 1 : Math.max(0, 1 - (t - out - 0.35) / 0.45);
-    const d = back + (a.len - back) * k;
-    reach(e, s, S.x + ux * d, S.y + uy * d, Infinity);
-    if (t < out && g.rand() < 0.6) g.fx.spark(S.x + ux * d, S.y + uy * d, -ux * 40, -uy * 40, 0.25);
-    return t > out + 0.8;
+    const k = clamp(t / SWEEP_TIME, 0, 1);
+    const ang = a.a0 + (a.a1 - a.a0) * (k * k * (3 - 2 * k));
+    if (t <= SWEEP_TIME + 0.02) {
+      reach(e, s, S.x + Math.cos(ang) * a.R, S.y + Math.sin(ang) * a.R, Infinity);
+      // (anything inside the slice it has just swept is hit, however fast
+      // it moves)
+      if (g.playerVulnerable()) {
+        const P = pc(g);
+        const d = Math.hypot(P.x - S.x, P.y - S.y);
+        let pa = Math.atan2(P.y - S.y, P.x - S.x);
+        if (pa < 0) pa += Math.PI * 2;
+        const lo = Math.min(a.prev, ang) - 0.04, hi = Math.max(a.prev, ang) + 0.04;
+        if (d > 8 && d < a.R + 4 && pa >= lo && pa <= hi) g.hurtPlayer(2, e);
+      }
+      if (g.rand() < 0.7) g.fx.spark(S.x + Math.cos(ang) * a.R, S.y + Math.sin(ang) * a.R, -Math.sin(ang) * 40 * a.dir, Math.cos(ang) * 40 * a.dir, 0.25);
+      a.prev = ang;
+      return false;
+    }
+    return t > SWEEP_TIME + 0.75;
   },
 
-  // Eye beam (only once a hand is broken): its brow lifts and its eye
-  // blazes; two dotted guide lines show the slice it will sweep, centred on
-  // you; then the beam sweeps it (2 blocks). Rock towers stop it. Its eye
-  // can be hit from the moment the brow lifts until a moment after.
-  beam(e, a, dt, g) {
+  // Fire breath (only once a hand is broken): its jaw drops and its throat
+  // blazes as it draws breath; two dotted guide lines show the slice it
+  // will burn, centred on you; then a stream of fire sweeps it (2 blocks).
+  // Rock towers stop it. Its mouth can be hit from the moment its jaw drops
+  // until a moment after.
+  breath(e, a, dt, g) {
     const warn = BEAM_WARN[e.phase];
     const p = pc(g);
     if (!a.started) {
       a.started = true;
-      const mid = Math.atan2(p.y - e.eyeAt.y, p.x - e.eyeAt.x);
+      const mid = Math.atan2(p.y - e.mouthAt.y, p.x - e.mouthAt.x);
       const dir = g.rand() < 0.5 ? 1 : -1;
       const w = BEAM_WIDTH[e.phase];
       a.arc = { from: mid - (dir * w) / 2, to: mid + (dir * w) / 2 };
       e.guide = a.arc;
       a.warned = a.t;
-      sfx.charge(warn);
+      sfx.inhale(warn);
     }
     e.wantHead = clamp(norm((a.arc.from + a.arc.to) / 2 - Math.PI) * 0.6, -0.45, 0.35);
-    e.eyeWant = 1;
+    e.openWant = 1;
     if (a.t < warn) return false;
     e.guide = null;
     const k = clamp((a.t - warn) / BEAM_SWEEP, 0, 1);
     if (!a.on) {
       a.on = true;
       a.live = a.t;
-      sfx.beam(BEAM_SWEEP + 0.1);
+      sfx.fire(BEAM_SWEEP + 0.15);
     }
     if (a.t < warn + BEAM_SWEEP) {
       const ang = a.arc.from + (a.arc.to - a.arc.from) * k;
-      const m = e.eyeAt;
+      const m = e.mouthAt;
       const end = rayEnd(g, m.x, m.y, ang);
       e.beam = { x: m.x, y: m.y, ang, len: end.len };
       if (g.playerVulnerable()) {
         for (let d = 4; d < end.len; d += 2) {
-          if (g.touchesPlayer(m.x + Math.cos(ang) * d - 1.5, m.y + Math.sin(ang) * d - 1.5, 3, 3)) {
+          const r = fireR(d);
+          if (g.touchesPlayer(m.x + Math.cos(ang) * d - r, m.y + Math.sin(ang) * d - r, r * 2, r * 2)) {
             g.hurtPlayer(2, e);
             break;
           }
         }
       }
-      if (Math.floor(a.t * 30) % 3 === 0) g.burst(end.x, end.y, 1, 30, SPARKS);
+      if (Math.floor(a.t * 30) % 2 === 0) g.burst(end.x, end.y, 2, 40, FIRE);
       return false;
     }
     e.beam = null;
-    return a.t > warn + BEAM_SWEEP + EYE_AFTER;
+    return a.t > warn + BEAM_SWEEP + OPEN_AFTER;
+  },
+
+  // Crushing grab (stage 2+): a red circle closes in round you while its
+  // open claw looms over you, following you; then the circle locks where
+  // you are, shrinks, and the fist snaps shut on it: caught inside, you're
+  // crushed (3 blocks). Get out of the circle.
+  grab(e, a, dt, g) {
+    const s = a.side;
+    const p = pc(g);
+    if (!a.started) {
+      a.started = true;
+      a.ring = { x: p.x, y: p.y, r: 16, t: 0 };
+      e.grabs.push(a.ring);
+      a.warned = a.t;
+      sfx.growl();
+    }
+    const close = GRAB_CLOSE[e.phase];
+    if (a.t < GRAB_TRACK) {
+      a.ring.x += clamp(p.x - a.ring.x, -90 * dt, 90 * dt);
+      a.ring.y += clamp(p.y - a.ring.y, -90 * dt, 90 * dt);
+      reach(e, s, a.ring.x + 10, a.ring.y - 18, 300);
+      return false;
+    }
+    if (a.t < GRAB_TRACK + close) {
+      // (locked: the circle shrinks to where it will snap)
+      if (!a.locked) {
+        a.locked = true;
+        sfx.tick();
+      }
+      a.ring.r = 16 - (16 - GRAB_R) * ((a.t - GRAB_TRACK) / close);
+      reach(e, s, a.ring.x + 8, a.ring.y - 14, 120);
+      return false;
+    }
+    if (a.live === undefined) {
+      a.live = a.t;
+      e.grabs = e.grabs.filter((r) => r !== a.ring);
+      const P = pc(g);
+      if (g.playerVulnerable() && Math.hypot(P.x - a.ring.x, P.y - a.ring.y) <= GRAB_R) g.hurtPlayer(3, e);
+      g.shake = Math.max(g.shake, 5);
+      g.fx.flash(a.ring.x, a.ring.y, 16, 'warm', 0.7, 0.12);
+      g.fx.dust(a.ring.x, a.ring.y, 0.5, g.terrain.dust, false);
+      g.burst(a.ring.x, a.ring.y, 10, 60, ROCK);
+      sfx.snap();
+      sfx.stomp();
+    }
+    reach(e, s, a.ring.x, a.ring.y, Infinity);
+    return a.t > GRAB_TRACK + close + 0.45;
+  },
+
+  // Lava geysers (stage 3): it roars and cracks glow open in the canyon
+  // floor (the first under you, a "!" over each); then columns of fire
+  // burst up from them, floor to sky (2 blocks). Slip between them.
+  geysers(e, a, dt, g) {
+    const fy = g.terrain.floorY;
+    if (!a.started) {
+      a.started = true;
+      const p = pc(g);
+      a.cols = [clamp(p.x, 6, frontX(e) - 6)];
+      const n = GEYSER_N[e.phase] || 4;
+      for (let tries = 0; a.cols.length < n && tries < 80; tries++) {
+        const x = 6 + g.rand() * (frontX(e) - 12);
+        if (a.cols.every((c) => Math.abs(c - x) > 24)) a.cols.push(x);
+      }
+      a.vents = a.cols.map((x, i) => ({ x, t: -i * 0.09, on: 0 }));
+      for (const v of a.vents) e.vents.push(v);
+      a.cols.forEach((x, i) => g.later(i * 0.09, () => g.warn(x, fy - 10, GEYSER_WARN, 'up')));
+      a.warned = a.t;
+      sfx.rumble();
+      sfx.scream('rage');
+      e.shudder = 1.5;
+    }
+    for (const v of a.vents) {
+      v.t += dt;
+      const was = v.on;
+      v.on = v.t >= GEYSER_WARN && v.t < GEYSER_WARN + GEYSER_TIME ? 1 : 0;
+      if (v.on && !was) {
+        if (a.live === undefined) a.live = a.t;
+        g.shake = Math.max(g.shake, 3);
+        g.fx.flash(v.x, fy - 8, 18, 'warm', 0.8, 0.15);
+        sfx.explode(0.5);
+      }
+      if (v.on && g.playerVulnerable() && g.touchesPlayer(v.x - 3.5, HUD_H, 7, fy - HUD_H)) g.hurtPlayer(2, e);
+      if (v.on && g.rand() < 0.5) g.burst(v.x, HUD_H + g.rand() * (fy - HUD_H), 1, 40, FIRE);
+    }
+    const done = a.vents.every((v) => v.t >= GEYSER_WARN + GEYSER_TIME);
+    if (done) e.vents = e.vents.filter((v) => !a.vents.includes(v));
+    return done && a.t > GEYSER_WARN + GEYSER_TIME + 0.3;
   },
 
   // Rockfall clap (stage 2+): both hands rise overhead and clap with a
@@ -641,7 +763,7 @@ const ATTACKS = {
     if (!a.started) {
       a.started = true;
       a.warned = a.t;
-      sfx.roar();
+      sfx.scream('rage');
     }
     if (a.t < 0.8) {
       e.leanTo = 0.14;
@@ -691,8 +813,8 @@ function expand(name, g) {
   return [{ name }];
 }
 // What each attack keeps busy.
-const USES = { slam: ['arm'], throw: ['arm'], spray: ['arm'], swipe: ['arm'], beam: ['head'], clap: ['F', 'B'], double: ['F', 'B'], chase: ['F', 'B'], body: ['F', 'B', 'head', 'body'] };
-const BIG = new Set(['throw', 'swipe', 'clap', 'double', 'chase', 'body']); // (ones that fill the screen)
+const USES = { slam: ['arm'], throw: ['arm'], spray: ['arm'], backhand: ['arm'], grab: ['arm'], breath: ['head'], geysers: ['floor'], clap: ['F', 'B'], double: ['F', 'B'], chase: ['F', 'B'], body: ['F', 'B', 'head', 'body', 'floor'] };
+const BIG = new Set(['throw', 'backhand', 'clap', 'double', 'chase', 'body', 'geysers']); // (ones that fill the screen)
 
 // Picks its next round: one attack, or (stage 2 every other round, stage 3
 // mostly) one that fills the screen and one aimed at you, a second apart.
@@ -701,26 +823,26 @@ function startRound(e, g) {
   const ph = e.phase;
   const crystal = SIDES.filter((s) => whole(e, s) > 0);
   const nBroken = brokenHands(e);
-  const opts = [['slam', 2], ['throw', 2], ['swipe', 2]];
+  const opts = [['slam', 2], ['throw', 2], ['backhand', 2]];
   if (crystal.length) opts.push(['spray', 2]);
-  if (nBroken) opts.push(['beam', nBroken === 2 ? 6 : 4]);
-  if (ph >= 2) opts.push(['clap', 2], ['double', 2]);
-  if (ph >= 3) opts.push(['chase', 2]);
+  if (nBroken) opts.push(['breath', nBroken === 2 ? 6 : 4]);
+  if (ph >= 2) opts.push(['clap', 2], ['double', 2], ['grab', 2]);
+  if (ph >= 3) opts.push(['chase', 2], ['geysers', 2]);
   const choose = (list) => {
     const total = list.reduce((t, o) => t + o[1], 0);
     let r = g.rand() * total;
     for (const o of list) if ((r -= o[1]) <= 0) return o[0];
     return list[0][0];
   };
-  // Once a hand is broken it uses its eye beam: straight away, then every
+  // Once a hand is broken it breathes fire: straight away, then every
   // other round (every round but one in three with both hands broken).
   e.sinceBeam = (e.sinceBeam || 0) + 1;
   const beamNow = nBroken && (e.beamDue || e.sinceBeam > (nBroken === 2 ? 1 : 2));
   let first;
   if (ph === 3 && e.rounds % 4 === 0) first = 'body';
-  else if (beamNow) first = 'beam';
-  else first = choose(opts.filter((o) => o[0] !== e.last && o[0] !== 'beam'));
-  if (first === 'beam') {
+  else if (beamNow) first = 'breath';
+  else first = choose(opts.filter((o) => o[0] !== e.last && o[0] !== 'breath'));
+  if (first === 'breath') {
     e.beamDue = false;
     e.sinceBeam = 0;
   }
@@ -747,7 +869,7 @@ function startRound(e, g) {
   const pair = first !== 'body' && (ph === 3 ? g.rand() < 0.75 : ph === 2 && e.rounds % 2 === 0);
   if (pair) {
     // (one big one and one aimed at you; never two big ones)
-    const aimed = [['slam', 2], ['spray', 2], ['beam', nBroken ? 4 + nBroken : 0]].filter((o) => o[1] > 0 && (BIG.has(first) || o[0] !== first));
+    const aimed = [['slam', 2], ['spray', 2], ['grab', ph >= 2 ? 2 : 0], ['breath', nBroken ? 4 + nBroken : 0]].filter((o) => o[1] > 0 && (BIG.has(first) || o[0] !== first));
     const list = BIG.has(first) ? aimed.filter((o) => (o[0] === 'spray' ? crystal.length : true)) : opts.filter((o) => BIG.has(o[0]) && o[0] !== 'chase');
     const second = list.length ? choose(list) : null;
     const busy = new Set(taken);
@@ -814,6 +936,7 @@ export const MESA_TITAN_TYPE = {
     const k = look.k;
     for (const n of Object.keys(PLACE)) piece(n, k);
     piece('brow', k);
+    piece('jaw', k);
     piece('torso', k, 1);
     piece('torso', k, 2);
     // (its body and head turned to each stage's lean)
@@ -821,6 +944,7 @@ export const MESA_TITAN_TYPE = {
       turned('torso', LEAN[ph], k, ph - 1);
       turned('head', LEAN[ph], k);
       turned('brow', LEAN[ph], k);
+      turned('jaw', LEAN[ph], k);
     }
     for (const s of [1, 1.25]) {
       for (const L of ARM.F.marks.concat(ARM.B.marks)) {
@@ -832,13 +956,18 @@ export const MESA_TITAN_TYPE = {
     crystalPic(0, 0, 'stub', k);
     shardPic(k);
     for (let o = 1; o <= 3; o++) {
-      eyePic(o, k);
-      eyePic(o, k, true);
+      throatPic(o, k);
+      throatPic(o, k, true);
       heartPic(o, k);
       heartPic(o, k, true);
     }
     for (let n = 0; n < 3; n++) pistonPic(n, k);
     for (let i = 1; i <= 5; i++) rockPic(6, 5, i, k);
+    for (let r = FLAME_MIN; r <= FLAME_MAX; r += 0.25) {
+      flamePic(r, true, k);
+      flamePic(r, false, k);
+    }
+    for (let f = 0; f < 4; f++) geyserPic(GEYSER_H, f, k);
     for (let i = 1; i <= TOWER_LOOKS; i++) towerPic(i, k);
     for (let i = 0; i < 6; i++) rockPic(7 + (i % 3), 6 + (i % 4) * 2, 30 + i, k);
   },
@@ -859,9 +988,8 @@ export const MESA_TITAN_TYPE = {
     e.leanRate = 1.6;
     e.head = 0;
     e.wantHead = 0;
-    e.brow = 0;
-    e.eye = 0;
-    e.eyeOpen = false;
+    e.open = 0;
+    e.mouthOpen = false;
     e.heart = 0;
     e.heartOpen = false;
     e.shudder = 0;
@@ -880,11 +1008,14 @@ export const MESA_TITAN_TYPE = {
     e.idle = 1;
     e.rings = [];
     e.waves = [];
-    e.bands = [];
+    e.sweeps = [];
+    e.grabs = [];
+    e.vents = [];
     e.wall = null;
     e.guide = null;
     e.beam = null;
     e.hitWhat = null;
+    e.open = 0;
     pose(e, 0, g);
   },
 
@@ -894,7 +1025,7 @@ export const MESA_TITAN_TYPE = {
     e.want.B = null;
     e.hot.F = 0;
     e.hot.B = 0;
-    e.eyeWant = 0;
+    e.openWant = 0;
     e.heartWant = 0;
     e.wantHead = 0;
     e.shudder = Math.max(0, e.shudder - dt * 2);
@@ -930,7 +1061,7 @@ export const MESA_TITAN_TYPE = {
           if (g.rand() < 0.12) g.fx.dust(e.x + 20 + g.rand() * 50, g.terrain.floorY - 2, 0.7, g.terrain.dust);
         }
         if (e.sink <= 0 && e.timer > 1.2) {
-          sfx.roar();
+          sfx.scream('big');
           g.shake = 6;
           e.shudder = 2;
           set('intro');
@@ -970,7 +1101,7 @@ export const MESA_TITAN_TYPE = {
             done = false;
             if ((a.wait -= dt) > 0) continue;
             a.t += dt;
-            if (a.name === 'body' || a.name === 'beam') still = true;
+            if (a.name === 'body' || a.name === 'breath') still = true;
             if (ATTACKS[a.name](e, a, dt, g)) a.done = true;
           }
           if (!still) wade(e, dt, g, 0.35);
@@ -1002,9 +1133,8 @@ export const MESA_TITAN_TYPE = {
       if (Math.abs(e.lean - e.leanTo) < 0.01) e.leanRate = 1.6;
     }
     e.head = toward(e.head, e.wantHead, 1.4, dt);
-    e.eye = toward(e.eye, e.eyeWant, 4, dt);
-    e.brow = e.eye * 3.4;
-    e.eyeOpen = e.mode === 'fight' && e.eye > 0.35;
+    e.open = toward(e.open, e.openWant, 4, dt);
+    e.mouthOpen = e.mode === 'fight' && e.open > 0.35;
     e.heart = toward(e.heart, e.heartWant, 3, dt);
     e.heartOpen = e.mode === 'fight' && e.heart > 0.4;
     if (e.mode !== 'dying' && e.mode !== 'enter') legs(e, dt);
@@ -1022,7 +1152,7 @@ export const MESA_TITAN_TYPE = {
   // Rockets and bonus items aim at whichever weak spot is open, else its
   // nearest crystal, else its eye.
   aimPoint(e) {
-    if (e.eyeOpen) return e.eyeAt;
+    if (e.mouthOpen) return e.mouthAt;
     if (e.heartOpen) return e.heartAt;
     if (e.crysAt) {
       for (const s of SIDES) {
@@ -1033,11 +1163,11 @@ export const MESA_TITAN_TYPE = {
         }
       }
     }
-    return e.eyeAt || { x: e.x + 20, y: e.y + 30 };
+    return e.mouthAt || { x: e.x + 20, y: e.y + 30 };
   },
 
   voicePoint(e) {
-    return e.eyeAt ? { x: e.eyeAt.x - 3, y: e.eyeAt.y + 6 } : { x: e.x + 20, y: e.y + 36 };
+    return e.mouthAt ? { x: e.mouthAt.x - 3, y: e.mouthAt.y + 6 } : { x: e.x + 20, y: e.y + 36 };
   },
 
   // Supply pods fly in high, over its head.
@@ -1071,7 +1201,7 @@ export const MESA_TITAN_TYPE = {
   },
 
   isVulnerable(e) {
-    return e.mode === 'fight' && (e.eyeOpen || e.heartOpen);
+    return e.mode === 'fight' && (e.mouthOpen || e.heartOpen);
   },
 
   hitTest(e, x, y, w, h) {
@@ -1096,7 +1226,7 @@ export const MESA_TITAN_TYPE = {
           }
         });
       }
-      return e.eyeOpen || e.heartOpen ? false : any;
+      return e.mouthOpen || e.heartOpen ? false : any;
     }
     const t = e.hitWhat;
     if (!t || t.what !== 'crystal') return false;
@@ -1112,6 +1242,7 @@ export const MESA_TITAN_TYPE = {
   onHit(e, g, x, y) {
     g.burst(x, y, 3, 50, SPARKS);
     g.fx.flash(x, y, 10, 'amber', 0.6, 0.1);
+    if (e.hp > 0) sfx.scream('pain'); // (a pained shriek; the sound holds back if it just shrieked)
     const next = e.phase === 1 && e.hp <= e.maxHp * 0.66 ? 2 : e.phase === 2 && e.hp <= e.maxHp * 0.33 ? 3 : 0;
     if (!next || e.hp <= 0) return;
     e.phase = next;
@@ -1122,7 +1253,9 @@ export const MESA_TITAN_TYPE = {
     e.rounds = 0;
     e.beam = null;
     e.guide = null;
-    e.bands = [];
+    e.sweeps = [];
+    e.grabs = [];
+    e.vents = [];
     e.leanTo = LEAN[next];
     // Stone bursts off it as its chest cracks open; its crystals grow back
     // (bigger) on both hands.
@@ -1137,7 +1270,7 @@ export const MESA_TITAN_TYPE = {
       regrowAll(e, s);
     }
     sfx.crack();
-    sfx.roar();
+    sfx.scream('big');
     g.shake = 8;
     g.flash = 0.12;
     g.say(e, MESA_TITAN_TYPE.stageLines[next], 'roar');
@@ -1156,10 +1289,16 @@ export const MESA_TITAN_TYPE = {
     ctx.rect(-40, 0, VIEW_W + 80, fy + 1);
     ctx.clip();
     for (const P of e.parts) {
-      if (e.headOff && (P.n === 'head' || P.n === 'brow')) continue; // (fallen: drawn below)
+      if (e.headOff && (P.n === 'head' || P.n === 'brow' || P.n === 'jaw')) continue; // (fallen: drawn below)
       if (P.n === 'foreF' || P.n === 'foreB') drawPiston(ctx, P.arm, k, sk, shake);
+      if (P.n === 'head' && e.open > 0.05) {
+        // (the fire in its throat, behind its fangs, showing as its jaw drops)
+        const o = 1 + Math.min(2, Math.floor(e.open * 3));
+        const pic2 = throatPic(o, k, e.flash > 0 && e.hitWhat && e.hitWhat.what === 'mouth');
+        ctx.drawImage(pic2, sk(e.mouthAt.x) + pic2.ox + shake, sk(e.mouthAt.y) + pic2.oy, pic2.width, pic2.height);
+      }
       // (its body and head at the stage's lean: painted already turned)
-      const still = (P.n === 'torso' || ((P.n === 'head' || P.n === 'brow') && e.head === 0)) && e.lean === LEAN[e.phase] && e.mode !== 'dying';
+      const still = (P.n === 'torso' || ((P.n === 'head' || P.n === 'brow' || (P.n === 'jaw' && !e.open)) && e.head === 0)) && e.lean === LEAN[e.phase] && e.mode !== 'dying';
       if (still || !P.a) {
         const pic = still ? turned(P.n, P.a, k, P.look || 0) : piece(P.n, k, P.look || 0);
         ctx.drawImage(pic, sk(P.x + pic.ox) + shake, sk(P.y + pic.oy), pic.width, pic.height);
@@ -1177,11 +1316,6 @@ export const MESA_TITAN_TYPE = {
         ctx.drawImage(h, sk(e.heartAt.x) + h.ox + shake, sk(e.heartAt.y) + h.oy, h.width, h.height);
         g.fx.glow(e.heartAt.x, e.heartAt.y, 14 + e.heart * 10, 'amber', 0.5 * e.heart);
       }
-      if (P.n === 'head' && e.eye > 0.05) {
-        const o = 1 + Math.min(2, Math.floor(e.eye * 3));
-        const pic2 = eyePic(o, k, e.flash > 0 && e.hitWhat && e.hitWhat.what === 'eye');
-        ctx.drawImage(pic2, sk(e.eyeAt.x) + pic2.ox + shake, sk(e.eyeAt.y) + pic2.oy, pic2.width, pic2.height);
-      }
       if (P.n === 'foreF' || P.n === 'foreB') drawCrystals(e, ctx, P.side, k, sk, shake, g);
     }
     if (e.headOff) {
@@ -1194,13 +1328,22 @@ export const MESA_TITAN_TYPE = {
       ctx.restore();
     }
     ctx.restore();
-    // its lights: its eye, the seam in its chest
-    if (e.eyeAt && !e.headOff) g.fx.glow(e.eyeAt.x, e.eyeAt.y, 8 + e.eye * 14, e.eye > 0.3 ? 'hot' : 'amber', 0.3 + e.eye * 0.4);
+    // its lights: its burning eye (blazing when it's angry), its throat,
+    // its chest
+    if (e.mouthAt && !e.headOff) {
+      const rage = e.phase - 1 + (e.mode === 'transition' ? 1 : 0);
+      g.fx.glow(e.eyesAt.x, e.eyesAt.y, 7 + rage * 2 + Math.sin(g.time * 7) * 1.2, 'red', 0.5 + rage * 0.12);
+      g.fx.glow(e.mouthAt.x, e.mouthAt.y, 7 + e.open * 14, e.open > 0.3 ? 'hot' : 'warm', 0.25 + e.open * 0.45);
+      const T = e.parts.find((q) => q.n === 'torso');
+      g.fx.glow(T.x - 8, T.y - 30, 12 + Math.sin(g.time * 3) * 2, 'warm', 0.18 + e.phase * 0.06);
+    }
     // warnings and hazards (never hidden by the floor)
     for (const r of e.rings) drawMortarRing(ctx, r.x, r.y, Math.max(0, 1 - r.t / r.life), g.time);
-    for (const b of e.bands) drawBand(ctx, b, g);
-    if (e.guide) drawGuides(ctx, e.eyeAt, e.guide, g);
-    if (e.beam) drawBeam(ctx, e.beam, g);
+    for (const w of e.sweeps) drawSweep(ctx, w, g);
+    for (const r of e.grabs) drawGrab(ctx, r, g);
+    drawVents(ctx, e.vents, g, k);
+    if (e.guide) drawGuides(ctx, e.mouthAt, e.guide, g);
+    if (e.beam) drawFire(ctx, e.beam, g);
     drawWaves(e, ctx, g);
     if (e.wall) drawWall(ctx, e.wall, g, k, sk);
   },
@@ -1248,38 +1391,109 @@ function dotted(ctx, x0, y0, a, len, col, gap = 2, from = 0) {
   const ux = Math.cos(a), uy = Math.sin(a);
   for (let d = from; d < len; d += gap) ctx.fillRect(Math.round((x0 + ux * d) * 2) / 2 - 0.5, Math.round((y0 + uy * d) * 2) / 2 - 0.5, 1, 1);
 }
-function drawBand(ctx, b, g) {
+// The backhand's slice: dotted lines out from its shoulder at each end,
+// a dotted arc where its reach ends, arrowheads the way it will sweep.
+function drawSweep(ctx, w, g) {
   const on = Math.floor(g.time * 12) % 2 === 0;
   const col = on ? '#ff6a4a' : '#c8402f';
-  const nx = -Math.sin(b.ang), ny = Math.cos(b.ang);
-  for (const side of [-1, 1]) dotted(ctx, b.x + nx * BAND * side, b.y + ny * BAND * side, b.ang, b.len, col, 2.5, 14);
-  // arrowheads along it, the way the arm will strike
+  dotted(ctx, w.x, w.y, w.a0, w.R, col, 2.5, 10);
+  dotted(ctx, w.x, w.y, w.a1, w.R, col, 2.5, 10);
   ctx.fillStyle = col;
-  const ux = Math.cos(b.ang), uy = Math.sin(b.ang);
-  for (let d = 30 + ((g.time * 60) % 24); d < b.len - 4; d += 24) {
-    const x = b.x + ux * d, y = b.y + uy * d;
-    for (const side of [-1, 1]) for (let j = 1; j <= 3; j++) ctx.fillRect(Math.round((x - ux * j * 1.2 + nx * side * j * 1.2) * 2) / 2 - 0.5, Math.round((y - uy * j * 1.2 + ny * side * j * 1.2) * 2) / 2 - 0.5, 1, 1);
+  const n = Math.ceil((Math.abs(w.a1 - w.a0) * w.R) / 2.5);
+  for (let i = 0; i <= n; i++) {
+    const a = w.a0 + ((w.a1 - w.a0) * i) / n;
+    ctx.fillRect(Math.round((w.x + Math.cos(a) * w.R) * 2) / 2 - 0.5, Math.round((w.y + Math.sin(a) * w.R) * 2) / 2 - 0.5, 1, 1);
+  }
+  // (arrowheads part-way out, moving the way it sweeps)
+  const f = (g.time * 0.9) % 1;
+  for (const r of [w.R * 0.55, w.R * 0.8]) {
+    const a = w.a0 + (w.a1 - w.a0) * f;
+    const x = w.x + Math.cos(a) * r, y = w.y + Math.sin(a) * r;
+    const tx = -Math.sin(a) * Math.sign(w.a1 - w.a0), ty = Math.cos(a) * Math.sign(w.a1 - w.a0);
+    const nx = Math.cos(a), ny = Math.sin(a);
+    for (let j = 0; j <= 3; j++) {
+      for (const side of [-1, 1]) ctx.fillRect(Math.round((x - tx * j + nx * side * j) * 2) / 2 - 0.5, Math.round((y - ty * j + ny * side * j) * 2) / 2 - 0.5, 1, 1);
+    }
   }
 }
+// The crushing grab's circle: red dashes closing in, a cross in the middle.
+function drawGrab(ctx, r, g) {
+  const on = Math.floor(g.time * 14) % 2 === 0;
+  const col = on ? '#ff6a4a' : '#c8402f';
+  const n = Math.max(12, Math.round(r.r * 2.2));
+  for (const [wd, c] of [[1.6, '#080406'], [1, col]]) {
+    ctx.fillStyle = c;
+    for (let i = 0; i < n; i++) {
+      if (i % 3 === 2) continue;
+      const a = (i / n) * Math.PI * 2 + g.time * 1.5;
+      ctx.fillRect(Math.round((r.x + Math.cos(a) * r.r) * 2) / 2 - wd / 2, Math.round((r.y + Math.sin(a) * r.r) * 2) / 2 - wd / 2, wd, wd);
+    }
+  }
+  ctx.fillStyle = col;
+  ctx.fillRect(Math.round(r.x * 2) / 2 - 2, Math.round(r.y * 2) / 2 - 0.5, 4, 1);
+  ctx.fillRect(Math.round(r.x * 2) / 2 - 0.5, Math.round(r.y * 2) / 2 - 2, 1, 4);
+}
+// Lava geysers: cracks glowing open in the floor, then columns of fire.
+const FIRE = FIRE_RAMP;
+const GEYSER_H = Math.ceil(VIEW_H - 14 - HUD_H); // (Rust Moon's floor is 14 tall)
+const FLAME_MIN = 1, FLAME_MAX = 5.5;
+function drawVents(ctx, vents, g, k) {
+  if (!vents.length) return;
+  const fy = g.terrain.floorY;
+  for (const v of vents) {
+    if (v.t < 0) continue;
+    if (!v.on && v.t < GEYSER_WARN) {
+      // (the crack: brighter and wider as it's about to burst)
+      const f = v.t / GEYSER_WARN;
+      const hw = 2 + f * 3;
+      for (let i = -hw; i <= hw; i += 0.5) {
+        const j = Math.abs(Math.sin(i * 2.7 + v.x)) * 1.5;
+        ctx.fillStyle = Math.floor(g.time * 16) % 2 && f > 0.6 ? FIRE[0] : FIRE[1 + Math.floor((1 - f) * 2)];
+        ctx.fillRect(Math.round((v.x + i) * 2) / 2, fy - 0.5 - j, 0.5, 1 + j);
+      }
+      if (Math.random() < 0.5) {
+        ctx.fillStyle = FIRE[1];
+        ctx.fillRect(Math.round((v.x + (Math.random() - 0.5) * 6) * 2) / 2, fy - 2 - Math.random() * 8 * f, 0.5, 0.5);
+      }
+      g.fx.glow(v.x, fy - 1, 6 + f * 8, 'warm', 0.25 + f * 0.3);
+      continue;
+    }
+    if (!v.on) continue;
+    // (the column: a flickering pillar of fire, white-hot in the middle;
+    // one picture painted once, cut to the height it has reached)
+    const age = v.t - GEYSER_WARN;
+    const top = Math.max(HUD_H, fy - age * 600);
+    const H = Math.ceil(fy - HUD_H);
+    const pic = geyserPic(H, Math.floor(g.time * 20 + v.x) & 3, k);
+    const hh = fy - top;
+    if (hh > 0.5) ctx.drawImage(pic, 0, H - hh, GEYSER_W, hh, Math.round((v.x - GEYSER_W / 2) * 2) / 2, top, GEYSER_W, hh);
+    g.fx.glow(v.x, (fy + top) / 2, 18, 'warm', 0.5);
+  }
+}
+// How wide the fire breath is, d pixels from its mouth (its drawing covers
+// the area that hurts).
+const fireR = (d) => Math.min(4.5, 1.2 + d * 0.03);
 function drawGuides(ctx, m, arc, g) {
   const on = Math.floor(g.time * 12) % 2 === 0;
   for (const a of [arc.from, arc.to]) dotted(ctx, m.x, m.y, a, 240, on ? '#ff6a4a' : '#c8402f', 2.5, 5);
 }
-function drawBeam(ctx, B, g) {
+// Its fire breath: a roaring stream widening from its mouth, white-hot in
+// its core, flickering.
+function drawFire(ctx, B, g) {
   const ux = Math.cos(B.ang), uy = Math.sin(B.ang);
-  ctx.save();
-  ctx.lineCap = 'round';
-  for (const [w, c] of [[4.5, 'rgba(242,138,22,0.35)'], [3, '#f28a16'], [1.8, '#ffd040'], [0.8, '#fff6c0']]) {
-    ctx.strokeStyle = c;
-    ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(B.x, B.y);
-    ctx.lineTo(B.x + ux * B.len, B.y + uy * B.len);
-    ctx.stroke();
+  const k = look.k;
+  // (puffs painted once: each at least as wide as the stream that hurts,
+  // close enough together to leave no gaps)
+  for (let d = 2; d < B.len; ) {
+    const R = fireR(d);
+    const r = Math.min(FLAME_MAX, Math.round(R * (1 + Math.random() * 0.25) * 4) / 4 + 0.25);
+    const pic = flamePic(Math.max(FLAME_MIN, r), d < B.len * 0.6, k);
+    const x = B.x + ux * d + (Math.random() - 0.5) * 0.6, y = B.y + uy * d + (Math.random() - 0.5) * 0.6;
+    ctx.drawImage(pic, Math.round((x + pic.ox) * k) / k, Math.round((y + pic.oy) * k) / k, pic.width, pic.height);
+    d += Math.max(1.2, R * 0.6);
   }
-  ctx.restore();
-  g.fx.glow(B.x + ux * B.len, B.y + uy * B.len, 12, 'amber', 0.6);
-  for (let d = 20; d < B.len; d += 40) g.fx.glow(B.x + ux * d, B.y + uy * d, 10, 'amber', 0.35);
+  g.fx.glow(B.x + ux * B.len, B.y + uy * B.len, 14, 'warm', 0.6);
+  for (let d = 20; d < B.len; d += 36) g.fx.glow(B.x + ux * d, B.y + uy * d, 12, 'warm', 0.4);
 }
 function drawWaves(e, ctx, g) {
   const fy = g.terrain.floorY;
@@ -1336,9 +1550,11 @@ function drawShard(ctx, s, snap) {
 function dying(e, dt, g) {
   e.beam = null;
   e.guide = null;
-  e.bands = [];
+  e.sweeps = [];
+  e.grabs = [];
+  e.vents = [];
   e.rings = [];
-  e.eyeOpen = false;
+  e.mouthOpen = false;
   e.heartOpen = false;
   e.shudder = 1.5;
   e.stageLook = 2;
@@ -1362,6 +1578,7 @@ function dying(e, dt, g) {
       e.regrow[s] = 99;
     }
     sfx.shatter();
+    sfx.scream('death');
   });
   e.boom = (e.boom || 0) - dt;
   if (e.boom <= 0 && e.timer < 2.6) {

@@ -1,12 +1,12 @@
-import { STALKER_K, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.43.0';
+import { STALKER_K, STALKER_CH, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.44.0';
 
-// The Mesa Titan's pictures (the new look): its pieces, baked from the
-// owner's painting (js/stalkerart.js, 4 pixels a game pixel), painted at
-// the look's fineness and turned about their pivots as they're drawn.
+// The Mesa Titan's pictures (the new look): its pieces, our own pixel art
+// ("the Brute", baked into js/stalkerart.js at 4 pixels a game pixel),
+// painted at the look's fineness and turned about their pivots as they're
+// drawn.
 //
-// Places are in game pixels from the picture's own origin (the painting's
-// top-left corner, scaled to the game); the fight moves the whole Titan by
-// where it stands.
+// Places are in game pixels from the drawing's own origin; the fight moves
+// the whole Titan by where it stands.
 
 const B = STALKER_K;
 const RGB = STALKER_PAL.map((h) => {
@@ -14,12 +14,12 @@ const RGB = STALKER_PAL.map((h) => {
   // (in the byte order canvas pixel data uses)
   return (255 << 24) | ((v & 0xff) << 16) | (v & 0xff00) | (v >> 16);
 });
-const GLOW = [8, 9, 10, 11]; // the glow colours in STALKER_PAL
 const g = (p) => ({ x: p[0] / B, y: p[1] / B });
 
 // Places on it, in game pixels.
 export const PLACE = Object.fromEntries(Object.entries(STALKER_PLACES).map(([n, P]) => [n, { pivot: g(P.pivot), to: P.to ? g(P.to) : null }]));
 export const MARK = {
+  mouth: g(STALKER_MARKS.mouth),
   eye: g(STALKER_MARKS.eye),
   heart: g(STALKER_MARKS.heart),
   crystalsF: STALKER_MARKS.crystalsF.map(([t, b]) => ({ tip: g(t), base: g(b) })),
@@ -30,6 +30,7 @@ export const BOX = (() => {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const n of Object.keys(PLACE)) {
     const G = STALKER_GRID[n];
+    if (!G) continue;
     x0 = Math.min(x0, G.gx / B);
     y0 = Math.min(y0, G.gy / B);
     x1 = Math.max(x1, (G.gx + G.w) / B);
@@ -53,7 +54,7 @@ function grid(name) {
       let n = 0;
       while (p < r.length && r.charCodeAt(p) >= 48 && r.charCodeAt(p) <= 57) n = n * 10 + (r.charCodeAt(p++) - 48);
       n = n || 1;
-      const c = ch === '.' ? 0 : ch.charCodeAt(0) - 64;
+      const c = ch === '.' ? 0 : STALKER_CH.indexOf(ch) + 1;
       v.fill(c, j * G.w + i, j * G.w + i + n);
       i += n;
     }
@@ -61,43 +62,9 @@ function grid(name) {
   grids[name] = { ...G, v };
   return grids[name];
 }
-// Its body with the cracks of each stage: 1 cracks of light across it, 2
-// more and wider (drawn into the baked grid, only on its stone).
-function torsoGrid(stage) {
-  const key = 'torso' + stage;
-  if (grids[key]) return grids[key];
-  const T = grid('torso');
-  const v = T.v.slice();
-  const lines = [...STALKER_MARKS.cracks, ...(stage > 1 ? STALKER_MARKS.cracks3 : [])];
-  const wide = stage > 1 ? 1.6 : 1.2; // (half widths, in baked pixels)
-  for (const line of lines) {
-    for (let s = 0; s < line.length - 1; s++) {
-      const [ax, ay] = line[s];
-      const [bx, by] = line[s + 1];
-      const len = Math.hypot(bx - ax, by - ay);
-      for (let t = 0; t <= len; t += 0.5) {
-        const x = ax + ((bx - ax) * t) / len - T.gx;
-        const y = ay + ((by - ay) * t) / len - T.gy;
-        for (let dy = -3; dy <= 3; dy++) {
-          for (let dx = -3; dx <= 3; dx++) {
-            const i = Math.floor(x + dx), j = Math.floor(y + dy);
-            if (i < 0 || j < 0 || i >= T.w || j >= T.h) continue;
-            const o = j * T.w + i;
-            if (!v[o] || v[o] === 13) continue; // (clear, or its outline)
-            const d = Math.hypot(dx, dy);
-            const lit = v[o] - 1 >= GLOW[0]; // (already glowing)
-            if (d <= wide * 0.5) v[o] = 1 + GLOW[0];
-            else if (d <= wide) {
-              if (v[o] !== 1 + GLOW[0]) v[o] = 1 + GLOW[1];
-            } else if (d <= wide + 1.2 && !lit) v[o] = 1 + GLOW[3];
-          }
-        }
-      }
-    }
-  }
-  grids[key] = { ...T, v };
-  return grids[key];
-}
+// Its body in each stage's look (baked: 1 seams of fire opened across
+// it, 2 slabs broken off with the fire inside showing).
+const torsoGrid = (stage) => grid(stage ? 'torso' + stage : 'torso');
 
 // A piece's picture at fineness k (its .hi the sharp one; look: the body's
 // stage cracks), and where its top-left corner is from its pivot (game
@@ -315,15 +282,16 @@ export function shardPic(k) {
     ], k),
   );
 }
-// Its eye open (o 1..3: how wide), its middle at (0, 0).
-export function eyePic(o, k, pale = false) {
-  return kept(['eye', o, k, pale].join('|'), () => {
-    const rx = 1.4 + o * 0.6, ry = 0.9 + o * 0.45;
+// The fire in its throat as its jaw drops (o 1..3: how open), its middle
+// at (0, 0).
+export function throatPic(o, k, pale = false) {
+  return kept(['throat', o, k, pale].join('|'), () => {
+    const rx = 5 + o * 0.6, ry = 0.9 + o * 1.1;
     return shapes([
-      { ell: [0, 0, rx, ry], col: pale ? '#fffbe8' : '#f29a20' },
-      { ell: [0, -0.1, rx * 0.72, ry * 0.7], col: pale ? '#ffffff' : '#ffd040' },
-      { ell: [0, 0, rx * 0.35, ry * 0.55], col: '#fff6c0' },
-    ], k);
+      { ell: [0, 0, rx, ry], col: pale ? '#fffbe8' : '#c8340e' },
+      { ell: [-0.4, 0.1, rx * 0.75, ry * 0.7], col: pale ? '#ffffff' : '#ff8a2a' },
+      { ell: [-0.8, 0.2, rx * 0.4, ry * 0.4], col: '#ffd27a' },
+    ], k, false);
   });
 }
 // The crystal heart in its chest (stage 3), open (o 1..3) and glowing; its
@@ -353,6 +321,58 @@ export function pistonPic(n, k) {
     ];
     for (let x = 6; x < PISTON_LEN; x += 9) list.push({ poly: [[x, -w * 0.25], [x + 1, -w * 0.25], [x + 1, w], [x, w]], col: n ? '#f28a16' : '#1c181c' });
     return shapes(list, k);
+  });
+}
+// Its fire: a puff of flame of radius r (0.25 steps; white-hot or orange
+// in its core), its middle at (0, 0). The breath is drawn as a stream of
+// these (painted once: far cheaper than filling discs every frame).
+export const FIRE_RAMP = ['#ffd27a', '#ff8a2a', '#e8601a', '#c8340e'];
+export function flamePic(r, hot, k) {
+  return kept(['flame', r, hot, k].join('|'), () =>
+    shapes([
+      { ell: [0, 0, r, r], col: FIRE_RAMP[3] },
+      { ell: [0, 0, r * 0.72, r * 0.72], col: FIRE_RAMP[2] },
+      { ell: [0, 0, Math.max(0.5, r * 0.38), Math.max(0.5, r * 0.38)], col: hot ? FIRE_RAMP[0] : FIRE_RAMP[1] },
+    ], k, false),
+  );
+}
+// A lava geyser's column of fire, h tall and 10 wide (its middle at x 5,
+// its foot at the bottom), in flicker frame f (0..3); drawn cut to the
+// height it has reached.
+export const GEYSER_W = 10;
+export function geyserPic(h, f, k) {
+  return kept(['geyser', h, f, k].join('|'), () => {
+    const W = GEYSER_W * k, H = h * k;
+    const hi = document.createElement('canvas');
+    hi.width = W;
+    hi.height = H;
+    const ctx = hi.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    const buf = new Uint32Array(img.data.buffer);
+    const C = FIRE_RAMP.map(hexRGB);
+    let seed = 7 + f * 131;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    const t = f * 0.06;
+    // (rows 1.5 game pixels tall, as it used to be drawn: a dark rim, an
+    // orange body and a hot flickering core)
+    for (let y0 = 0; y0 < h; y0 += 1.5) {
+      const y = h - y0;
+      const wob = Math.sin(y * 0.5 + t * 30) * 0.8;
+      const wd = 7 + Math.sin(y * 0.31 + t * 18) * 1.2;
+      const core = rnd() < 0.5 ? C[0] : C[1];
+      const bands = [[5 - wd / 2 + wob, wd, C[3]], [5 - wd / 3 + wob, wd * 0.667, C[2]], [5 - 1 + wob, 2, core]];
+      const ja = Math.max(0, Math.floor((h - y0 - 1.5) * k)), jb = Math.min(H, Math.ceil((h - y0) * k));
+      for (const [x, w, col] of bands) {
+        const ia = Math.max(0, Math.round((Math.round(x * 2) / 2) * k)), ib = Math.min(W, Math.round((Math.round(x * 2) / 2 + Math.round(w * 2) / 2) * k));
+        for (let j = ja; j < jb; j++) for (let i = ia; i < ib; i++) buf[j * W + i] = col;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const pic = document.createElement('canvas');
+    pic.width = GEYSER_W;
+    pic.height = h;
+    pic.hi = hi;
+    return pic;
   });
 }
 // A slab of canyon rock for its rock wall, falling rocks and the tower it
