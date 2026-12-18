@@ -801,6 +801,20 @@ rock, pickups reachable) before the first hand-over.
   showing it. Three takes on one skeleton (bold, lean, armoured) made the
   choice easy; "make it look scary" meant dark values, fire light from
   inside, an open glowing mouth, longer spikes and claws.
+- In play the owner still found the Brute "horrible" and asked to go
+  back to the Siege Crawler and improve it, "just keep it basic" (v0.45.0).
+  After five rounds of a brand-new boss, polishing the familiar one won in
+  four short rounds. Lessons: when new designs keep missing, offer to
+  improve what the owner already knows rather than inventing again; keep
+  the silhouette they know and change one thing at a time (the owner
+  turned down new legs at once and kept the rest of that round). Check a
+  machine for accidental faces: a round dome with a slit like an eye over
+  a long drooping barrel with a block on its end read as "an elephant"
+  (an angular turret, a sensor on the roof and a gun with a muzzle brake
+  fixed it). Asked to "think harder", look at it big first and list what's
+  actually wrong (knees covering its weak spot, guns like a comb, no
+  shadow), then fix those; and say plainly which changes are which, so a
+  rejected one can go back alone.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

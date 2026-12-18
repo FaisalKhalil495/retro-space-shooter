@@ -1,10 +1,10 @@
-import { PAL } from './config.js?v=0.44.0';
-import { seeded, fillDisc } from './util.js?v=0.44.0';
-import { grit } from './detail.js?v=0.44.0';
+import { PAL } from './config.js?v=0.45.0';
+import { seeded, fillDisc } from './util.js?v=0.45.0';
+import { grit } from './detail.js?v=0.45.0';
 import {
   CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
   hullLeft, hullRight, inHull,
-} from './crawlerart.js?v=0.44.0';
+} from './crawlerart.js?v=0.45.0';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
 // the very same machine (outline, turret, cannon, core, guns, legs, so it
@@ -400,6 +400,7 @@ function paintFront(k, take) {
 }
 
 const pics = new Map();
+export const crawler2Pictures = () => pics.size; // (for the tests)
 // Its body in damage stage 0..2, painted once at fineness k.
 export function crawlerBody(stage, k, take = 'A') {
   const key = 'b|' + stage + '|' + k + '|' + take;
