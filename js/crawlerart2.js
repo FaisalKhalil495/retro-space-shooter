@@ -2,8 +2,8 @@ import { PAL } from './config.js?v=0.44.0';
 import { seeded, fillDisc } from './util.js?v=0.44.0';
 import { grit } from './detail.js?v=0.44.0';
 import {
-  CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT, HOLES,
-  hullLeft, hullRight, inHull, turretHalf, inTurret, inMantlet, inFlak, inMortar, solid,
+  CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
+  hullLeft, hullRight, inHull, inFlak, inMortar,
 } from './crawlerart.js?v=0.44.0';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
@@ -48,6 +48,48 @@ const hex = (h) => {
   const v = parseInt(h.slice(1), 16);
   return (255 << 24) | ((v & 0xff) << 16) | (v & 0xff00) | (v >> 16);
 };
+
+// Its turret in the new look: a low, angular tank turret (sloped front,
+// flat top, a bustle at the back) instead of today's round dome, inside the
+// same armour box (crawler.js ARMOUR), and a heavy gun mantlet round the
+// cannon's pivot. The periscope (VISOR) sits on its roof.
+const TURRET = [[23.5, 11], [27.5, 6.25], [41.5, 6.25], [45, 9], [45, 15.5], [43.5, 17.75], [26, 17.75], [23.5, 14.5]];
+export const VISOR = { x: 29, y: 4.75, w: 3.5 };
+function inPoly(x, y, pts) {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+const inTurret2 = (x, y) => inPoly(x, y, TURRET);
+function inMantlet2(x, y) {
+  if (x < 20.75 || x > 27.25 || y < 8.75 || y > 15.25) return false;
+  const cx = Math.max(22.25, Math.min(25.75, x)), cy = Math.max(10.25, Math.min(13.75, y));
+  return Math.hypot(x - cx, y - cy) <= 1.6;
+}
+export function solid2(x, y) {
+  return inHull(x, y) || inTurret2(x, y) || inMantlet2(x, y) || inFlak(x, y) || inMortar(x, y);
+}
+// The tone of a point on an angular shape: its sloped faces (within bev of
+// an edge) lit by how much they face the upper left, its flat side s.
+function faceTone(pts, x, y, bev, s) {
+  let best = 1e9, tone = s;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    const dx = bx - ax, dy = by - ay;
+    const l = Math.hypot(dx, dy);
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (l * l)));
+    const d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
+    if (d < bev && d < best) {
+      best = d;
+      const nx = dy / l, ny = -dx / l;
+      tone = Math.max(1, Math.min(6, 4 + Math.round((nx * -0.6 + ny * -0.8) * 2.5)));
+    }
+  }
+  return tone;
+}
 
 // A picture painted pixel by pixel at fineness k, in today's grid (whole
 // numbers are the middles of today's pixels), with outlined, edge-lit
@@ -151,7 +193,7 @@ function paintBody(stage, k, take) {
     }
   }
   // The machine itself: today's outline, shaded.
-  P.layer(0, 0, CRAWLER_W, BODY_H, solid, (x, y, ed) => {
+  P.layer(0, 0, CRAWLER_W, BODY_H, solid2, (x, y, ed) => {
     const xi = Math.round(x), yi = Math.round(y);
     let s;
     let col = null;
@@ -185,19 +227,18 @@ function paintBody(stage, k, take) {
         }
         if (y > 35.5 && grit(ed.fx, ed.fy, 40 + stage) < 0.35) col = RUST[0];
       }
-    } else if (inTurret(x, y)) {
-      const hw = turretHalf(yi);
-      const nx = (x + 0.5 - 34) / (hw + 0.5);
-      const ny = (y - 5) / 13;
-      let v = 0.6 - 0.5 * nx - 0.3 * ny;
-      if (y > 14.5) v -= 0.12;
-      s = Math.max(1, Math.min(6, Math.round(1 + v * 5.5)));
-      if (y > 14 && y <= 14.5) s = 1;
-      if (nx > -0.62 && nx < -0.34 && y > 6.2 && y < 8.4) s = 7;
-      if (take === 'B' && y > 15 && y < 17.5 && !ed.bottom) col = T.red[Math.max(0, Math.min(4, s - 1))];
-    } else if (inMantlet(x, y)) {
-      s = x < 24 ? 4 : 3;
-      if (y > 11.5 && y <= 11.76) s = 1;
+    } else if (inTurret2(x, y)) {
+      // Flat armour sides, sloped faces round its edges, a seam across it
+      // and a row of bolts along its foot.
+      s = faceTone(TURRET, x, y, 1.6, y < 12.25 ? 4 : 3);
+      if (y > 12.25 && y <= 12.5 && x > 25.5 && x < 44) s = 1;
+      else if (y > 12.5 && y <= 12.75 && x > 25.5 && x < 44) s = 5;
+      if (Math.abs(y - 16) < 0.3 && x > 27 && x < 43 && Math.abs(x - Math.round(x / 3) * 3) < 0.3) s = 6;
+      if (take === 'B' && y > 13 && y < 15.5 && s >= 3) col = T.red[Math.max(0, Math.min(4, s - 1))];
+    } else if (inMantlet2(x, y)) {
+      // The gun mantlet: a heavy rounded block, lit on top.
+      s = y < 10.5 ? 6 : y < 12.5 ? 5 : y < 14 ? 3 : 2;
+      if (x > 26) s = Math.max(1, s - 1);
     } else if (y < 13.75 && inFlak(x, y)) {
       const a = x < 52.5 ? 48.75 : 53.75;
       const t = (x - a) / 2.5;
@@ -236,8 +277,6 @@ function paintBody(stage, k, take) {
       if (ed.right && !ed.top) return RIM_DIM;
       return ST[lit(2, ed)];
     });
-    // A commander's hatch on top of the turret.
-    P.layer(35, 2.75, 40, 5.25, (x, y) => y >= 2.75 && y <= 5.25 && x >= 35 + (5.25 - y) * 0.3 && x <= 40 - (5.25 - y) * 0.3, (x, y, ed) => ST[lit(x < 37.5 ? 5 : 3, ed)]);
   }
   if (take === 'B') {
     // Spines along its back, between turret and guns.
@@ -251,21 +290,22 @@ function paintBody(stage, k, take) {
       if (Math.round(x) % 8 === 0 && Math.abs(x - Math.round(x)) < 0.4) return ST[1];
       return ST[y < 31.9 ? 6 : y < 32.5 ? 4 : 2];
     });
-    // A searchlight on the turret's brow.
-    P.layer(30, 4.5, 33.5, 7.25, (x, y) => x >= 30 && x <= 33.5 && y >= 4.5 && y <= 7.25, (x, y, ed) => (x < 31 ? (y < 6 ? PAL.cream : PAL.amberLight) : ST[lit(3, ed)]));
   }
   // Portholes: a dark ring, a steel bezel, glowing glass, a glint.
   const [pd, ps, pl] = T.port;
   for (const hx of [30, 42, 54]) {
     P.disc(hx + 1, 25.5, 2.25, (d, dx, dy) => (d > 1.9 ? PAL.ink : d > 1.45 ? (dx + dy < 0 ? ST[6] : ST[2]) : d < 0.45 && dx < 0 && dy < 0 ? PAL.cream : dx + dy < -0.6 ? pl : d < 0.9 ? ps : pd));
   }
-  // The turret's vision slit (B: three red sensor eyes in it).
-  P.rect(SLIT.x - 0.5, SLIT.y - 0.5, SLIT.w + 1, 2, PAL.ink);
-  if (take === 'B') {
-    for (const ex of [SLIT.x + 0.75, SLIT.x + 2.5, SLIT.x + 4.25]) P.disc(ex, SLIT.y + 0.5, 0.75, (d, dx, dy) => (d < 0.3 && dx < 0 && dy < 0 ? '#ffd6c8' : d < 0.5 ? T.port[2] : T.port[1]));
+  // On the turret's roof: a commander's hatch, and a periscope (B: a red
+  // sensor lens; C: a searchlight instead).
+  P.layer(35, 4.5, 40.5, 6.5, (x, y) => y >= 4.5 && y <= 6.5 && x >= 35 + (6.5 - y) * 0.4 && x <= 40.5 - (6.5 - y) * 0.4, (x, y, ed) => ST[lit(x < 37.5 ? 5 : 3, ed)]);
+  if (take === 'C') {
+    P.layer(28.5, 3.5, 33, 6.5, (x, y) => x >= 28.5 && x <= 33 && y >= 3.5 && y <= 6.5, (x, y, ed) => (x < 29.5 ? (y < 5 ? PAL.cream : PAL.amberLight) : ST[lit(3, ed)]));
   } else {
-    P.rect(SLIT.x, SLIT.y, SLIT.w, 1, PAL.amberSoft);
-    P.rect(SLIT.x, SLIT.y, SLIT.w, 0.25, PAL.amberLight);
+    P.layer(VISOR.x, VISOR.y, VISOR.x + VISOR.w, 6.5, (x, y) => x >= VISOR.x && x <= VISOR.x + VISOR.w && y >= VISOR.y && y <= 6.5, (x, y, ed) => {
+      if (x < VISOR.x + 1.1 && y < 6) return take === 'B' ? (y < 5.4 ? T.port[2] : T.port[1]) : y < 5.4 ? PAL.amberLight : PAL.amberSoft;
+      return ST[lit(3, ed)];
+    });
   }
   for (const g of FLAK_GUNS) P.rect(g.x, g.y, 1, 1.5, PAL.ink);
   for (const tx of [59, 62, 65]) P.rect(tx, 9, 1.5, 1, PAL.ink);
@@ -296,7 +336,7 @@ function paintBody(stage, k, take) {
     for (let fy = Math.floor((hy - 7) * k); fy < (hy + 5) * k; fy++) {
       for (let fx = Math.floor((hx - 5) * k); fx < (hx + 5) * k; fx++) {
         const x = P.at(fx), y = P.at(fy);
-        if (!solid(x, y)) continue;
+        if (!solid2(x, y)) continue;
         const d = Math.hypot(x - hx, y - hy);
         const rr = r + 0.45 * Math.sin(Math.atan2(y - hy, x - hx) * 5 + hx);
         if (d <= rr) {
@@ -447,7 +487,7 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
 // the time; drawn after the body (Math.random only, never the game's dice).
 export function drawExtras(ctx, ox, oy, t, take = 'A') {
   if (take === 'A') {
-    const bx = ox + 39.5, by = oy + 4;
+    const bx = ox + 39.5, by = oy + 5;
     const sway = Math.sin(t * 2.3) * 0.5;
     line(ctx, bx, by, snapQ(bx + 2 + sway), oy - 6, 0.5, PAL.ink, 'butt');
     if (Math.floor(t * 2) % 2 === 0) {
@@ -468,47 +508,43 @@ export function drawExtras(ctx, ox, oy, t, take = 'A') {
   }
 }
 
-// The cannon, as today's (the same pivot, angle, length and recoil).
+// The cannon (the same pivot, angle, length and recoil as today's, so its
+// shells leave from the same place): a heavy gun, thick at its root, a
+// fume extractor bulging halfway, and a slotted muzzle brake at its end,
+// drawn along its own length and lit on the side facing the upper left.
 export function drawBarrel(ctx, px, py, ang, len, recoil = 0, take = 'A') {
   const ST = TAKES[take].steel;
-  const ux = Math.cos(ang);
-  const uy = Math.sin(ang);
-  const x0 = snapQ(px - ux * recoil);
-  const y0 = snapQ(py - uy * recoil);
-  const x1 = snapQ(x0 + ux * len);
-  const y1 = snapQ(y0 + uy * len);
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  const litY = uy - ux > 0 ? 1 : -1; // (which side of the gun, along it, faces the light)
   ctx.save();
-  line(ctx, x0, y0, x1, y1, 5, PAL.ink);
+  ctx.translate(snapQ(px - ux * recoil), snapQ(py - uy * recoil));
+  ctx.rotate(ang);
+  const parts = [[0, 4.5, 2.5], [4, len - 4, 1.6], [len * 0.5 - 1.75, len * 0.5 + 1.75, 2.2], [len - 4.5, len + 0.5, 2.5]];
   ctx.fillStyle = PAL.ink;
-  ctx.fillRect(x1 - 3.5, y1 - 3.5, 7, 7);
-  line(ctx, x0, y0, x1, y1, 4, ST[4]);
-  const s = uy - ux > 0 ? 1 : -1;
-  const nx = -uy * s, ny = ux * s;
-  line(ctx, x0 + nx * 1.25, y0 + ny * 1.25, x1 + nx * 1.25, y1 + ny * 1.25, 0.75, ST[6]);
-  line(ctx, x0 + nx * 0.5, y0 + ny * 0.5, x1 + nx * 0.5, y1 + ny * 0.5, 0.5, ST[5]);
-  line(ctx, x0 - nx * 1.4, y0 - ny * 1.4, x1 - nx * 1.4, y1 - ny * 1.4, 0.75, ST[2]);
-  for (const f of [0.42, 0.72]) {
-    const bx = x0 + ux * len * f, by = y0 + uy * len * f;
-    line(ctx, bx - nx * 2.6, by - ny * 2.6, bx + nx * 2.6, by + ny * 2.6, 1.5, PAL.ink, 'butt');
-    line(ctx, bx - nx * 2.2, by - ny * 2.2, bx + nx * 2.2, by + ny * 2.2, 0.75, take === 'B' ? TAKES.B.red[3] : take === 'C' ? TAKES.C.hazard[0] : ST[5], 'butt');
-  }
+  for (const [a, b, h] of parts) ctx.fillRect(a - 0.5, -h - 0.5, b - a + 1, 2 * h + 1);
+  parts.forEach(([a, b, h], i) => {
+    ctx.fillStyle = ST[4];
+    ctx.fillRect(a, -h, b - a, 2 * h);
+    ctx.fillStyle = ST[6];
+    ctx.fillRect(a, litY > 0 ? h - 0.75 : -h, b - a, 0.75);
+    ctx.fillStyle = ST[5];
+    ctx.fillRect(a, litY > 0 ? h - 1.25 : -h + 0.75, b - a, 0.5);
+    ctx.fillStyle = ST[2];
+    ctx.fillRect(a, litY > 0 ? -h : h - 0.75, b - a, 0.75);
+    if (i !== 1) {
+      ctx.fillStyle = ST[2];
+      ctx.fillRect(b - 0.5, -h, 0.5, 2 * h);
+      ctx.fillStyle = ST[6];
+      ctx.fillRect(a, -h, 0.5, 2 * h);
+    }
+  });
+  // (a coloured band behind the brake, and the brake's slots)
+  ctx.fillStyle = take === 'B' ? TAKES.B.red[3] : take === 'C' ? TAKES.C.hazard[0] : ST[5];
+  ctx.fillRect(len - 6, -1.6, 1, 3.2);
+  ctx.fillStyle = PAL.ink;
+  ctx.fillRect(len - 3.25, -2.5, 0.75, 5);
+  ctx.fillRect(len - 1.5, -2.5, 0.75, 5);
   ctx.restore();
-  const mx = x1, my = y1;
-  ctx.fillStyle = ST[4];
-  ctx.fillRect(mx - 3, my - 3, 6, 6);
-  ctx.fillStyle = ST[6];
-  ctx.fillRect(mx - 3, my - 3, 6, 0.5);
-  ctx.fillRect(mx - 3, my - 3, 0.5, 6);
-  ctx.fillStyle = ST[2];
-  ctx.fillRect(mx - 3, my + 2.5, 6, 0.5);
-  ctx.fillRect(mx + 2.5, my - 3, 0.5, 6);
-  ctx.fillStyle = ST[1];
-  ctx.fillRect(mx - 2.25, my - 2, 1, 0.5);
-  ctx.fillRect(mx + 1.25, my - 2, 1, 0.5);
-  ctx.fillRect(mx - 2.25, my + 1.5, 1, 0.5);
-  ctx.fillRect(mx + 1.25, my + 1.5, 1, 0.5);
-  ctx.fillStyle = PAL.ink;
-  fillDisc(ctx, mx, my, 1.5);
 }
 
 // The core and the two armour plates over it (open: 0 shut .. 1 wide): a
