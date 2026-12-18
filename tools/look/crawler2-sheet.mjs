@@ -18,7 +18,9 @@ page.on('pageerror', (e) => console.log('ERR', e.stack));
 page.on('console', (m) => m.type() === 'error' && console.log('LOG', m.text()));
 await page.goto(base + '?look=4');
 await page.waitForTimeout(300);
-const url = await page.evaluate(async ({ k }) => {
+const only = process.env.ONLY || 'TABC'; // (which columns: T today, A, B, C)
+const zoom = +(process.env.ZOOM || 5);
+const url = await page.evaluate(async ({ k, only, zoom }) => {
   const v = new URL(document.querySelector('script[type=module]').src).search;
   const { art } = await import('/js/models.js' + v);
   const CA = await import('/js/crawlerart.js' + v);
@@ -28,12 +30,12 @@ const url = await page.evaluate(async ({ k }) => {
   const C2 = await import('/js/crawlerart2.js' + v);
   const PADX = 6, PADY = 9;
   const PW = 72 + PADX * 2, PH = 52 + PADY * 2; // picture size in game pixels
-  const Z = 5;
+  const Z = zoom;
   const colW = PW * Z + 24, labelW = 250, gap = 14, headH = 92;
   // [label, stage, hatch, aim, walk step]
   const rows = [['WALKING', 0, 0, 0.32, 0.4], ['CORE OPEN', 0, 1, 0.12, 2.2], ['STAGE 2 ARMOUR OFF', 1, 0, 0.5, 1.3], ['STAGE 3 BURNING', 2, 0.5, 0.25, 3.4], ['IN THE GAME', 0, 0, 0.3, 0.9]];
   const rowH = PH * Z + 20;
-  const cols = [['TODAY', CA, null], ...['A', 'B', 'C'].map((t) => [t + '  ' + C2.TAKE_NAMES[t], C2, t])];
+  const cols = [['TODAY', CA, null], ...['A', 'B', 'C'].map((t) => [t + '  ' + C2.TAKE_NAMES[t], C2, t])].filter((c) => only.includes(c[2] || 'T'));
   const W = labelW + cols.length * (colW + gap) + gap;
   const H = headH + rows.length * (rowH + gap) + 10;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -54,6 +56,7 @@ const url = await page.evaluate(async ({ k }) => {
       M.drawBarrel(ctx, ox + CA.PIVOT.x, oy + CA.PIVOT.y, ang + Math.PI, 18, 0);
       M.drawLegs(ctx, ox, oy, step + 1, 1, true);
     } else {
+      M.drawShadow(ctx, ox, oy + 51.75);
       M.drawLegs(ctx, ox, oy, step, 1, false, take);
       ctx.drawImage(M.crawlerBody(stage, k, take), ox, oy);
       M.drawExtras(ctx, ox, oy, 0.3 + step, take);
@@ -108,6 +111,6 @@ const url = await page.evaluate(async ({ k }) => {
     y += rowH + gap;
   }
   return c.toDataURL('image/jpeg', 0.9);
-}, { k });
+}, { k, only, zoom });
 fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
 await b.close(); server.close();

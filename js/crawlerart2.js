@@ -3,7 +3,7 @@ import { seeded, fillDisc } from './util.js?v=0.44.0';
 import { grit } from './detail.js?v=0.44.0';
 import {
   CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
-  hullLeft, hullRight, inHull, inFlak, inMortar,
+  hullLeft, hullRight, inHull,
 } from './crawlerart.js?v=0.44.0';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
@@ -69,8 +69,26 @@ function inMantlet2(x, y) {
   const cx = Math.max(22.25, Math.min(25.75, x)), cy = Math.max(10.25, Math.min(13.75, y));
   return Math.hypot(x - cx, y - cy) <= 1.6;
 }
+// The back deck: a twin anti-aircraft gun on an armoured mount (its
+// muzzles where today's flak guns are, FLAK_GUNS) and a box launcher for
+// its mortar shells (the rack, MORTAR_RACK), instead of today's thin rods.
+const FLAK_MOUNT = [[47.75, 18.25], [47.75, 15], [49, 13.5], [56, 13.5], [57.25, 15], [57.25, 18.25]];
+const FLAK_X = FLAK_GUNS.map((g) => g.x + 1.5);
+const flakTilt = (y) => (y - 7) * 0.22; // (barrels raked forward, up and to the left)
+function inFlak2(x, y) {
+  if (inPoly(x, y, FLAK_MOUNT)) return true;
+  for (const g0 of FLAK_X) {
+    const gx = g0 + flakTilt(y);
+    if (y >= 6.75 && y <= 14 && Math.abs(x - gx) <= 0.9) return true;
+    if (y >= 6.75 && y <= 8 && Math.abs(x - gx) <= 1.3) return true; // (muzzle)
+    if (y >= 11 && y <= 12.25 && Math.abs(x - gx) <= 1.15) return true; // (cooling sleeve)
+  }
+  return false;
+}
+const LAUNCHER = [[57.75, 18.25], [57.75, 11], [59.25, 8.75], [67.25, 8.75], [67.25, 18.25]];
+const inMortar2 = (x, y) => inPoly(x, y, LAUNCHER);
 export function solid2(x, y) {
-  return inHull(x, y) || inTurret2(x, y) || inMantlet2(x, y) || inFlak(x, y) || inMortar(x, y);
+  return inHull(x, y) || inTurret2(x, y) || inMantlet2(x, y) || inFlak2(x, y) || inMortar2(x, y);
 }
 // The tone of a point on an angular shape: its sloped faces (within bev of
 // an edge) lit by how much they face the upper left, its flat side s.
@@ -239,17 +257,22 @@ function paintBody(stage, k, take) {
       // The gun mantlet: a heavy rounded block, lit on top.
       s = y < 10.5 ? 6 : y < 12.5 ? 5 : y < 14 ? 3 : 2;
       if (x > 26) s = Math.max(1, s - 1);
-    } else if (y < 13.75 && inFlak(x, y)) {
-      const a = x < 52.5 ? 48.75 : 53.75;
-      const t = (x - a) / 2.5;
-      s = t < 0.3 ? 6 : t < 0.65 ? 4 : 2;
-      if (ed.fy % (2 * k) === 0) s -= 1;
-    } else if (y < 12.75 && inMortar(x, y)) {
-      const a = x < 61 ? 58.75 : x < 64 ? 61.75 : 64.75;
-      const t = (x - a) / 1.5;
-      s = t < 0.35 ? 6 : t < 0.7 ? 4 : 2;
+    } else if (inFlak2(x, y) && !inPoly(x, y, FLAK_MOUNT)) {
+      // The twin gun's barrels: round tubes, lit on their left.
+      const gx = (x - flakTilt(y) < 54 ? FLAK_X[0] : FLAK_X[1]) + flakTilt(y);
+      const t = (x - gx) / 2 + 0.5;
+      s = t < 0.35 ? 6 : t < 0.6 ? 4 : 2;
+      if (y > 11 && y < 12.25) s = Math.max(1, s - 1);
+    } else if (inFlak2(x, y)) {
+      s = faceTone(FLAK_MOUNT, x, y, 1.3, 3);
+      if (take === 'B' && y > 15.5 && y < 17) col = T.red[2];
+    } else if (inMortar2(x, y)) {
+      s = faceTone(LAUNCHER, x, y, 1.3, y < 13.5 ? 4 : 3);
+      if (Math.abs(y - 13.5) < 0.15) s = 1;
+      if (take === 'C' && y > 15 && y < 17.25) col = Math.floor(x * 0.8 + y * 0.8) % 2 ? PAL.ink : T.hazard[0];
+      if (take === 'B' && y > 15 && y < 17.25) col = T.red[2];
     } else {
-      s = Math.floor(x * 2) % 2 ? 3 : 4;
+      s = 3;
     }
     if (col) return ed.top || ed.left ? (take === 'B' ? T.red[4] : col) : col;
     s = lit(s, ed);
@@ -278,10 +301,14 @@ function paintBody(stage, k, take) {
       return ST[lit(2, ed)];
     });
   }
-  if (take === 'B') {
-    // Spines along its back, between turret and guns.
-    for (const sx of [41, 43.5, 46]) {
-      P.layer(sx - 1, 12, sx + 1, 18, (x, y) => y >= 12 + (sx - 41) * 0.4 && y <= 18 && Math.abs(x - sx) <= (y - 12) * 0.16 + 0.25, (x, y, ed) => (ed.left || ed.top ? T.red[3] : T.red[1]));
+  // The invaders' mark on its rear plate: three chevrons pointing ahead
+  // (A: stencilled pale; B: black on its red; C: a hazard sign instead).
+  if (take === 'C') {
+    P.layer(61, 21.75, 66.5, 27, (x, y) => y >= 21.75 && y <= 27 && Math.abs(x - 63.75) <= (y - 21.75) * 0.55 + 0.2, (x, y) => (Math.abs(x - 63.75) < 0.35 && (y < 25.3 || (y > 25.8 && y < 26.4)) ? PAL.ink : T.hazard[y < 23.5 ? 1 : 0]));
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const cx = 62 + i * 1.6;
+      P.layer(cx - 1, 22.5, cx + 1, 27.5, (x, y) => y >= 22.5 && y <= 27.5 && Math.abs(x - (cx + Math.abs(y - 25) * 0.55)) < 0.4, () => (take === 'B' ? ST[0] : ST[6]), false);
     }
   }
   if (take === 'C') {
@@ -307,8 +334,8 @@ function paintBody(stage, k, take) {
       return ST[lit(3, ed)];
     });
   }
-  for (const g of FLAK_GUNS) P.rect(g.x, g.y, 1, 1.5, PAL.ink);
-  for (const tx of [59, 62, 65]) P.rect(tx, 9, 1.5, 1, PAL.ink);
+  for (const gx of FLAK_X) P.rect(gx - 0.5, 7.25, 1, 0.5, PAL.ink);
+  for (const tx of [60.5, 63.25, 66]) P.disc(tx, 8.9, 1.05, (d, dx, dy) => (d > 0.75 ? ST[5] : PAL.ink));
   // The drone bay: two doors with vents and a warning light.
   const dbx = DRONE_BAY.x - 4.5, dby = DRONE_BAY.y - 2.5;
   P.rect(dbx, dby, 10, 6, PAL.ink);
@@ -410,9 +437,11 @@ function strut(ctx, ST, x0, y0, x1, y1, w, tone, far) {
   if (!far) line(ctx, x0 - nx * (off - 0.5), y0 - ny * (off - 0.5), x1 - nx * (off - 0.5), y1 - ny * (off - 0.5), 0.25, RIM_DIM);
 }
 
-// Six legs, as today's (the same joints and walk): the far three darker,
-// behind; the near three in front, each a thick thigh, a shin with a
-// hydraulic rod, a bolted knee and a three-toed foot.
+// Six legs (the same hips and walk as today's): the far three darker,
+// behind; the near three in front. Each hangs from an armoured hip joint
+// under the hull, its knee forward and below the hull (today's knees rose
+// up over its side, in front of its core and portholes), a hydraulic ram
+// from thigh to shin, and a broad three-toed foot.
 export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
   const T = TAKES[take];
   const ST = T.steel;
@@ -422,15 +451,21 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
     const ph = step + i * 2.1 + (front ? 0 : Math.PI);
     const sway = Math.sin(ph) * 3 * walking;
     const lift = Math.max(0, Math.cos(ph)) * 3 * walking;
-    const kx = snapQ(ox + hx - 4 + sway);
-    const ky = snapQ(oy + 29 - lift);
-    const fx = snapQ(ox + hx - 8 + sway * 1.6);
+    const kx = snapQ(ox + hx - 5.5 + sway * 1.1);
+    const ky = snapQ(oy + 43.5 - lift * 0.7);
+    const fx = snapQ(ox + hx - 1.5 + sway * 1.6);
     const fy = snapQ(oy + CRAWLER_H - 1 - lift);
     const hx0 = ox + hx;
-    const hy0 = oy + 35;
+    const hy0 = oy + 36;
     if (front) {
-      strut(ctx, ST, hx0, hy0, kx, ky, take === 'A' ? 4 : 3.5, 4, false);
-      strut(ctx, ST, kx, ky, fx, fy, 3, 5, false);
+      // (the hydraulic ram, behind the leg: from the thigh to the shin)
+      const tx = (hx0 + kx) / 2, ty = (hy0 + ky) / 2;
+      const sx = kx + (fx - kx) * 0.55, sy = ky + (fy - ky) * 0.55;
+      line(ctx, tx + 1.5, ty, sx + 1.5, sy, 2, PAL.ink, 'butt');
+      line(ctx, tx + 1.5, ty, (tx + sx) / 2 + 1.5, (ty + sy) / 2, 1.25, ST[3], 'butt');
+      line(ctx, (tx + sx) / 2 + 1.5, (ty + sy) / 2, sx + 1.5, sy, 0.5, ST[7], 'butt');
+      strut(ctx, ST, hx0, hy0, kx, ky, take === 'A' ? 4.5 : 4, 4, false);
+      strut(ctx, ST, kx, ky, fx, fy, 3.5, 5, false);
       if (take === 'C') {
         // hazard bands round the shin
         for (const f of [0.55, 0.7]) {
@@ -441,10 +476,17 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
           ctx.fillRect(snapQ(bx - 1.5), snapQ(by - 0.25), 3, 0.5);
         }
       }
-      const rx = (kx + fx) / 2, ry = (ky + fy) / 2;
-      line(ctx, kx + 1.75, ky + 0.5, rx + 1.75, ry, 1.5, PAL.ink, 'butt');
-      line(ctx, kx + 1.75, ky + 0.5, rx + 1.75, ry, 1, ST[3], 'butt');
-      line(ctx, rx + 1.75, ry, fx + 1.5, fy - 2.5, 0.5, ST[7], 'butt');
+      // the hip joint, under the hull
+      if (take !== 'A') {
+        ctx.fillStyle = PAL.ink;
+        fillDisc(ctx, hx0, hy0, 2.75);
+        ctx.fillStyle = ST[2];
+        fillDisc(ctx, hx0, hy0, 2.25);
+        ctx.fillStyle = ST[4];
+        fillDisc(ctx, hx0 - 0.25, hy0 - 0.5, 1.5);
+        ctx.fillStyle = ST[1];
+        fillDisc(ctx, hx0, hy0, 0.75);
+      }
       ctx.fillStyle = PAL.ink;
       fillDisc(ctx, kx, ky, 2.75);
       ctx.fillStyle = ST[3];
@@ -468,8 +510,8 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
       ctx.fillRect(fx - 1.25, fy - 0.5, 0.25, 1);
       ctx.fillRect(fx + 1, fy - 0.5, 0.25, 1);
     } else {
-      strut(ctx, ST, hx0, hy0, kx, ky, 2.5, 2, true);
-      strut(ctx, ST, kx, ky, fx, fy, 2, 2, true);
+      strut(ctx, ST, hx0, hy0, kx, ky, 3, 2, true);
+      strut(ctx, ST, kx, ky, fx, fy, 2.5, 2, true);
       ctx.fillStyle = PAL.ink;
       fillDisc(ctx, kx, ky, 1.75);
       ctx.fillStyle = ST[2];
@@ -481,6 +523,15 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
     }
   });
   ctx.restore();
+}
+
+// Its shadow on the ground under it (groundY: the floor's top).
+export function drawShadow(ctx, ox, groundY) {
+  ctx.fillStyle = 'rgba(16, 6, 12, 0.42)';
+  for (let dy = 0; dy < 2.5; dy += 0.25) {
+    const hw = 33 * Math.sqrt(1 - ((dy - 1.25) / 1.35) ** 2);
+    ctx.fillRect(snapQ(ox + 36 - hw), groundY - 1.25 + dy, snapQ(hw * 2), 0.25);
+  }
 }
 
 // Moving extras: A's aerial with a blinking tip, C's exhaust smoke. t is
