@@ -437,11 +437,9 @@ function strut(ctx, ST, x0, y0, x1, y1, w, tone, far) {
   if (!far) line(ctx, x0 - nx * (off - 0.5), y0 - ny * (off - 0.5), x1 - nx * (off - 0.5), y1 - ny * (off - 0.5), 0.25, RIM_DIM);
 }
 
-// Six legs (the same hips and walk as today's): the far three darker,
-// behind; the near three in front. Each hangs from an armoured hip joint
-// under the hull, its knee forward and below the hull (today's knees rose
-// up over its side, in front of its core and portholes), a hydraulic ram
-// from thigh to shin, and a broad three-toed foot.
+// Six legs, as today's (the same joints and walk): the far three darker,
+// behind; the near three in front, each a thick thigh, a shin with a
+// hydraulic rod, a bolted knee and a three-toed foot.
 export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
   const T = TAKES[take];
   const ST = T.steel;
@@ -451,21 +449,15 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
     const ph = step + i * 2.1 + (front ? 0 : Math.PI);
     const sway = Math.sin(ph) * 3 * walking;
     const lift = Math.max(0, Math.cos(ph)) * 3 * walking;
-    const kx = snapQ(ox + hx - 5.5 + sway * 1.1);
-    const ky = snapQ(oy + 43.5 - lift * 0.7);
-    const fx = snapQ(ox + hx - 1.5 + sway * 1.6);
+    const kx = snapQ(ox + hx - 4 + sway);
+    const ky = snapQ(oy + 29 - lift);
+    const fx = snapQ(ox + hx - 8 + sway * 1.6);
     const fy = snapQ(oy + CRAWLER_H - 1 - lift);
     const hx0 = ox + hx;
-    const hy0 = oy + 36;
+    const hy0 = oy + 35;
     if (front) {
-      // (the hydraulic ram, behind the leg: from the thigh to the shin)
-      const tx = (hx0 + kx) / 2, ty = (hy0 + ky) / 2;
-      const sx = kx + (fx - kx) * 0.55, sy = ky + (fy - ky) * 0.55;
-      line(ctx, tx + 1.5, ty, sx + 1.5, sy, 2, PAL.ink, 'butt');
-      line(ctx, tx + 1.5, ty, (tx + sx) / 2 + 1.5, (ty + sy) / 2, 1.25, ST[3], 'butt');
-      line(ctx, (tx + sx) / 2 + 1.5, (ty + sy) / 2, sx + 1.5, sy, 0.5, ST[7], 'butt');
-      strut(ctx, ST, hx0, hy0, kx, ky, take === 'A' ? 4.5 : 4, 4, false);
-      strut(ctx, ST, kx, ky, fx, fy, 3.5, 5, false);
+      strut(ctx, ST, hx0, hy0, kx, ky, take === 'A' ? 4 : 3.5, 4, false);
+      strut(ctx, ST, kx, ky, fx, fy, 3, 5, false);
       if (take === 'C') {
         // hazard bands round the shin
         for (const f of [0.55, 0.7]) {
@@ -476,17 +468,10 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
           ctx.fillRect(snapQ(bx - 1.5), snapQ(by - 0.25), 3, 0.5);
         }
       }
-      // the hip joint, under the hull
-      if (take !== 'A') {
-        ctx.fillStyle = PAL.ink;
-        fillDisc(ctx, hx0, hy0, 2.75);
-        ctx.fillStyle = ST[2];
-        fillDisc(ctx, hx0, hy0, 2.25);
-        ctx.fillStyle = ST[4];
-        fillDisc(ctx, hx0 - 0.25, hy0 - 0.5, 1.5);
-        ctx.fillStyle = ST[1];
-        fillDisc(ctx, hx0, hy0, 0.75);
-      }
+      const rx = (kx + fx) / 2, ry = (ky + fy) / 2;
+      line(ctx, kx + 1.75, ky + 0.5, rx + 1.75, ry, 1.5, PAL.ink, 'butt');
+      line(ctx, kx + 1.75, ky + 0.5, rx + 1.75, ry, 1, ST[3], 'butt');
+      line(ctx, rx + 1.75, ry, fx + 1.5, fy - 2.5, 0.5, ST[7], 'butt');
       ctx.fillStyle = PAL.ink;
       fillDisc(ctx, kx, ky, 2.75);
       ctx.fillStyle = ST[3];
@@ -510,8 +495,8 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
       ctx.fillRect(fx - 1.25, fy - 0.5, 0.25, 1);
       ctx.fillRect(fx + 1, fy - 0.5, 0.25, 1);
     } else {
-      strut(ctx, ST, hx0, hy0, kx, ky, 3, 2, true);
-      strut(ctx, ST, kx, ky, fx, fy, 2.5, 2, true);
+      strut(ctx, ST, hx0, hy0, kx, ky, 2.5, 2, true);
+      strut(ctx, ST, kx, ky, fx, fy, 2, 2, true);
       ctx.fillStyle = PAL.ink;
       fillDisc(ctx, kx, ky, 1.75);
       ctx.fillStyle = ST[2];
