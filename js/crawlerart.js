@@ -1,6 +1,6 @@
-import { PAL } from './config.js?v=0.44.0';
-import { seeded, fillDisc } from './util.js?v=0.44.0';
-import { DETAIL, FINE, detailCanvas, pixels, snapFine, grit } from './detail.js?v=0.44.0';
+import { PAL } from './config.js?v=0.45.0';
+import { seeded, fillDisc } from './util.js?v=0.45.0';
+import { DETAIL, FINE, detailCanvas, pixels, snapFine, grit } from './detail.js?v=0.45.0';
 
 // THE SIEGE CRAWLER, painted by code: a rusty iron war machine on six legs.
 // The hull (with its turret, flak guns and mortar rack) is painted once for
@@ -30,46 +30,46 @@ export const SLIT = { x: 27, y: 10, w: 5 }; // the turret's vision slit
 
 // Gunmetal, dark to light, with rust streaks; lit from the upper left like
 // everything else. (Cool blue-grey so it stands out against the red canyon.)
-const IRON = ['#1d2030', '#33384d', '#4f5569', '#727688', '#a3a5ad'];
+export const IRON = ['#1d2030', '#33384d', '#4f5569', '#727688', '#a3a5ad'];
 const RUST = '#8a4a32';
 const HOLE = ['#140e10', '#6d6a73', '#b5562a', '#d9813f'];
 
-function hullLeft(y) {
+export function hullLeft(y) {
   return y < 30 ? 14 - ((y - 18) * 10) / 12 : 4 + ((y - 30) * 4) / 7;
 }
-function hullRight(y) {
+export function hullRight(y) {
   return y < 26 ? 64 + ((y - 18) * 6) / 8 : 70 - ((y - 26) * 4) / 11;
 }
-function inHull(x, y) {
+export function inHull(x, y) {
   return y >= 17.75 && y <= 37.25 && x >= hullLeft(y) - 0.25 && x <= hullRight(y) + 0.25;
 }
-function turretHalf(y) {
+export function turretHalf(y) {
   if (y < 5 || y > 18) return -1;
   if (y === 5) return 5;
   if (y === 6) return 6.5;
   return 7 + (y - 5) * 0.35;
 }
-function inTurret(x, y) {
+export function inTurret(x, y) {
   const hw = turretHalf(Math.round(y));
   return hw > 0 && Math.abs(x + 0.5 - 34) <= hw + 0.25;
 }
-function inMantlet(x, y) {
+export function inMantlet(x, y) {
   return x >= 20.75 && x <= 27.25 && y >= 8.75 && y <= 15.25;
 }
-function inFlak(x, y) {
+export function inFlak(x, y) {
   if (x >= 47.75 && x <= 57.25 && y >= 13.75 && y <= 18.25) return true; // base
   return y >= 6.75 && y <= 14.25 && ((x >= 48.75 && x <= 51.25) || (x >= 53.75 && x <= 56.25));
 }
-function inMortar(x, y) {
+export function inMortar(x, y) {
   if (x >= 57.75 && x <= 67.25 && y >= 12.75 && y <= 18.25) return true; // rack
   return y >= 8.75 && y <= 13.25 && ((x >= 58.75 && x <= 60.25) || (x >= 61.75 && x <= 63.25) || (x >= 64.75 && x <= 66.25));
 }
-function solid(x, y) {
+export function solid(x, y) {
   return inHull(x, y) || inTurret(x, y) || inMantlet(x, y) || inFlak(x, y) || inMortar(x, y);
 }
 
 // Battle damage: blown-open holes showing pipes and a hot glow inside.
-const HOLES = [
+export const HOLES = [
   [],
   [[31, 30, 2.6], [55, 22, 2.2], [46, 35, 2], [39, 9, 1.8]],
   [[31, 30, 2.6], [55, 22, 2.2], [46, 35, 2], [39, 9, 1.8], [20, 22, 2.4], [62, 31, 2.6], [36, 25, 1.8], [30, 15, 1.6]],

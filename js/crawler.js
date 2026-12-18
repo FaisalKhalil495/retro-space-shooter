@@ -1,14 +1,16 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.44.0';
-import { sfx } from './audio.js?v=0.44.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.44.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.44.0';
-import { METAL, MOLTEN } from './gore.js?v=0.44.0';
-import { GROUND_SPEED } from './terrain.js?v=0.44.0';
-import { drawText } from './font.js?v=0.44.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.45.0';
+import { sfx } from './audio.js?v=0.45.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.45.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.45.0';
+import { METAL, MOLTEN } from './gore.js?v=0.45.0';
+import { GROUND_SPEED } from './terrain.js?v=0.45.0';
+import { drawText } from './font.js?v=0.45.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.44.0';
+} from './crawlerart.js?v=0.45.0';
+import * as NEW from './crawlerart2.js?v=0.45.0';
+import { look, isNew } from './look.js?v=0.45.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -45,6 +47,10 @@ const ARMOUR = [[21, 5, 26, 14], [14, 18, 52, 6], [7, 24, 63, 10], [8, 34, 58, 4
 const SMOKE = ['#3a2a2a', '#4d3f45', '#5e4a44'];
 
 // ---------------------------------------------------------------- helpers
+// In the new look it wears the "Invader" paint (crawlerart2.js, take B: the
+// owner's pick): the same machine, so it moves, fights and is hit the same.
+const TAKE = 'B';
+const bodyPic = (stage) => (isNew() ? NEW.crawlerBody(stage, look.k, TAKE) : CRAWLER.bodies[stage]);
 // The body bobs as it walks, rises for a stomp and sinks as it dies; e.y
 // stays the top of its box (so speech bubbles and bonus items stay put).
 const bodyY = (e) => e.y - e.lift + e.bob + e.sink;
@@ -392,6 +398,12 @@ export const SIEGE_CRAWLER_TYPE = {
   score: 6000,
   explodeSize: 2,
 
+  // Its new-look pictures are painted as Rust Moon starts, never mid-game.
+  prepare() {
+    if (!isNew()) return;
+    for (let st = 0; st < 3; st++) NEW.crawlerBody(st, look.k, TAKE);
+  },
+
   init(e, g) {
     e.w = CRAWLER_W;
     e.h = CRAWLER_H;
@@ -628,20 +640,40 @@ export const SIEGE_CRAWLER_TYPE = {
     const y = snap(bodyY(e));
     drawWaves(e, ctx, g);
     drawSpikes(e, ctx, snap, g);
-    drawLegs(ctx, x, y, e.step, Math.min(1, e.walk), false);
-    if (e.turretGone) {
-      ctx.drawImage(CRAWLER.bodies[2], 0, 17, CRAWLER_W, 23, x, y + 17, CRAWLER_W, 23);
+    const nu = isNew();
+    const walk = Math.min(1, e.walk);
+    if (nu) {
+      if (e.mode !== 'dying' || e.timer < 3) NEW.drawShadow(ctx, x, g.terrain.floorY);
+      NEW.drawLegs(ctx, x, y, e.step, walk, false, TAKE);
     } else {
-      ctx.drawImage(CRAWLER.bodies[stage], x, y);
+      drawLegs(ctx, x, y, e.step, walk, false);
     }
-    drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0);
-    if (!e.turretGone) drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil);
-    drawLegs(ctx, x, y, e.step + 1, Math.min(1, e.walk), true);
+    if (e.turretGone) {
+      ctx.drawImage(bodyPic(2), 0, 17, CRAWLER_W, 23, x, y + 17, CRAWLER_W, 23);
+    } else {
+      ctx.drawImage(bodyPic(stage), x, y);
+    }
+    if (nu) {
+      NEW.drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0, TAKE);
+      if (!e.turretGone) NEW.drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil, TAKE);
+      NEW.drawLegs(ctx, x, y, e.step + 1, walk, true, TAKE);
+      // Its lights: the red sensor on its roof (brighter while it takes
+      // aim), its portholes, and the core's furnace while it's open.
+      if (!e.turretGone) g.fx.glow(x + NEW.VISOR.x + 0.5, y + NEW.VISOR.y + 0.6, e.slit ? 7 : 4, 'red', e.slit ? 0.55 : 0.3);
+      for (const hx of [31, 43, 55]) g.fx.glow(x + hx, y + 25.5, 4, 'red', 0.16);
+      if (e.hatch > 0.05) g.fx.glow(x + CORE.x + 0.5, y + CORE.y + 0.5, 6 + e.hatch * 8, 'warm', 0.25 + e.hatch * 0.35);
+    } else {
+      drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0);
+      if (!e.turretGone) drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil);
+      drawLegs(ctx, x, y, e.step + 1, walk, true);
+    }
     const blink = Math.floor(g.time * 16) % 2 === 0;
-    // The vision slit glows while it's taking aim or revving.
+    // The vision slit glows while it's taking aim or revving (in the new
+    // look, the sensor lens on its roof).
     if (e.slit && blink && !e.turretGone) {
-      ctx.fillStyle = PAL.amberLight;
-      ctx.fillRect(x + SLIT.x, y + SLIT.y, SLIT.w, 1);
+      ctx.fillStyle = nu ? '#ffd6c8' : PAL.amberLight;
+      if (nu) ctx.fillRect(x + NEW.VISOR.x, y + NEW.VISOR.y, 1.25, 1.25);
+      else ctx.fillRect(x + SLIT.x, y + SLIT.y, SLIT.w, 1);
     }
     // A hatch or rack blinking: something's about to come out of it.
     if (e.lightT > 0 && blink && e.lightAt) {
@@ -873,7 +905,7 @@ function dying(e, dt, g) {
   }
   if (e.timer > 1.4 && !e.turretGone) {
     e.turretGone = true;
-    g.gore.corpse(CRAWLER.bodies[2], 18, 3, 32, 16, e.x + 34, by + 11, -24, -80, 3, false);
+    g.gore.corpse(bodyPic(2), 18, 3, 32, 16, e.x + 34, by + 11, -24, -80, 3, false);
     g.blasts.blast(e.x + 34, by + 14, 1.2);
     g.gore.chunks(e.x + 34, by + 14, 14, METAL, 120, false);
     g.shake = 7;
@@ -884,7 +916,7 @@ function dying(e, dt, g) {
     const cy = by + 26;
     g.blasts.blast(cx, cy, 2.5);
     // The burnt-out hull drops onto the canyon floor and scrolls away.
-    g.gore.corpse(CRAWLER.bodies[2], 0, 17, CRAWLER_W, 23, cx, by + 28, -GROUND_SPEED, 6, 0, false, g.terrain.floorY);
+    g.gore.corpse(bodyPic(2), 0, 17, CRAWLER_W, 23, cx, by + 28, -GROUND_SPEED, 6, 0, false, g.terrain.floorY);
     g.gore.chunks(cx, cy, 40, METAL, 140, false);
     g.gore.chunks(cx, cy, 16, MOLTEN, 110, false);
     g.flash = 0.3;

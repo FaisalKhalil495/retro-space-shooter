@@ -2815,16 +2815,11 @@ for (const phone of PHONES) {
   await context.close();
 }
 
-// The Mesa Titan (v0.43.0, Rust Moon's boss in the new look; the Brute v0.44.0): its crystals
-// take your shots (and not its health), a fist with no crystals is broken
-// and grows them back; its mouth takes hits only while it's open (its
-// fire breath), its heart only while it's open (winded after its body slam); a
-// bomb shatters every crystal, the laser breaks the ones it reaches,
-// rockets go for a crystal or the open mouth; every attack warns at least
-// 0.3 s; never more than one attack at once in stage 1 and two after, the
-// second of a pair at least 1 s after the first; no safe spot within 25 s
-// of stage 3; bumping into it costs 2 and leaves you clear; breaking a
-// stage roars, gives a bonus and grows its crystals back.
+// The Siege Crawler in the new look (v0.45.0, the "Invader" paint): Rust
+// Moon's boss in the new look is the Siege Crawler again; its pictures are
+// painted as the level starts (none in the fight), the fight and its death
+// draw them with no script error, and it's hit exactly as today: armour
+// everywhere, the core only while its plates are open.
 {
   const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
@@ -2835,201 +2830,63 @@ for (const phone of PHONES) {
   await page.evaluate(() => window.__ember.play());
   await page.waitForTimeout(300);
   const r = await page.evaluate(async () => {
-    const MT = await import('/js/mesatitan.js' + new URL(document.querySelector('script[type=module]').src).search);
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const C2 = await import('/js/crawlerart2.js' + v);
+    const { bossOf } = await import('/js/levels.js' + v);
+    const { useDetail } = await import('/js/detail.js' + v);
     window.__ember.frozen = true;
     const g = window.__ember.game;
+    const out = { boss: bossOf(g.level), paintedAtStart: C2.crawler2Pictures() };
+    const cv = document.createElement('canvas');
+    cv.width = 208 * 4;
+    cv.height = 144 * 4;
+    const ctx = useDetail(cv.getContext('2d'));
+    ctx.scale(4, 4);
+    let newPics = 0;
+    const draw0 = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (img && img.hi && img.width === 72 && img.hi.width === 72 * 4) newPics++;
+      return draw0.call(this, img, ...a);
+    };
+    g.runner.next = g.level.events.length;
+    g.banner = null;
+    g.player.entering = 0;
+    const b = g.spawnEnemy('siegeCrawler', 0, 0);
     const idle = { dx: 0, dy: 0, fire: false, special: false, tap: false };
-    const fire = { ...idle, fire: true };
-    const fresh = (phase = 1) => {
-      g.reset();
-      g.runner.next = g.level.events.length;
-      g.banner = null;
-      g.player.entering = 0;
-      g.player.x = 20;
-      g.player.y = 60;
-      const b = g.spawnEnemy('mesaTitan', 0, 0);
-      Object.assign(b, { mode: 'fight', sink: 0, entered: true, taunted: true, phase, stageLook: phase - 1, idle: 99, round: null });
-      b.dest = b.x;
-      g.update(1 / 120, idle);
-      return b;
-    };
-    const hold = (b) => {
-      b.dest = b.x;
-      b.vx = 0;
-      if (!b.round) b.idle = 99;
-    };
-    const run = (b, sec, input = idle, aim = null) => {
-      for (let i = 0; i < sec * 120; i++) {
+    const run = (sec) => {
+      for (let i = 0; i < sec * 60; i++) {
         g.player.invuln = 1;
         g.health = 5;
-        hold(b);
-        if (aim) {
-          const y = aim();
-          if (y !== null) g.player.y = y - 6;
-          g.player.x = 20;
-        }
-        g.update(1 / 120, input);
+        g.update(1 / 60, idle);
+        if (i % 4 === 0) g.draw(ctx, (n) => Math.round(n * 4) / 4);
       }
     };
-    const res = {};
-    const mid = (b, s, k) => {
-      const at = b.crysAt[s][k];
-      return (at.base.y + at.tip.y) / 2;
-    };
-
-    // Crystals: shots chip them, not its health; three off and the fist is
-    // broken (+50 each), and they grow back.
-    let b = fresh(1);
-    const score0 = g.score;
-    run(b, 4, fire, () => {
-      const k = b.crys.F.findIndex((c) => c.hp > 0);
-      return k < 0 ? null : mid(b, 'F', k);
-    });
-    res.crystals = { left: b.crys.F.map((c) => c.hp).join(','), hp: b.maxHp - b.hp, score: g.score - score0, regrow: b.regrow.F > 0 };
-    run(b, 12);
-    res.crystals.back = b.crys.F.every((c) => c.hp > 0);
-
-    // Its mouth: shut, shots at its height do nothing; open (breathing
-    // fire), they hurt.
-    b = fresh(1);
-    run(b, 1.5, fire, () => b.mouthAt.y);
-    res.mouth = { shut: b.maxHp - b.hp };
-    const hp1 = b.hp;
-    MT.forceRound(b, ['breath']);
-    run(b, 2.5, fire, () => b.mouthAt.y);
-    res.mouth.open = hp1 - b.hp;
-
-    // Its heart: only while it lies winded after its body slam (stage 3).
-    b = fresh(3);
-    run(b, 1.5, fire, () => b.heartAt.y);
-    res.heart = { shut: b.maxHp - b.hp };
-    const hp3 = b.hp;
-    MT.forceRound(b, ['body']);
-    run(b, 1.2);
-    run(b, 1.8, fire, () => b.heartAt.y);
-    res.heart.open = hp3 - b.hp;
-
-    // A bomb shatters every crystal (its eye shut: no harm to it).
-    b = fresh(1);
-    g.damage(b, 8);
-    res.bomb = { crystals: ['F', 'B'].map((s) => b.crys[s].map((c) => c.hp).join(',')).join('|'), hp: b.maxHp - b.hp };
-    // The laser breaks the crystals it reaches.
-    b = fresh(1);
-    g.weapons.kind = 'laser';
-    g.weapons.ammo = 3;
-    g.player.y = mid(b, 'F', 1) - 6;
-    g.update(1 / 120, { ...idle, special: true });
-    run(b, 0.8, idle, () => mid(b, 'F', 1));
-    res.laser = b.crys.F.filter((c) => c.hp <= 0).length;
-    // Rockets go for a crystal, or its mouth once it's open.
-    b = fresh(1);
-    const ap = b.T.aimPoint(b);
-    res.rockets = { crystal: Math.abs(ap.y - mid(b, 'F', 0)) < 0.01 };
-    MT.forceRound(b, ['breath']);
-    run(b, 0.3);
-    const ap2 = b.T.aimPoint(b);
-    res.rockets.mouth = b.mouthOpen && ap2.x === b.mouthAt.x && ap2.y === b.mouthAt.y;
-
-    // Every attack warns at least 0.3 s before it can hurt you.
-    res.warnings = {};
-    for (const name of ['slam', 'throw', 'spray', 'backhand', 'breath', 'clap', 'grab', 'geysers', 'body']) {
-      b = fresh(name === 'body' || name === 'geysers' ? 3 : name === 'clap' || name === 'grab' ? 2 : 1);
-      MT.forceRound(b, [name]);
-      const a = b.round[0];
-      for (let i = 0; i < 4 * 120 && a.live === undefined; i++) {
-        g.player.invuln = 1;
-        g.player.x = 30;
-        g.player.y = 70;
-        hold(b);
-        g.update(1 / 120, idle);
-      }
-      res.warnings[name] = a.warned === undefined || a.live === undefined ? -1 : +(a.live - a.warned).toFixed(2);
+    run(40);
+    out.mode = b.mode;
+    out.drewNew = newPics;
+    out.paintedInFight = C2.crawler2Pictures() - out.paintedAtStart;
+    // hit areas: the core's place blocks while shut, takes hits while open
+    const T = b.T;
+    const cy = b.y - b.lift + b.bob + b.sink + 28;
+    Object.assign(b, { mode: 'fight', hatch: 0 });
+    out.shut = T.hitTest(b, b.x + 8, cy - 1, 2, 2);
+    b.hatch = 1;
+    out.open = T.hitTest(b, b.x + 8, cy - 1, 2, 2);
+    out.turret = T.hitTest(b, b.x + 30, b.y - b.lift + b.bob + b.sink + 10, 2, 2);
+    // every stage's look, then its death
+    for (const ph of [2, 3]) {
+      b.phase = ph;
+      run(3);
     }
-
-    // Its own rhythm, left alone 60 s in each stage.
-    res.rhythm = {};
-    for (const phase of [1, 2, 3]) {
-      b = fresh(phase);
-      b.idle = 0.5;
-      b.crys.F.forEach((c) => (c.hp = 0)); // (a broken hand: its beam joins in)
-      let most = 0;
-      let early = false;
-      let last = null;
-      const kinds = new Set();
-      for (let i = 0; i < 60 * 120; i++) {
-        g.player.invuln = 1;
-        g.health = 5;
-        g.player.x = 30;
-        g.player.y = 60;
-        g.update(1 / 120, idle);
-        if (b.round && b.round !== last) {
-          last = b.round;
-          const groups = [...new Set(b.round.map((a) => a.of || a))];
-          for (const a of b.round) kinds.add(a.of || a.name);
-          if (groups.length > 1) {
-            const firstOf = (x) => Math.min(...b.round.filter((a) => (a.of || a) === x).map((a) => a.wait));
-            if (Math.abs(firstOf(groups[1]) - firstOf(groups[0])) < 1) early = true;
-          }
-        }
-        most = Math.max(most, MT.runningAttacks(b));
-      }
-      res.rhythm[phase] = { most, early, kinds: [...kinds].sort().join(',') };
-    }
-
-    // No safe spot: wherever you sit, stage 3 reaches you within 25 s.
-    res.noSafeSpot = {};
-    for (const [name, x, y] of [['front', 30, 60], ['top', 30, 12], ['low', 20, 118], ['farLeft', 1, 80], ['over', 150, 12]]) {
-      b = fresh(3);
-      b.idle = 0.5;
-      let hits = 0;
-      const hurt = g.hurtPlayer.bind(g);
-      g.hurtPlayer = (n) => {
-        hits += n;
-        g.player.invuln = 1;
-      };
-      for (let i = 0; i < 25 * 120; i++) {
-        g.player.x = x;
-        g.player.y = y;
-        g.update(1 / 120, idle);
-      }
-      g.hurtPlayer = hurt;
-      res.noSafeSpot[name] = hits;
-    }
-
-    // Bumping into it costs 2 blocks and leaves you clear of it.
-    b = fresh(1);
-    g.player.x = b.x + 35;
-    g.player.y = b.y + 55;
-    g.player.invuln = 0;
-    g.health = 5;
-    hold(b);
-    g.update(1 / 120, idle);
-    const h = g.playerHitbox();
-    res.bump = { hurt: 5 - g.health, clear: g.contact(b, h.x, h.y, h.w, h.h) === null };
-
-    // Breaking it into stage 2.
-    b = fresh(1);
-    MT.forceRound(b, ['breath']);
-    run(b, 0.3);
-    b.hp = Math.floor(b.maxHp * 0.66) + 1;
-    b.hitWhat = { what: 'mouth' };
-    const s0 = g.score;
-    g.damage(b, 2);
-    res.stage2 = { phase: b.phase, mode: b.mode, bonus: g.score - s0, openInTransition: b.T.isVulnerable(b) };
-    run(b, 6);
-    res.stage2.crystalsBack = b.mode === 'fight' && b.crys.F.every((c) => c.hp > 0) && b.crys.B.every((c) => c.hp > 0);
-    return res;
+    b.mode = 'dying';
+    b.timer = 0;
+    run(5);
+    out.dead = !!b.dead;
+    return out;
   });
-  const ok = r.crystals.left === '0,0,0' && r.crystals.hp === 0 && r.crystals.score >= 150 && r.crystals.regrow && r.crystals.back &&
-    r.mouth.shut === 0 && r.mouth.open > 0 && r.heart.shut === 0 && r.heart.open > 0 &&
-    r.bomb.crystals === '0,0,0|0,0,0' && r.bomb.hp === 0 && r.laser >= 1 && r.rockets.crystal && r.rockets.mouth &&
-    Object.values(r.warnings).every((v) => v >= 0.3) &&
-    [1, 2, 3].every((k) => r.rhythm[k].most >= 1 && r.rhythm[k].most <= (k === 1 ? 1 : 2) && !r.rhythm[k].early) &&
-    Object.values(r.noSafeSpot).every((n) => n > 0) &&
-    r.bump.hurt === 2 && r.bump.clear &&
-    r.stage2.phase === 2 && r.stage2.mode === 'transition' && r.stage2.bonus >= 1000 && !r.stage2.openInTransition && r.stage2.crystalsBack &&
-    errs.length === 0;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  Mesa Titan rules ${JSON.stringify(r)} ${errs.join(' ')}`);
+  const ok = r.boss === 'siegeCrawler' && r.paintedAtStart >= 3 && r.paintedInFight === 0 && r.drewNew > 50 &&
+    r.shut === 'block' && r.open === 'hit' && r.turret === 'block' && r.dead && errs.length === 0;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
   if (!ok) failures++;
   await context.close();
 }
