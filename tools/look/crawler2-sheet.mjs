@@ -1,5 +1,6 @@
-// Today's Siege Crawler beside the same machine polished for the new look
-// (js/crawlerart2.js): walking, its core open as it fires, stage 2 (armour
+// Today's Siege Crawler beside the same machine improved for the new look
+// in three takes (js/crawlerart2.js: A Armoured, B Invader, C Industrial):
+// walking, its core open as it fires, stage 2 (armour
 // off), stage 3 (burning), and at play size beside your ship in the dusk
 // canyon.
 // node tools/look/crawler2-sheet.mjs <out.jpg> [fineness]
@@ -25,32 +26,42 @@ const url = await page.evaluate(async ({ k }) => {
   const { canyonArt } = await import('/js/canyon2.js' + v);
   const T = await import('/js/terrain.js' + v);
   const C2 = await import('/js/crawlerart2.js' + v);
-  const PADX = 6, PADY = 4;
+  const PADX = 6, PADY = 9;
   const PW = 72 + PADX * 2, PH = 52 + PADY * 2; // picture size in game pixels
-  const Z = 7;
+  const Z = 5;
   const colW = PW * Z + 24, labelW = 250, gap = 14, headH = 92;
   // [label, stage, hatch, aim, walk step]
   const rows = [['WALKING', 0, 0, 0.32, 0.4], ['CORE OPEN', 0, 1, 0.12, 2.2], ['STAGE 2 ARMOUR OFF', 1, 0, 0.5, 1.3], ['STAGE 3 BURNING', 2, 0.5, 0.25, 3.4], ['IN THE GAME', 0, 0, 0.3, 0.9]];
   const rowH = PH * Z + 20;
-  const cols = [['TODAY', CA, (st) => CA.CRAWLER.bodies[st]], ['POLISHED', C2, (st) => C2.crawlerBody(st, k)]];
+  const cols = [['TODAY', CA, null], ...['A', 'B', 'C'].map((t) => [t + '  ' + C2.TAKE_NAMES[t], C2, t])];
   const W = labelW + cols.length * (colW + gap) + gap;
   const H = headH + rows.length * (rowH + gap) + 10;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.fillStyle = '#100a12'; x.fillRect(0, 0, W, H);
   // the Siege Crawler, drawn the way the game draws it
-  const pic = ([, M, body], stage, hatch, ang, step) => {
+  const pic = ([, M, take], stage, hatch, ang, step) => {
     const cv = document.createElement('canvas');
     cv.width = PW * 8; cv.height = PH * 8;
     const ctx = useDetail(cv.getContext('2d'));
     ctx.imageSmoothingEnabled = false;
     ctx.scale(8, 8);
     const ox = PADX, oy = PADY;
-    M.drawLegs(ctx, ox, oy, step, 1, false);
-    ctx.drawImage(body(stage), ox, oy);
-    M.drawCore(ctx, ox + CA.CORE.x, oy + CA.CORE.y, hatch, 0.3, false);
-    M.drawBarrel(ctx, ox + CA.PIVOT.x, oy + CA.PIVOT.y, ang + Math.PI, 18, 0);
-    M.drawLegs(ctx, ox, oy, step + 1, 1, true);
+    if (!take) {
+      M.drawLegs(ctx, ox, oy, step, 1, false);
+      ctx.drawImage(CA.CRAWLER.bodies[stage], ox, oy);
+      M.drawCore(ctx, ox + CA.CORE.x, oy + CA.CORE.y, hatch, 0.3, false);
+      M.drawBarrel(ctx, ox + CA.PIVOT.x, oy + CA.PIVOT.y, ang + Math.PI, 18, 0);
+      M.drawLegs(ctx, ox, oy, step + 1, 1, true);
+    } else {
+      M.drawLegs(ctx, ox, oy, step, 1, false, take);
+      ctx.drawImage(M.crawlerBody(stage, k, take), ox, oy);
+      M.drawExtras(ctx, ox, oy, 0.3 + step, take);
+      M.drawCore(ctx, ox + CA.CORE.x, oy + CA.CORE.y, hatch, 0.3, false, take);
+      M.drawBarrel(ctx, ox + CA.PIVOT.x, oy + CA.PIVOT.y, ang + Math.PI, 18, 0, take);
+      M.drawLegs(ctx, ox, oy, step + 1, 1, true, take);
+      ctx.drawImage(M.crawlerFront(k, take), ox, oy);
+    }
     return { hi: cv, width: PW, height: PH };
   };
   // the dusk canyon, as the game draws it (one screen, 208 x 144)
