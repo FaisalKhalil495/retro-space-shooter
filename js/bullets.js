@@ -1,4 +1,4 @@
-import { PAL } from './config.js?v=0.45.0';
+import { PAL } from './config.js?v=0.46.0';
 
 // Level 1's bullets and warnings in the new look (finishing level 1's
 // redesign, step 2): every enemy fires its own bullet, a different shape
@@ -19,7 +19,7 @@ import { PAL } from './config.js?v=0.45.0';
 // arrow showing which way the danger comes.
 
 const K = PAL.ink;
-const HEADINGS = 16;
+export const HEADINGS = 16;
 const turned = (i) => (i * Math.PI * 2) / HEADINGS;
 
 // Every pixel fully solid or fully clear: crisp pixel art.
@@ -30,7 +30,7 @@ function crisp(c, n, m) {
 }
 // size (game pixels) square pictures; paint(c, i) draws frame i centred on
 // (0, 0) in game pixels. faint(c, i): a see-through layer under it (a tail).
-function frames(k, size, count, paint, faint = null, alpha = 0.45) {
+export function frames(k, size, count, paint, faint = null, alpha = 0.45) {
   const n = Math.round(size * k);
   const layer = (draw, i) => {
     const s = document.createElement('canvas');
@@ -60,7 +60,7 @@ function frames(k, size, count, paint, faint = null, alpha = 0.45) {
 }
 
 // ---- shapes (game pixels) ----
-const capsule = (c, x0, x1, r, col, y = 0) => {
+export const capsule = (c, x0, x1, r, col, y = 0) => {
   c.fillStyle = col;
   c.beginPath();
   c.moveTo(x0, y - r);
@@ -70,19 +70,19 @@ const capsule = (c, x0, x1, r, col, y = 0) => {
   c.arc(x0, y, r, Math.PI / 2, Math.PI * 1.5);
   c.fill();
 };
-const disc = (c, x, y, r, col) => {
+export const disc = (c, x, y, r, col) => {
   c.fillStyle = col;
   c.beginPath();
   c.arc(x, y, r, 0, Math.PI * 2);
   c.fill();
 };
-const oval = (c, x, y, rx, ry, col, rot = 0) => {
+export const oval = (c, x, y, rx, ry, col, rot = 0) => {
   c.fillStyle = col;
   c.beginPath();
   c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
   c.fill();
 };
-const poly = (c, pts, col) => {
+export const poly = (c, pts, col) => {
   c.fillStyle = col;
   c.beginPath();
   c.moveTo(pts[0], pts[1]);

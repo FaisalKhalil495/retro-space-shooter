@@ -1,16 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.45.0';
-import { sfx } from './audio.js?v=0.45.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.45.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.45.0';
-import { METAL, MOLTEN } from './gore.js?v=0.45.0';
-import { GROUND_SPEED } from './terrain.js?v=0.45.0';
-import { drawText } from './font.js?v=0.45.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.46.0';
+import { sfx } from './audio.js?v=0.46.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.46.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.46.0';
+import { METAL, MOLTEN } from './gore.js?v=0.46.0';
+import { GROUND_SPEED } from './terrain.js?v=0.46.0';
+import { drawText } from './font.js?v=0.46.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.45.0';
-import * as NEW from './crawlerart2.js?v=0.45.0';
-import { look, isNew } from './look.js?v=0.45.0';
+} from './crawlerart.js?v=0.46.0';
+import * as NEW from './crawlerart2.js?v=0.46.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag } from './crawlergear.js?v=0.46.0';
+import { look, isNew } from './look.js?v=0.46.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -32,6 +33,7 @@ const IDLE = [0, 1.1, 0.8, 0.55];
 const HOME_X = VIEW_W - CRAWLER_W - 6;
 const LEFT_LIMIT = [0, 74, 56, 44];
 const BARREL = 18; // barrel length
+const DRONE_GAP = 15; // between the heights its drones hover at
 const FLAK_R = 7; // how far a flak burst reaches
 const MOVESETS = [
   null,
@@ -259,7 +261,8 @@ const ATTACKS = {
   },
 
   // The drone bay blinks and the armour over its core swings open while 2–3
-  // drones launch. Each drone hunts you down, blinks and fires once.
+  // drones launch. Each drone hunts you down (at its own height, so they
+  // never overlap), blinks and fires once.
   drones(e, a, dt, g) {
     const n = e.phase === 3 ? 3 : 2;
     if (a.t < 0.5) {
@@ -273,6 +276,8 @@ const ATTACKS = {
         vx: -35 - a.n * 10,
         vy: -45 - g.rand() * 20,
         byBoss: true,
+        slot: a.n,
+        slots: n,
       });
       a.n++;
       sfx.mortar();
@@ -402,6 +407,7 @@ export const SIEGE_CRAWLER_TYPE = {
   prepare() {
     if (!isNew()) return;
     for (let st = 0; st < 3; st++) NEW.crawlerBody(st, look.k, TAKE);
+    gear(look.k); // (its drones, mines, shells, dust and spikes)
   },
 
   init(e, g) {
@@ -638,7 +644,7 @@ export const SIEGE_CRAWLER_TYPE = {
     const wx = e.wobble ? Math.round((Math.random() - 0.5) * 2 * e.wobble) : 0;
     const x = snap(e.x) + wx;
     const y = snap(bodyY(e));
-    drawWaves(e, ctx, g);
+    drawWaves(e, ctx, g, snap);
     drawSpikes(e, ctx, snap, g);
     const nu = isNew();
     const walk = Math.min(1, e.walk);
@@ -666,6 +672,13 @@ export const SIEGE_CRAWLER_TYPE = {
       drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0);
       if (!e.turretGone) drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil);
       drawLegs(ctx, x, y, e.step + 1, walk, true);
+    }
+    if (nu) {
+      // The "!" over each crack, in front of its hull (they used to be
+      // hidden behind it), blinking as fast as before.
+      for (const s of e.spikes) {
+        if (s.t >= 0 && s.t < SPIKE_WARN && Math.floor(s.t * 10) % 2 === 0) drawCrackTag(ctx, s.x, g.terrain.floorY - SPIKE_H - 8.5, g, snap);
+      }
     }
     const blink = Math.floor(g.time * 16) % 2 === 0;
     // The vision slit glows while it's taking aim or revving (in the new
@@ -715,6 +728,15 @@ export const SIEGE_CRAWLER_TYPE = {
   },
 };
 
+// A drone flies to a spot at up to 60 px a second and slows into it. (Before
+// v0.46.0 it overshot: drones slid through each other, and near the ground
+// some dipped under the floor, where their shot was lost.)
+function steer(e, tx, ty, dt) {
+  const k = Math.min(1, dt * 7);
+  e.vx += (clamp((tx - e.x) * 4, -60, 60) - e.vx) * k;
+  e.vy += (clamp((ty - e.y) * 4, -60, 60) - e.vy) * k;
+}
+
 function startAttack(e, g) {
   const options = MOVESETS[e.phase].filter((n) => n !== e.last);
   const name = options[Math.floor(g.rand() * options.length)];
@@ -745,12 +767,16 @@ function updateWaves(e, dt, g) {
   e.waves = e.waves.filter((w) => w.x > -12 && w.x < VIEW_W + 12);
 }
 
-function drawWaves(e, ctx, g) {
+function drawWaves(e, ctx, g, snap) {
   const floorY = g.terrain.floorY;
   // (Columns meet on whole screen pixels, so no faint seams show between
   // them; the same for the cracks and spikes below.)
   const m = crispOf(ctx);
   for (const w of e.waves) {
+    if (isNew()) {
+      drawWave(ctx, w, g, snap);
+      continue;
+    }
     const dir = Math.sign(w.vx);
     for (let i = 0; i < 12; i += FINE) {
       // A rolling crest: tallest at the front, trailing off behind (in
@@ -813,6 +839,11 @@ function drawSpikes(e, ctx, snap, g) {
   for (const s of e.spikes) {
     if (s.t < 0) continue;
     const h = Math.round(spikeHeight(s));
+    if (isNew()) {
+      if (h) drawSpike(ctx, s, h, g, snap);
+      else drawCrack(ctx, s, Math.min(1, s.t / SPIKE_WARN), g, snap);
+      continue;
+    }
     if (!h) {
       // The crack: a jagged dark split in the ground, opening up.
       const open = Math.min(1, s.t / SPIKE_WARN);
@@ -936,6 +967,7 @@ export const CRAWLER_MINIONS = {
   // first and it just breaks.
   mine: {
     sprite: 'mine',
+    ownBlink: true, // (the new look: its drawing blinks its own warning)
     hp: 2,
     score: 20,
     harmless: true, // it hurts by bursting, not by ramming
@@ -971,6 +1003,10 @@ export const CRAWLER_MINIONS = {
       return { x: e.x + e.w / 2 - 1, y: e.y + e.h / 2 - 1 };
     },
     draw(e, ctx, snap, g, spr) {
+      if (isNew()) {
+        drawMine(ctx, e, g, snap);
+        return;
+      }
       ctx.drawImage(spr, snap(e.x), snap(e.y));
       // A slow red blink, fast once it's armed.
       const rate = e.fuse < 0.5 ? 16 : 3;
@@ -985,6 +1021,7 @@ export const CRAWLER_MINIONS = {
   // climbs away.
   drone: {
     sprite: 'drone',
+    ownBlink: true, // (the new look: its drawing blinks its own warning)
     hp: 1,
     score: 20,
     ram: 1,
@@ -993,23 +1030,30 @@ export const CRAWLER_MINIONS = {
     init(e) {
       e.mode = 'hunt';
     },
+    draw(e, ctx, snap, g, spr) {
+      if (isNew()) drawDrone(ctx, e, g, snap);
+      else ctx.drawImage(spr, snap(e.x), snap(e.y));
+    },
     update(e, dt, g) {
       const p = g.player;
       const inFront = p.x + p.w < e.x - 4;
       if (e.mode === 'hunt') {
         const tx = clamp(p.x + p.w + 46, 30, VIEW_W - 12);
-        const ty = clamp(p.y + p.h / 2 - e.h / 2, HUD_H + 3, g.terrain.floorY - e.h - 3);
-        e.vx += clamp(tx - e.x, -1, 1) * 160 * dt;
-        e.vy += clamp(ty - e.y, -1, 1) * 160 * dt;
-        e.vx = clamp(e.vx, -60, 60) * (1 - dt);
-        e.vy = clamp(e.vy, -60, 60) * (1 - dt);
-        if (e.t > 1.4 || (Math.abs(tx - e.x) < 6 && Math.abs(ty - e.y) < 6)) {
+        // Each takes its own height, evenly spread round yours (v0.46.0;
+        // they used to share one spot and look like one drone), the first
+        // on top: it leaves first, upwards, so they never cross. Near the
+        // top or the ground the whole group shifts to fit.
+        const spread = ((e.slots || 1) - 1) * (DRONE_GAP / 2);
+        const mid = clamp(p.y + p.h / 2 - e.h / 2, HUD_H + 3 + spread, g.terrain.floorY - e.h - 3 - spread);
+        const ty = mid - spread + (e.slot || 0) * DRONE_GAP;
+        steer(e, tx, ty, dt);
+        if (e.t > 1.4 || (Math.abs(tx - e.x) < 6 && Math.abs(ty - e.y) < 3)) {
           e.mode = 'aim';
           e.aim = 0;
+          e.hold = { x: e.x, y: ty };
         }
       } else if (e.mode === 'aim') {
-        e.vx *= 1 - dt * 5;
-        e.vy *= 1 - dt * 5;
+        steer(e, e.hold.x, e.hold.y, dt); // (settles at its own height as it blinks)
         e.charge = inFront ? 1 : 0;
         if (!inFront) e.mode = 'leave'; // you got behind it: no shot
         else if ((e.aim += dt) > 0.35) {

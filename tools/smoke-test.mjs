@@ -2873,6 +2873,62 @@ for (const phone of PHONES) {
     b.hatch = 1;
     out.open = T.hitTest(b, b.x + 8, cy - 1, 2, 2);
     out.turret = T.hitTest(b, b.x + 30, b.y - b.lift + b.bob + b.sink + 10, 2, 2);
+    // its weapons (v0.46.0): painted by now, and each picture covers all
+    // of what hurts: the shell's and the bolt's 3-pixel square at every
+    // heading, the dust wave's slope, the rock spike's column
+    const G = await import('/js/crawlergear.js' + v);
+    out.gearAtStart = G.gearPainted();
+    const A = G.gear(4);
+    const alpha = (f) => {
+      const d = f.hi.getContext('2d').getImageData(0, 0, f.hi.width, f.hi.height);
+      return (x, y) => d.data[(Math.floor(y * 4) * d.width + Math.floor(x * 4)) * 4 + 3] > 200;
+    };
+    out.bare = [];
+    for (const name of ['shell', 'bolt']) {
+      A[name].forEach((f, i) => {
+        const on = alpha(f);
+        for (let x = -1.4; x < 1.5; x += 0.25) for (let y = -1.4; y < 1.5; y += 0.25) if (!on(f.width / 2 + x, f.height / 2 + y)) { if (!out.bare.includes(name + i)) out.bare.push(name + i); }
+      });
+    }
+    A.wave.forEach((f, i) => {
+      const on = alpha(f);
+      for (let c = 0; c < 12; c++) {
+        const h = 14 * (1 - (c + 1) / 12) * 0.75;
+        for (let y = 0.2; y < h; y += 0.25) if (!on(12 + (i < 4 ? 1 : -1) * (c + 0.5), 20 - y)) { if (!out.bare.includes('wave' + i)) out.bare.push('wave' + i); }
+      }
+    });
+    {
+      const on = alpha(A.spike);
+      for (let y = 0.6; y < 26; y += 0.25) for (let x = -(y < 13 ? 0.9 : 2.9); x <= (y < 13 ? 0.9 : 2.9); x += 0.2) if (!on(8 + x, y) && y > 1) { if (!out.bare.includes('spike')) out.bare.push('spike'); }
+    }
+    // its drones keep apart (2 in stage 2, 3 in stage 3; in the middle,
+    // near the top and near the ground), and every one fires
+    out.drones = {};
+    for (const [ph, n] of [[2, 2], [3, 3]]) {
+      for (const py of [12, 60, 118]) {
+        g.enemies = [b];
+        g.enemyShots = [];
+        Object.assign(b, { mode: 'fight', phase: ph, x: 128, hp: 60, supplyT: 99, attack: { name: 'drones', t: 0 }, idle: 99 });
+        let gap = 99, most = 0, fired = 0;
+        const seen = new Set();
+        for (let i = 0; i < 60 * 5; i++) {
+          Object.assign(g.player, { invuln: 1, x: py === 118 ? 90 : 30, y: py });
+          g.health = 5;
+          if (!b.attack) b.idle = 99;
+          g.update(1 / 60, idle);
+          if (i % 4 === 0) g.draw(ctx, (q) => Math.round(q * 4) / 4);
+          for (const s of g.enemyShots) if (s.from === 'drone' && !seen.has(s)) { seen.add(s); fired++; }
+          const d = g.enemies.filter((q) => q.type === 'drone' && !q.dead);
+          most = Math.max(most, d.length);
+          // (while either is taking aim; they may pass close as they fan
+          // out from the bay)
+          for (const p of d) for (const q of d) if (p !== q && p.mode === 'aim' && q.t > 0.5) gap = Math.min(gap, Math.max(Math.abs(p.y - q.y), Math.abs(p.x - q.x) - 3));
+        }
+        out.drones[ph + '@' + py] = { n: most, fired, gap: +gap.toFixed(1) };
+        if (most !== n || fired !== n || gap < 10) out.dronesBad = true;
+      }
+    }
+    g.enemies = [b];
     // every stage's look, then its death
     for (const ph of [2, 3]) {
       b.phase = ph;
@@ -2885,7 +2941,8 @@ for (const phone of PHONES) {
     return out;
   });
   const ok = r.boss === 'siegeCrawler' && r.paintedAtStart >= 3 && r.paintedInFight === 0 && r.drewNew > 50 &&
-    r.shut === 'block' && r.open === 'hit' && r.turret === 'block' && r.dead && errs.length === 0;
+    r.shut === 'block' && r.open === 'hit' && r.turret === 'block' && r.dead &&
+    r.gearAtStart === 1 && r.bare.length === 0 && !r.dronesBad && errs.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
   if (!ok) failures++;
   await context.close();
