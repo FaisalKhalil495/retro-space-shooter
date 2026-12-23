@@ -815,6 +815,14 @@ rock, pickups reachable) before the first hand-over.
   actually wrong (knees covering its weak spot, guns like a comb, no
   shadow), then fix those; and say plainly which changes are which, so a
   rejected one can go back alone.
+- After a boss is redrawn, look at everything it throws too (v0.46.0): a
+  sheet of all its attacks, asked for by the owner, showed its drones,
+  mines, shells and dust were still the old drawings beside the new
+  machine, and that its drones hovered on one spot looking like one. Make
+  that sheet (warning and hit, from the real game) as part of every boss's
+  redesign. Judge your own first drawings before showing them: mine had a
+  drone like a fish and dust like potatoes (round shapes with a highlight
+  each read as solid lumps; dust needs one ragged outline and bands).
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

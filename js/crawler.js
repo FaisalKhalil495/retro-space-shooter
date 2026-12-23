@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.45.0';
-import { sfx } from './audio.js?v=0.45.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.45.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.45.0';
-import { METAL, MOLTEN } from './gore.js?v=0.45.0';
-import { GROUND_SPEED } from './terrain.js?v=0.45.0';
-import { drawText } from './font.js?v=0.45.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.46.0';
+import { sfx } from './audio.js?v=0.46.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.46.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.46.0';
+import { METAL, MOLTEN } from './gore.js?v=0.46.0';
+import { GROUND_SPEED } from './terrain.js?v=0.46.0';
+import { drawText } from './font.js?v=0.46.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.45.0';
-import * as NEW from './crawlerart2.js?v=0.45.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag } from './crawlergear.js?v=0.45.0';
-import { look, isNew } from './look.js?v=0.45.0';
+} from './crawlerart.js?v=0.46.0';
+import * as NEW from './crawlerart2.js?v=0.46.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag } from './crawlergear.js?v=0.46.0';
+import { look, isNew } from './look.js?v=0.46.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -33,6 +33,7 @@ const IDLE = [0, 1.1, 0.8, 0.55];
 const HOME_X = VIEW_W - CRAWLER_W - 6;
 const LEFT_LIMIT = [0, 74, 56, 44];
 const BARREL = 18; // barrel length
+const DRONE_GAP = 15; // between the heights its drones hover at
 const FLAK_R = 7; // how far a flak burst reaches
 const MOVESETS = [
   null,
@@ -260,7 +261,8 @@ const ATTACKS = {
   },
 
   // The drone bay blinks and the armour over its core swings open while 2–3
-  // drones launch. Each drone hunts you down, blinks and fires once.
+  // drones launch. Each drone hunts you down (at its own height, so they
+  // never overlap), blinks and fires once.
   drones(e, a, dt, g) {
     const n = e.phase === 3 ? 3 : 2;
     if (a.t < 0.5) {
@@ -274,6 +276,8 @@ const ATTACKS = {
         vx: -35 - a.n * 10,
         vy: -45 - g.rand() * 20,
         byBoss: true,
+        slot: a.n,
+        slots: n,
       });
       a.n++;
       sfx.mortar();
@@ -724,6 +728,15 @@ export const SIEGE_CRAWLER_TYPE = {
   },
 };
 
+// A drone flies to a spot at up to 60 px a second and slows into it. (Before
+// v0.46.0 it overshot: drones slid through each other, and near the ground
+// some dipped under the floor, where their shot was lost.)
+function steer(e, tx, ty, dt) {
+  const k = Math.min(1, dt * 7);
+  e.vx += (clamp((tx - e.x) * 4, -60, 60) - e.vx) * k;
+  e.vy += (clamp((ty - e.y) * 4, -60, 60) - e.vy) * k;
+}
+
 function startAttack(e, g) {
   const options = MOVESETS[e.phase].filter((n) => n !== e.last);
   const name = options[Math.floor(g.rand() * options.length)];
@@ -1026,18 +1039,21 @@ export const CRAWLER_MINIONS = {
       const inFront = p.x + p.w < e.x - 4;
       if (e.mode === 'hunt') {
         const tx = clamp(p.x + p.w + 46, 30, VIEW_W - 12);
-        const ty = clamp(p.y + p.h / 2 - e.h / 2, HUD_H + 3, g.terrain.floorY - e.h - 3);
-        e.vx += clamp(tx - e.x, -1, 1) * 160 * dt;
-        e.vy += clamp(ty - e.y, -1, 1) * 160 * dt;
-        e.vx = clamp(e.vx, -60, 60) * (1 - dt);
-        e.vy = clamp(e.vy, -60, 60) * (1 - dt);
-        if (e.t > 1.4 || (Math.abs(tx - e.x) < 6 && Math.abs(ty - e.y) < 6)) {
+        // Each takes its own height, evenly spread round yours (v0.46.0;
+        // they used to share one spot and look like one drone), the first
+        // on top: it leaves first, upwards, so they never cross. Near the
+        // top or the ground the whole group shifts to fit.
+        const spread = ((e.slots || 1) - 1) * (DRONE_GAP / 2);
+        const mid = clamp(p.y + p.h / 2 - e.h / 2, HUD_H + 3 + spread, g.terrain.floorY - e.h - 3 - spread);
+        const ty = mid - spread + (e.slot || 0) * DRONE_GAP;
+        steer(e, tx, ty, dt);
+        if (e.t > 1.4 || (Math.abs(tx - e.x) < 6 && Math.abs(ty - e.y) < 3)) {
           e.mode = 'aim';
           e.aim = 0;
+          e.hold = { x: e.x, y: ty };
         }
       } else if (e.mode === 'aim') {
-        e.vx *= 1 - dt * 5;
-        e.vy *= 1 - dt * 5;
+        steer(e, e.hold.x, e.hold.y, dt); // (settles at its own height as it blinks)
         e.charge = inFront ? 1 : 0;
         if (!inFront) e.mode = 'leave'; // you got behind it: no shot
         else if ((e.aim += dt) > 0.35) {
