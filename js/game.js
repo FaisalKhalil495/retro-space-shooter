@@ -20,6 +20,7 @@ import { look, isNew } from './look.js?v=0.45.0';
 import { Fx, SHARDS } from './fx.js?v=0.45.0';
 import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.45.0';
 import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.45.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.45.0';
 import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.45.0';
 import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.45.0';
 import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.45.0';
@@ -1397,7 +1398,7 @@ export class Game {
         const f = glints[on ? 1 + (Math.floor(this.time * 10) % 2) : 0];
         ctx.drawImage(f, snap(m.x - f.width / 2), snap(m.y - f.height / 2));
         this.fx.glow(m.x, m.y, on ? 9 : 6, BULLET_LIGHT[e.T.sprite], on ? 0.7 : 0.35);
-      } else if (e.charge && Math.floor(this.time * 20) % 2 === 0) {
+      } else if (e.charge && !(e.T.ownBlink && isNew()) && Math.floor(this.time * 20) % 2 === 0) {
         // Blinking muzzle: a warning that this enemy is about to fire.
         // (An enemy whose gun isn't at its front-middle says where it is.)
         const m = model === 'spinner_rust' ? { x: e.x + e.w / 2 - 1, y: e.y + e.h / 2 - 1 } : e.T.muzzle ? e.T.muzzle(e) : { x: e.flip ? e.x + e.w : e.x - 2, y: e.y + e.h / 2 - 1 }; // (the windmill fires from its hub)
@@ -1421,6 +1422,7 @@ export class Game {
       // (the new look's level 1 and 2: each enemy's own bullet)
       if (own && drawBullet(ctx, s, look.k, snap)) continue;
       if (rust && drawRustBullet(ctx, s, look.k, snap)) continue;
+      if (fresh && this.level.number === 2 && drawCrawlerShot(ctx, s, this, snap)) continue; // (the Siege Crawler's shells, its drones' bolts)
       // Shots are drawn in half-pixel steps (double detail).
       if (s.draw) {
         // (a boss's own kind of shot draws itself: Frostbreaker's drill shell)

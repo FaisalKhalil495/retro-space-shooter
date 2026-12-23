@@ -10,6 +10,7 @@ import {
   drawLegs, drawBarrel, drawCore,
 } from './crawlerart.js?v=0.45.0';
 import * as NEW from './crawlerart2.js?v=0.45.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag } from './crawlergear.js?v=0.45.0';
 import { look, isNew } from './look.js?v=0.45.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
@@ -402,6 +403,7 @@ export const SIEGE_CRAWLER_TYPE = {
   prepare() {
     if (!isNew()) return;
     for (let st = 0; st < 3; st++) NEW.crawlerBody(st, look.k, TAKE);
+    gear(look.k); // (its drones, mines, shells, dust and spikes)
   },
 
   init(e, g) {
@@ -638,7 +640,7 @@ export const SIEGE_CRAWLER_TYPE = {
     const wx = e.wobble ? Math.round((Math.random() - 0.5) * 2 * e.wobble) : 0;
     const x = snap(e.x) + wx;
     const y = snap(bodyY(e));
-    drawWaves(e, ctx, g);
+    drawWaves(e, ctx, g, snap);
     drawSpikes(e, ctx, snap, g);
     const nu = isNew();
     const walk = Math.min(1, e.walk);
@@ -666,6 +668,13 @@ export const SIEGE_CRAWLER_TYPE = {
       drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0);
       if (!e.turretGone) drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil);
       drawLegs(ctx, x, y, e.step + 1, walk, true);
+    }
+    if (nu) {
+      // The "!" over each crack, in front of its hull (they used to be
+      // hidden behind it), blinking as fast as before.
+      for (const s of e.spikes) {
+        if (s.t >= 0 && s.t < SPIKE_WARN && Math.floor(s.t * 10) % 2 === 0) drawCrackTag(ctx, s.x, g.terrain.floorY - SPIKE_H - 8.5, g, snap);
+      }
     }
     const blink = Math.floor(g.time * 16) % 2 === 0;
     // The vision slit glows while it's taking aim or revving (in the new
@@ -745,12 +754,16 @@ function updateWaves(e, dt, g) {
   e.waves = e.waves.filter((w) => w.x > -12 && w.x < VIEW_W + 12);
 }
 
-function drawWaves(e, ctx, g) {
+function drawWaves(e, ctx, g, snap) {
   const floorY = g.terrain.floorY;
   // (Columns meet on whole screen pixels, so no faint seams show between
   // them; the same for the cracks and spikes below.)
   const m = crispOf(ctx);
   for (const w of e.waves) {
+    if (isNew()) {
+      drawWave(ctx, w, g, snap);
+      continue;
+    }
     const dir = Math.sign(w.vx);
     for (let i = 0; i < 12; i += FINE) {
       // A rolling crest: tallest at the front, trailing off behind (in
@@ -813,6 +826,11 @@ function drawSpikes(e, ctx, snap, g) {
   for (const s of e.spikes) {
     if (s.t < 0) continue;
     const h = Math.round(spikeHeight(s));
+    if (isNew()) {
+      if (h) drawSpike(ctx, s, h, g, snap);
+      else drawCrack(ctx, s, Math.min(1, s.t / SPIKE_WARN), g, snap);
+      continue;
+    }
     if (!h) {
       // The crack: a jagged dark split in the ground, opening up.
       const open = Math.min(1, s.t / SPIKE_WARN);
@@ -936,6 +954,7 @@ export const CRAWLER_MINIONS = {
   // first and it just breaks.
   mine: {
     sprite: 'mine',
+    ownBlink: true, // (the new look: its drawing blinks its own warning)
     hp: 2,
     score: 20,
     harmless: true, // it hurts by bursting, not by ramming
@@ -971,6 +990,10 @@ export const CRAWLER_MINIONS = {
       return { x: e.x + e.w / 2 - 1, y: e.y + e.h / 2 - 1 };
     },
     draw(e, ctx, snap, g, spr) {
+      if (isNew()) {
+        drawMine(ctx, e, g, snap);
+        return;
+      }
       ctx.drawImage(spr, snap(e.x), snap(e.y));
       // A slow red blink, fast once it's armed.
       const rate = e.fuse < 0.5 ? 16 : 3;
@@ -985,6 +1008,7 @@ export const CRAWLER_MINIONS = {
   // climbs away.
   drone: {
     sprite: 'drone',
+    ownBlink: true, // (the new look: its drawing blinks its own warning)
     hp: 1,
     score: 20,
     ram: 1,
@@ -992,6 +1016,10 @@ export const CRAWLER_MINIONS = {
     explodeSize: 0.35,
     init(e) {
       e.mode = 'hunt';
+    },
+    draw(e, ctx, snap, g, spr) {
+      if (isNew()) drawDrone(ctx, e, g, snap);
+      else ctx.drawImage(spr, snap(e.x), snap(e.y));
     },
     update(e, dt, g) {
       const p = g.player;
