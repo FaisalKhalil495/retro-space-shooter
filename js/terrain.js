@@ -1,8 +1,9 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.52.0';
-import { seeded } from './util.js?v=0.52.0';
-import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.52.0';
-import { look, isNew } from './look.js?v=0.52.0';
-import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.52.0';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.53.0';
+import { seeded } from './util.js?v=0.53.0';
+import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.53.0';
+import { look, isNew } from './look.js?v=0.53.0';
+import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.53.0';
+import { crystalShape, IcePicture, CRYSTAL, CRYSTAL_BITS } from './ice.js?v=0.53.0';
 
 // Solid things in the way, for levels that have them:
 //   - Rust Moon (and later the Ember Mines' tunnels): a floor strip along the
@@ -389,10 +390,11 @@ export class Terrain {
   // floor: height of the floor strip in game pixels (0 = no ground).
   // snow: the White Front's snowfield, which the background draws itself
   // (only its solid line is here), and shots stopping on it throw up snow.
-  constructor(floor = 0, { snow = false, canyon = false } = {}) {
+  constructor(floor = 0, { snow = false, canyon = false, frost = false } = {}) {
     this.floor = floor;
     this.snow = snow;
     this.canyon = canyon; // (Rust Moon: in the new look, the dusk canyon's rock)
+    this.frost = frost; // (Frostring: in the new look, its ice is clusters of crystals)
     this.spires = [];
     this.slabs = [];
     this.scroll = 0;
@@ -403,7 +405,8 @@ export class Terrain {
   // still getting the painting code up to speed), and that's best done
   // before play begins.
   warmUp() {
-    for (let i = 0; i < 6; i++) slabImage(44, 44, i);
+    if (this.crystals) for (let i = 1; i < 4; i++) new IcePicture(crystalShape(30, 30, i), look.k).all();
+    else for (let i = 0; i < 6; i++) slabImage(44, 44, i);
   }
 
   // What a shot stopping on the ground throws up (null: the usual dust).
@@ -414,6 +417,16 @@ export class Terrain {
   // Is the canyon drawn in the new look just now?
   get duskNow() {
     return this.canyon && isNew();
+  }
+
+  // Is its ice crystals (the new look) just now?
+  get crystals() {
+    return this.frost && isNew();
+  }
+
+  // The colours of what flies off its ice, dark to pale.
+  get iceBits() {
+    return this.crystals ? CRYSTAL_BITS : ICE_COLORS.slice(1);
   }
 
   get floorY() {
@@ -457,7 +470,12 @@ export class Terrain {
       seed,
       img: null, // (painted soon, at most one slab a frame: see update)
       cracks: slabCracks(w, h, seed),
+      t: 0,
+      sudden: from === 'right' && x + w < VIEW_W, // (made in full view: see drawCrystal)
+      shape: null, // (the new look: which of its pixels are ice)
+      ice: null, // (the new look: its picture, painted a few columns a frame)
     };
+    if (this.crystals) s.shape = crystalShape(w, h, seed);
     this.slabs.push(s);
     return s;
   }
@@ -510,7 +528,7 @@ export class Terrain {
     // Paint at most one new slab of ice a step, rather than every slab of
     // a wall in the same frame (painting one takes a few milliseconds on a
     // phone). They come in from off screen, so they're ready in time.
-    const unpainted = this.slabs.find((s) => !s.img);
+    const unpainted = !this.crystals && this.slabs.find((s) => !s.img);
     if (unpainted) unpainted.img = slabImage(unpainted.w, unpainted.h, unpainted.seed);
     this.scroll += GROUND_SPEED * dt;
     for (const s of this.spires) s.x -= GROUND_SPEED * dt;
@@ -523,6 +541,7 @@ export class Terrain {
     for (let i = 0; i < this.slabs.length; i++) {
       const s = this.slabs[i];
       s.flash = Math.max(0, s.flash - dt);
+      s.t += dt;
       // (While its warning shows, a slab due in from above or below drifts
       // along out of sight, so it comes in right where the warning was.)
       if (s.wait > 0) s.wait -= dt;
@@ -546,9 +565,18 @@ export class Terrain {
   // edge, so grazing a corner isn't a crash.)
   slabAt(x, y, w, h) {
     for (const s of this.slabs) {
-      if (!s.dead && x < s.x + s.w - 1 && x + w > s.x + 1 && y < s.y + s.h - 1 && y + h > s.y + 1) return s;
+      if (!s.dead && x < s.x + s.w - 1 && x + w > s.x + 1 && y < s.y + s.h - 1 && y + h > s.y + 1 && (!s.shape || !this.crystals || this.inCrystal(s, x, y, w, h))) return s;
     }
     return null;
+  }
+
+  // Is there ice (not just a gap between two crystals) in this rectangle?
+  inCrystal(s, x, y, w, h) {
+    const { mask: m, w: W, h: H } = s.shape;
+    const x0 = Math.max(0, Math.floor(x - s.x + 0.5)), x1 = Math.min(W - 1, Math.ceil(x + w - s.x - 0.5) - 1);
+    const y0 = Math.max(0, Math.floor(y - s.y + 0.5)), y1 = Math.min(H - 1, Math.ceil(y + h - s.y - 0.5) - 1);
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (m[j * W + i]) return true;
+    return false;
   }
 
   // Move a box of height h, at x..x+w, out of any slab: the nearest height
@@ -643,6 +671,10 @@ export class Terrain {
     for (const s of this.slabs) {
       const x = snap(s.x);
       const y = snap(s.y);
+      if (this.crystals) {
+        this.drawCrystal(s, ctx, x, y);
+        continue;
+      }
       if (!s.img) s.img = slabImage(s.w, s.h, s.seed); // (not painted yet: now)
       ctx.drawImage(s.img, x, y);
       // Cracks spread as it weakens; it flashes pale for a moment when hit.
@@ -673,4 +705,53 @@ export class Terrain {
     const off = snap(this.scroll % FLOOR_TILE);
     ctx.drawImage(floorTile(this.floor), -off, y0);
   }
+
+  // A cluster of crystals (the new look). Its picture is painted from the
+  // left a few columns a frame as it comes in from off screen: always as far
+  // as can be seen, and a little further. (A wall the Glacier Warden raises
+  // out of nothing grows across in a few frames instead.)
+  drawCrystal(s, ctx, x, y) {
+    const k = look.k;
+    if (!s.ice || s.ice.k !== k) {
+      s.ice = new IcePicture(s.shape || (s.shape = crystalShape(s.w, s.h, s.seed)), k);
+      s.crackKey = null;
+    }
+    if (!s.ice.done) {
+      const seen = s.y <= HUD_H - s.h || s.y >= VIEW_H ? 0 : s.sudden ? s.w * Math.min(1, s.t / 0.13) : VIEW_W + 1 - s.x;
+      s.ice.step(Math.max(2 * k, Math.ceil(seen * k) - s.ice.col));
+    }
+    ctx.drawImage(s.ice.pic, x, y);
+    const shown = Math.floor(s.cracks.length * (1 - s.hp / s.maxHp));
+    if (shown > 0 && s.ice.done) ctx.drawImage(crystalCracks(s, shown, k), x, y);
+  }
+}
+
+// The cracks showing on a crystal, as a picture (only where there's ice):
+// dark splits with a pale lip, all pale for a moment as a shot lands.
+function crystalCracks(s, shown, k) {
+  const flash = s.flash > 0;
+  const key = k * 1000 + shown * 2 + (flash ? 1 : 0);
+  if (s.crackKey === key) return s.crackPic;
+  const ice = s.ice.pic;
+  if (!s.crackPic || s.crackPic.hi.width !== ice.hi.width) {
+    const c = document.createElement('canvas');
+    c.width = ice.width;
+    c.height = ice.height;
+    c.hi = document.createElement('canvas');
+    c.hi.width = ice.hi.width;
+    c.hi.height = ice.hi.height;
+    s.crackPic = c;
+  }
+  const o = s.crackPic.hi.getContext('2d');
+  o.globalCompositeOperation = 'source-over';
+  o.clearRect(0, 0, ice.hi.width, ice.hi.height);
+  const d = k / DETAIL;
+  o.fillStyle = '#fafeff';
+  for (let i = 0; i < shown; i++) o.fillRect((s.cracks[i][0] + 0.6) * d, (s.cracks[i][1] + 0.6) * d, d, d);
+  o.fillStyle = flash ? '#fafeff' : CRYSTAL.ink;
+  for (let i = 0; i < shown; i++) o.fillRect(s.cracks[i][0] * d, s.cracks[i][1] * d, d, d);
+  o.globalCompositeOperation = 'destination-in';
+  o.drawImage(ice.hi, 0, 0);
+  s.crackKey = key;
+  return s.crackPic;
 }

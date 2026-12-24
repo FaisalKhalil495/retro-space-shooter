@@ -1,7 +1,7 @@
-import { Strips } from './strips.js?v=0.52.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.52.0';
-import { seeded } from './util.js?v=0.52.0';
-import { look } from './look.js?v=0.52.0';
+import { Strips } from './strips.js?v=0.53.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.53.0';
+import { seeded } from './util.js?v=0.53.0';
+import { look } from './look.js?v=0.53.0';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).
@@ -143,7 +143,7 @@ function skyline(seed, top, amp, flat) {
 
 // A copy of a picture at a given screen scale (screen pixels per game
 // pixel), made once per scale.
-function device(pic, sc) {
+export function device(pic, sc) {
   const key = Math.round(sc * 1000);
   if (!pic.dev || pic.devKey !== key) {
     const c = document.createElement('canvas');

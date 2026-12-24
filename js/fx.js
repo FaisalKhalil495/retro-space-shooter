@@ -1,7 +1,8 @@
-import { look } from './look.js?v=0.52.0';
-import { save } from './save.js?v=0.52.0';
-import { rgba, crispOf } from './detail.js?v=0.52.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.52.0';
+import { look } from './look.js?v=0.53.0';
+import { save } from './save.js?v=0.53.0';
+import { rgba, crispOf } from './detail.js?v=0.53.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.53.0';
+import { CRYSTAL_BITS } from './ice.js?v=0.53.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -69,7 +70,7 @@ const CROWD = 80; // (this many puffs of fire and smoke at once is a crowd)
 // time each was needed (over 600 during one boss fight, each a small
 // hiccup), and drawing them all from one picture is quicker too.
 const SHEET_R = 24;
-const SHEET_COLORS = [...new Set([...FIRE, ...SMOKE, ...DUST, ...SHIP_SMOKE, ...ICE, ...CANYON_DUST])];
+const SHEET_COLORS = [...new Set([...FIRE, ...SMOKE, ...DUST, ...SHIP_SMOKE, ...ICE, ...CANYON_DUST, ...CRYSTAL_BITS])];
 const SHEET_AT = []; // (where each size starts, from the left)
 let SHEET_W = 0;
 for (let r = 1; r <= SHEET_R; r++) {

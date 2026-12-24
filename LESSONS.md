@@ -877,6 +877,19 @@ rock, pickups reachable) before the first hand-over.
   "not targeting me") turned into something measurable (how often it can be
   hurt, blocks lost a minute, whether standing still is hit), then checked.
 
+#### Level 3's redesign (started after v0.52.0)
+- The world came first this time: four concept pictures, each with its own
+  kind of ice shown up close, so the owner could mix them (one's world,
+  another's crystals). Always say that mixing is allowed.
+- Shapes cut by flat planes, worked out pixel by pixel, look like real ice
+  and are quick to paint (about 10 ms for the biggest); painting a few
+  columns a frame as it drifts in costs nothing you can notice.
+- Drawing calls and hand-stepped times said the new world was cheaper; live
+  frame counts said slower, and they were right (big off-screen pictures
+  copied every frame). Always finish with old and new live, in turns.
+- Odd-shaped things need odd-shaped hit areas: test what's drawn against
+  what hurts, and that walls have no holes.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per
