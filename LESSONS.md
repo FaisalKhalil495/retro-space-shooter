@@ -920,6 +920,20 @@ rock, pickups reachable) before the first hand-over.
 - A new level's pictures must be done by the time the clear screen is tapped
   away: measure it at phone speed (one small piece a frame wasn't enough).
 
+**The Furnace Eye (v0.56.0)**
+- "Looks only" is a promise to prove, not to state: play the whole fight with
+  the same dice in the old and new versions and compare every shot's place.
+- Never compare timings from separate runs on a shared computer: they wander by
+  a fifth. Put both versions in one browser, taking turns (tools/look/duel.mjs).
+- Review in rounds: measure, fix the biggest thing, measure again. The biggest
+  costs weren't the new boss at all but things around every boss: a glow behind
+  the health bar as dear as the whole saw ring, a speech bubble of 230 shapes.
+- A tool that only ever reaches stage 1 hides the worst moments (stage breaks).
+- "Bigger than the ready-made size" checked before rounding down painted dozens
+  of pictures that already existed. Round first, then look it up.
+- Look at every new weapon next to the enemies already there: the first saw
+  blades passed for frost mines.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

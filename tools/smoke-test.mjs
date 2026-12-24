@@ -4170,6 +4170,119 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// The Glacier Warden in the new look (v0.56.0): the Furnace Eye. Its pictures
+// are ready before it arrives, cover what hurts (its spears, its thrown
+// blades) and match its hit map; the eye follows your ship; the whole fight
+// and its death draw without an error, never falling back on today's
+// Warden; today's look still draws today's.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=3&start=boss&look=4');
+  await page.waitForFunction(() => window.__ember && window.__ember.game);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const [F, W, { useDetail }, { ENEMY_TYPES }] = await Promise.all(['furnaceeye', 'wardenart', 'detail', 'enemies'].map((n) => import(`/js/${n}.js${v}`)));
+    window.__ember.frozen = true;
+    await F.loadFurnace();
+    window.__ember.play();
+    const g = window.__ember.game;
+    const out = { loaded: !!F.furnace.pic, bare: [] };
+    const A = F.furnaceArt(4);
+    const covered = (pic, inside) => {
+      const n = pic.hi.width, k = n / pic.width;
+      const d = pic.hi.getContext('2d').getImageData(0, 0, n, n).data;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (inside((x + 0.5 - n / 2) / k, (y + 0.5 - n / 2) / k) && !d[(y * n + x) * 4 + 3]) return false;
+      return true;
+    };
+    A.spear.forEach((p, i) => { if (!covered(p, (x, y) => Math.abs(x) < 1.5 && Math.abs(y) < 1.5)) out.bare.push('spear' + i); });
+    A.saw.forEach((p, i) => { if (!covered(p, (x, y) => Math.hypot(x, y) < 4)) out.bare.push('saw' + i); });
+    const S = 4;
+    const cv = Object.assign(document.createElement('canvas'), { width: 208 * S, height: 144 * S });
+    const c = useDetail(cv.getContext('2d', { alpha: false }));
+    const frame = () => { c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingEnabled = false; g.draw(c, (n) => Math.round(n * S) / S); };
+    let i = 0;
+    const step = (draw = 6) => {
+      const w = g.boss;
+      g.player.invuln = 1;
+      g.health = 5;
+      const want = w ? w.y + 34 - 5 + Math.sin(i / 60) * 12 : 66;
+      g.update(1 / 60, { dx: 0, dy: Math.sign(Math.round((want - g.player.y) / 2)), fire: true, special: false, tap: false });
+      if (i++ % draw === 0) frame();
+    };
+    while (!g.boss && i < 900) step(1);
+    out.handed = !g.showFirst.length;
+    while (g.boss.mode !== 'fight' && i < 2000) step();
+    // what's drawn against what your shots hit
+    const b = Object.assign(document.createElement('canvas'), { width: 80 * S, height: 68 * S });
+    const x = useDetail(b.getContext('2d'));
+    x.setTransform(S, 0, 0, S, 0, 0);
+    const e = g.boss;
+    const at = [e.x, e.y, g.enemyShots];
+    Object.assign(e, { x: 0, y: 0 });
+    e.T.draw(e, x, (n) => n, g);
+    Object.assign(e, { x: at[0], y: at[1] });
+    const d = x.getImageData(0, 0, 80 * S, 68 * S).data;
+    let hit = 0, seen = 0, both = 0;
+    for (let py = 0; py < 68; py++) {
+      for (let px = 0; px < 80; px++) {
+        const h = !!W.wardenAt(px, py, () => true, e.hubAng);
+        const s = d[((py * S + 2) * 80 * S + px * S + 2) * 4 + 3] > 0;
+        hit += h; seen += s; both += h && s;
+      }
+    }
+    out.hitDrawn = +(both / hit).toFixed(3);
+    out.drawnHits = +(both / seen).toFixed(3);
+    // the eye turns to your ship, wherever that is
+    g.player.y = 16;
+    for (let n = 0; n < 40; n++) { g.time += 1 / 60; g.draw(c, (q) => q); }
+    const up = e.sight.y;
+    g.player.y = 125;
+    for (let n = 0; n < 40; n++) { g.time += 1 / 60; g.draw(c, (q) => q); }
+    out.follows = up < -0.3 && e.sight.y > 0.3;
+    // every attack of every stage, then its death
+    const did = new Set();
+    for (const [stage, hp] of [[1, 160], [2, 80], [3, 0]]) {
+      for (let n = 0; n < 2400; n++) {
+        e.hp = Math.max(e.hp, 60);
+        if (e.attack) did.add(e.attack.name || e.attack.kind || String(e.attack));
+        step(8);
+      }
+      if (stage < 3) {
+        e.hp = hp;
+        e.T.onHit(e, g, e.x, e.y);
+      } else {
+        e.plates.forEach((P) => { P.hp = P.grow = 0; P.wait = 99; });
+        e.hp = 1;
+        e.mode = 'fight';
+        for (let n = 0; n < 1200 && g.boss; n++) { e.plates.forEach((P) => { P.hp = P.grow = 0; P.wait = 99; }); e.hp = Math.min(e.hp, 1); step(4); }
+      }
+      for (let n = 0; n < 200; n++) step(8);
+    }
+    out.stage = e.phase;
+    out.did = [...did].sort().join();
+    out.dead = !g.boss;
+    out.fellBack = !!W.WARDEN.ready;
+    out.enemies = !!ENEMY_TYPES.glacierWarden.pictures;
+    return out;
+  });
+  await page.goto(base + '?level=3&start=boss');
+  await page.waitForTimeout(300);
+  const old = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const [F, W] = await Promise.all(['furnaceeye', 'wardenart'].map((n) => import(`/js/${n}.js${v}`)));
+    window.__ember.frozen = true;
+    window.__ember.play();
+    return !F.furnace.pic && !!W.WARDEN.ready;
+  });
+  const ok = r.loaded && !r.bare.length && r.handed && r.hitDrawn > 0.93 && r.drawnHits > 0.85 && r.follows && r.stage === 3 && r.dead && !r.fellBack && r.did.split(',').length >= 7 && old && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the Glacier Warden in the new look ${JSON.stringify(r)} today's kept ${old} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Rust Moon's world in the new look (v0.42.0, the dusk canyon): level 2
 // in the new look draws js/canyon2.js's layers and the new spires, floor
 // and spire shadows; each new spire has exactly today's outline (so it
@@ -4298,7 +4411,7 @@ for (const phone of PHONES) {
     window.requestAnimationFrame = () => 0;
     await new Promise((d) => setTimeout(d, 200));
     const v = new URL(document.querySelector('script[type=module]').src).search;
-    const [{ useDetail }, I, K, T, W, L] = await Promise.all(['detail', 'ice', 'icering', 'terrain', 'wardenart', 'look'].map((n) => import(`/js/${n}.js${v}`)));
+    const [{ useDetail }, I, K, T, W, L] = await Promise.all(['detail', 'ice', 'icering', 'terrain', 'furnaceeye', 'look'].map((n) => import(`/js/${n}.js${v}`)));
     const g = window.__ember.game;
     const S = 7.5;
     const cv = document.createElement('canvas');
@@ -4317,7 +4430,7 @@ for (const phone of PHONES) {
     g.enemies.length = 0;
     g.levelClear();
     for (let i = 0; i < 300; i++) { step(); frame(); }
-    out.ahead = !K.ringStep(4) && !W.wardenStep();
+    out.ahead = !K.ringStep(4) && !W.furnaceStep(4);
     g.nextLevel();
     out.level = g.level.number;
     // walls and clusters
