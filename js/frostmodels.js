@@ -5,8 +5,8 @@
 // drills, saw blades, claws. Built like the others (js/rustmodels.js): one
 // unit = one game pixel, nose towards +x, y up. All keep to warm colours:
 // the world, and the solid crystals you steer round, are blue.
-import { Mesh, turn, V } from './model.js?v=0.53.0';
-import { rod } from './rustmodels.js?v=0.53.0';
+import { Mesh, turn, V } from './model.js?v=0.54.0';
+import { rod } from './rustmodels.js?v=0.54.0';
 
 const TAU = Math.PI * 2;
 const GLOW = ['#cf5136', '#f2864e', '#ffb46a', '#ffd9a0', '#fff1cf'];
@@ -47,10 +47,10 @@ function spiral(m, x0, x1, radius, spin, part, { cy = 0, cz = 0, a = 'pale', b =
 }
 const drill = (m, x0, x1, r, spin, part, o) => spiral(m, x0, x1, (t) => Math.max(0.05, r * (1 - t)), spin, part, o);
 // A blade with teeth, facing you, turning.
-function saw(m, [cx, cy, cz], R, teeth, spin, part, { tooth = 1, thick = 0.5 } = {}) {
+function saw(m, [cx, cy, cz], R, teeth, spin, part, { tooth = 1, thick = 0.5, panels = 2 } = {}) {
   const at = (a, r, z) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz + z];
   const n = teeth * 2;
-  for (const z of [0, thick]) for (let i = 0; i < n; i++) m.quad(at(spin + (i / n) * TAU, R * 0.38, z), at(spin + ((i + 1) / n) * TAU, R * 0.38, z), at(spin + ((i + 1) / n) * TAU, R - tooth, z), at(spin + (i / n) * TAU, R - tooth, z), i % 4 < 2 ? 'steel' : 'pale', part + 'disc');
+  for (const z of [0, thick]) for (let i = 0; i < n; i++) m.quad(at(spin + (i / n) * TAU, R * 0.38, z), at(spin + ((i + 1) / n) * TAU, R * 0.38, z), at(spin + ((i + 1) / n) * TAU, R - tooth, z), at(spin + (i / n) * TAU, R - tooth, z), i % (panels * 2) < panels ? 'steel' : 'pale', part + 'disc');
   for (let i = 0; i < teeth; i++) {
     const a = spin + (i / teeth) * TAU;
     for (const z of [0, thick]) m.tri(at(a, R - tooth, z), at(a + (TAU / teeth) * 0.95, R - tooth, z), at(a + 0.05, R, z), 'pale', part + 'tooth');
@@ -135,7 +135,7 @@ export function iceCutter(recoil = 0, spin = 0) {
   m.box([-4.2, -1.0, 3.0], [-0.6, 1.0, 3.5], 'black', 'frame');
   m.box([-3.8, -0.55, 3.4], [-1.0, 0.55, 3.65], 'glass', 'window');
   rod(m, [0.6, 0, 2.6], [4.0, 0, 2.6], 0.8, 'steel', 'arm', 6);
-  saw(m, [3.9, 0, 3.0], 3.5, 10, spin, 'saw', { tooth: 1.1 });
+  saw(m, [3.9, 0, 3.0], 3.5, 10, spin, 'saw', { tooth: 1.1, panels: 1 });
   hub(m, [3.9, 0, 3.6], 1.5, 'haz', 'sawhub');
   hub(m, [3.9, 0, 3.9], 0.6, 'black', 'sawbolt', 6);
   burn(m, -6.6, 1.15, 1.2, 0.95, 'b1');
@@ -222,20 +222,20 @@ export function oreHauler(holding = 1) {
   burn(m, -8.5, 1.4, 0, 0.95);
   const out = holding ? 0 : 1.1;
   for (const s of [-1, 1]) {
-    const x = -1.4 + s * 1.5;
+    const x = s * 1.5;
     rod(m, [x, 0.2, 1.2], [x + s * (1.0 + out), -1.8, 1.2], 0.42, 'haz', 'claw' + s, 5);
     rod(m, [x + s * (1.0 + out), -1.8, 1.2], [x + s * (0.1 + out * 1.3), -3.7, 1.2], 0.36, 'pale', 'hook' + s, 5);
   }
-  if (holding) m.add(frostMine(0), (p) => [p[0] * 0.8 - 1.4, p[1] * 0.8 - 2.5, p[2] * 0.8]);
+  if (holding) m.add(frostMine(0), (p) => [p[0] * 0.85, p[1] * 0.85 - 2.7, p[2] * 0.85]);
   return seen(m);
 }
 
 // ---- Frost Mine: a horned steel ball, its light burning once it's armed.
-export function frostMine(armed = 0) {
+export function frostMine(armed = 0, spin = 0) {
   const m = new Mesh();
   m.ball([0, 0, 0], 2.2, armed ? 'sight' : 'steel', 'ball', { n: 12, m: 8 });
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU + 0.2;
+    const a = (i / 8) * TAU + 0.2 + spin;
     m.tri([Math.cos(a - 0.24) * 2.0, Math.sin(a - 0.24) * 2.0, 0.4], [Math.cos(a + 0.24) * 2.0, Math.sin(a + 0.24) * 2.0, 0.4], [Math.cos(a) * 3.5, Math.sin(a) * 3.5, 0.2], 'haz', 'horn' + i);
   }
   hub(m, [0, 0, 2.05], 1.35, 'black', 'socket', 8);
@@ -262,6 +262,18 @@ export function prism(spin = 0, side = 0) {
     }
   }
   m.ball([0, side * 0.5, side ? 1.8 : 4.1], side ? 0.42 : 0.95, 'glow', 'core', { n: 8, m: 4 });
+  return m;
+}
+
+// A splinter of a broken Prism.
+export function gemBit(long = 2.4) {
+  const m = new Mesh();
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU, b = ((i + 1) / 5) * TAU;
+    const p = (q) => [0.3, Math.cos(q) * 0.95, Math.sin(q) * 0.95];
+    m.tri(p(a), p(b), [long, 0, 0], 'gem', 'tip');
+    m.tri(p(a), p(b), [-long * 0.65, 0, 0], 'gem', 'tail');
+  }
   return m;
 }
 

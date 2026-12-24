@@ -899,6 +899,17 @@ rock, pickups reachable) before the first hand-over.
 - `tools/look/sculpt.mjs` (shapes described by distances, lit pixel by
   pixel) draws far richer creatures and blades than the triangle models at
   the same size. Too slow for a phone: bake its pictures into a file.
+- The owner then went back to the first round and picked its set A (v0.54.0).
+  Keep every rejected set: a "no" to a whole table can turn into a "yes" to
+  one column once there's something to compare it with.
+- Touch-ups that made the difference: a face with teeth you can see (flat,
+  unshaded teeth keep their colour at this size; shaded ones vanish under
+  outlines), stripes wound round a body so its rolling shows, bright steel
+  where a dark part sat on dark space.
+- To prove a redesign didn't change the fight, play old and new with the same
+  dice and compare score, hits and positions: they must match exactly.
+- A new level's pictures must be done by the time the clear screen is tapped
+  away: measure it at phone speed (one small piece a frame wasn't enough).
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

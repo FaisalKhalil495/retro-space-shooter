@@ -3797,6 +3797,168 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Frostring's enemies in the new look (v0.54.0): the Ice Harvesters as
+// models. Every picture stays mostly inside the enemy's box (where shots
+// hit), every frame and wreck paints, each one is drawn from its model in
+// the game and dies without an error; the Rime Guard's crystal cracks hit by
+// hit, the grub's mouth opens before it spits, the core drill's sight lights
+// as it aims, the hauler lets go of its mines, a mine flashes once armed,
+// and a Prism snaps into its upper and lower halves.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=3&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { art, wreckArt, hasWreck, warm, LEVEL_MODELS } = await import('/js/models.js' + v);
+    const { SPRITES } = await import('/js/sprites.js' + v);
+    const { look, setLook } = await import('/js/look.js' + v);
+    const k = look.k;
+    const out = { outside: [] };
+    const own = new Map();
+    for (const [spr, name] of [...Object.entries(LEVEL_MODELS[3]), ['rimeGuard', 'rimeGuard']]) {
+      if (name === 'carrier') continue;
+      const s = SPRITES[SPRITES[spr + '_frost'] ? spr + '_frost' : spr];
+      const A = art(name, k);
+      for (let i = 0; i < A.frames.length; i++) {
+        const f = A.frames.get(i);
+        own.set(f, name + ':' + i);
+        own.set(f.flash, name + ':flash');
+        const d = f.hi.getContext('2d').getImageData(0, 0, f.hi.width, f.hi.height).data;
+        let all = 0;
+        let inn = 0;
+        for (let py = 0; py < f.hi.height; py++) {
+          for (let px = 0; px < f.hi.width; px++) {
+            if (d[(py * f.hi.width + px) * 4 + 3] < 128) continue;
+            all++;
+            const gx = px / k - A.pad;
+            const gy = py / k - A.pad;
+            if (gx >= 0 && gy >= 0 && gx < s.width && gy < s.height) inn++;
+          }
+        }
+        if (!all || inn / all < 0.7) out.outside.push(name + i + ':' + Math.round((inn / all) * 100));
+      }
+      if (hasWreck(name)) wreckArt(name, k).forEach((p) => p.frames.all());
+    }
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const drawn = new Set();
+    const seen = new Set();
+    const inner = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      const tag = own.get(img);
+      if (tag) {
+        seen.add(tag);
+        drawn.add(tag.split(':')[0]);
+      }
+      return inner.call(this, img, ...a);
+    };
+    const step = (n, e, tail = true) => {
+      for (let i = 0; i < n; i++) {
+        g.player.invuln = 1;
+        if (e && tail) g.player.y = Math.min(110, Math.max(20, e.y + e.h / 2 - g.player.h / 2));
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        g.draw(ctx, (q) => Math.round(q * 2) / 2);
+      }
+    };
+    const clear = () => {
+      g.enemies = [];
+      g.enemyShots = [];
+      g.runner.events = [];
+      g.terrain.slabs = [];
+      g.player.x = 30;
+    };
+    out.died = [];
+    for (const type of ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'cryoLayer', 'frostMine', 'prism', 'prismShard']) {
+      clear();
+      const e = g.spawnEnemy(type, 150, 60, type === 'prismShard' ? { vy: 55, vx: -14 } : {});
+      step(150, e);
+      const victim = g.enemies.includes(e) && !e.dead ? e : g.spawnEnemy(type, 150, 60);
+      g.killEnemy(victim);
+      if (victim.dead) out.died.push(type);
+      step(60);
+    }
+    // the Rime Guard: cracked hit by hit, then free (and it dies)
+    clear();
+    const rg = g.spawnEnemy('rimeGuard', 150, 60, {});
+    step(20, rg, false);
+    const cracked = [];
+    for (let i = 0; i < 4; i++) {
+      seen.clear();
+      step(12, rg, false);
+      cracked.push([...seen].filter((t) => /^rimeIced:\d/.test(t)).join());
+      rg.T.shield(rg, 1, g, rg.x, rg.y);
+    }
+    out.cracked = cracked.join(' ');
+    out.freed = !rg.frozen;
+    step(240, rg);
+    out.free = drawn.has('rimeGuard');
+    g.killEnemy(rg);
+    step(40);
+    // one that's left alone flickers and thaws by itself; one rammed frozen
+    clear();
+    const slow = g.spawnEnemy('rimeGuard', 150, 60, {});
+    step(400, slow, false);
+    out.thawed = !slow.frozen;
+    const iced = g.spawnEnemy('rimeGuard', 150, 60, {});
+    g.killEnemy(iced);
+    step(20);
+    // the grub's mouth, the drill's sight, the hauler's claws, an armed mine
+    const shows = (type, opts, steps, test, tail = true) => {
+      clear();
+      seen.clear();
+      const e = g.spawnEnemy(type, 170, 60, opts);
+      step(steps, e, tail);
+      return [...seen].some((t) => t.includes(':') && test(t.split(':')[0], +t.split(':')[1]));
+    };
+    let bite = false;
+    for (let i = 0; i < 12 && !bite; i++) bite = shows('weaver', {}, 150, (n, f) => n === 'weaver_frost' && f >= 10);
+    out.bite = bite;
+    out.sight = shows('sniper', {}, 200, (n, f) => n === 'sniper_frost' && f >= 6);
+    out.claws = shows('cryoLayer', {}, 150, (n, f) => n === 'cryoLayer' && f === 1) && seen.has('cryoLayer:0');
+    g.player.x = 60;
+    clear();
+    seen.clear();
+    const mine = g.spawnEnemy('frostMine', 50, g.player.y, { vy: 0 });
+    step(20, mine, false);
+    out.armed = [...seen].some((t) => /^frostMine:[4-7]/.test(t));
+    // a Prism's halves
+    clear();
+    const pr = g.spawnEnemy('prism', 150, 60, {});
+    step(5, null);
+    pr.T.onHit(pr, g, pr.x, pr.y, 1);
+    g.killEnemy(pr);
+    seen.clear();
+    step(10);
+    out.halves = [...seen].some((t) => /^prismShard:[0-3]/.test(t)) && [...seen].some((t) => /^prismShard:[4-7]/.test(t));
+    out.drawn = [...drawn].sort().join();
+    // nothing left to paint once the level's list is through
+    let n = 0;
+    while (warm(k, 50, 3) && n++ < 400);
+    out.left = warm(k, 50, 3);
+    // today's look still draws today's sprites
+    setLook(1);
+    clear();
+    const old = g.spawnEnemy('drifter', 150, 60, {});
+    out.today = g.modelOf(old) === null;
+    setLook(4);
+    return out;
+  });
+  const all = 'cryoLayer,drifter_frost,frostMine,gunner_frost,prism,prismShard,rimeGuard,rimeIced,seeker_frost,sniper_frost,spinner_frost,weaver_frost';
+  const ok = !errs.length && !r.outside.length && r.died.length === 10 && r.cracked === 'rimeIced:0 rimeIced:1 rimeIced:2 rimeIced:3' && r.freed && r.free && r.thawed && r.bite && r.sight && r.claws && r.armed && r.halves && r.drawn === all && r.left === 0 && r.today;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Frostring's enemies in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Rust Moon's bullets in the new look (v0.41.0, "scrap and gunpowder"):
 // every picture covers the 3-pixel square that hurts (the mortar's bomb its
 // whole 4 x 4 box), and on level 2 each
