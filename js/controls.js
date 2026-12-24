@@ -1,8 +1,10 @@
-import { PAL } from './config.js?v=0.47.0';
-import { clamp } from './util.js?v=0.47.0';
-import { drawTextCentered } from './font.js?v=0.47.0';
-import { buzz, canVibrate, HAPTIC } from './feedback.js?v=0.47.0';
-import { sfx } from './audio.js?v=0.47.0';
+import { PAL } from './config.js?v=0.48.0';
+import { clamp } from './util.js?v=0.48.0';
+import { drawTextCentered } from './font.js?v=0.48.0';
+import { crispOf } from './detail.js?v=0.48.0';
+import { stamp } from './stamp.js?v=0.48.0';
+import { buzz, canVibrate, HAPTIC } from './feedback.js?v=0.48.0';
+import { sfx } from './audio.js?v=0.48.0';
 
 // Console-style touch controls.
 //
@@ -241,6 +243,7 @@ export class Controls {
   // ---- drawing (in CSS pixels) ----
   draw(ctx, dt) {
     if (!this.layout) return;
+    this.m = crispOf(ctx);
     this.drawPad(ctx);
     for (const b of Object.values(this.buttons)) this.drawButton(ctx, b, dt);
   }
@@ -262,15 +265,33 @@ export class Controls {
       alpha = p.used ? 0.16 : 0.35;
     }
     ctx.save();
-    ctx.globalAlpha = alpha;
+    // (the ring, its notches and the knob are stamps, faintness included)
+    const R = PAD_RADIUS + 13;
+    const notch = (c, x, y, i) => {
+      const a = i * SECTOR;
+      const r = PAD_RADIUS + 2;
+      const s = i % 2 === 0 ? 4 : 3;
+      c.beginPath();
+      c.moveTo(x + Math.cos(a) * (r + s), y + Math.sin(a) * (r + s));
+      c.lineTo(x + Math.cos(a + 0.16) * (r - s), y + Math.sin(a + 0.16) * (r - s));
+      c.lineTo(x + Math.cos(a - 0.16) * (r - s), y + Math.sin(a - 0.16) * (r - s));
+      c.closePath();
+      c.fill();
+    };
 
     // Ring base.
-    ctx.fillStyle = 'rgba(29, 37, 64, 0.85)';
-    circle(ctx, cx, cy, PAD_RADIUS + 10);
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = PAL.blueDark;
-    ctx.stroke();
+    stamp(ctx, this.m, 'pad ring ' + alpha, cx - R, cy - R, R * 2, R * 2, (c) => {
+      c.globalAlpha = alpha;
+      c.fillStyle = 'rgba(29, 37, 64, 0.85)';
+      circle(c, R, R, PAD_RADIUS + 10);
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = PAL.blueDark;
+      c.stroke();
+      // 8 direction notches.
+      c.fillStyle = PAL.blue;
+      for (let i = 0; i < 8; i++) notch(c, R, R, i);
+    });
 
     // Active direction wedge.
     if (p.active && p.dir >= 0) {
@@ -281,21 +302,8 @@ export class Controls {
       ctx.arc(cx, cy, PAD_RADIUS + 10, a - SECTOR / 2, a + SECTOR / 2);
       ctx.closePath();
       ctx.fill();
-    }
-
-    // 8 direction notches.
-    for (let i = 0; i < 8; i++) {
-      const a = i * SECTOR;
-      const lit = p.active && p.dir === i;
-      ctx.fillStyle = lit ? PAL.amber : PAL.blue;
-      const r = PAD_RADIUS + 2;
-      const s = i % 2 === 0 ? 4 : 3;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * (r + s), cy + Math.sin(a) * (r + s));
-      ctx.lineTo(cx + Math.cos(a + 0.16) * (r - s), cy + Math.sin(a + 0.16) * (r - s));
-      ctx.lineTo(cx + Math.cos(a - 0.16) * (r - s), cy + Math.sin(a - 0.16) * (r - s));
-      ctx.closePath();
-      ctx.fill();
+      ctx.fillStyle = PAL.amber;
+      notch(ctx, cx, cy, p.dir);
     }
 
     // Thumb knob.
@@ -309,17 +317,21 @@ export class Controls {
       kx = cx + dx * k;
       ky = cy + dy * k;
     }
-    ctx.fillStyle = PAL.ink;
-    circle(ctx, kx, ky + 3, 22);
-    ctx.fill();
-    ctx.fillStyle = p.active ? PAL.amberSoft : PAL.blue;
-    circle(ctx, kx, ky, 22);
-    ctx.fill();
-    ctx.fillStyle = p.active ? PAL.amber : PAL.bluePale;
-    circle(ctx, kx, ky - 2, 15);
-    ctx.fill();
+    stamp(ctx, this.m, (p.active ? 'pad knob held ' : 'pad knob ') + alpha, kx - 23, ky - 23, 46, 49, (c) => {
+      c.globalAlpha = alpha;
+      c.fillStyle = PAL.ink;
+      circle(c, 23, 26, 22);
+      c.fill();
+      c.fillStyle = p.active ? PAL.amberSoft : PAL.blue;
+      circle(c, 23, 23, 22);
+      c.fill();
+      c.fillStyle = p.active ? PAL.amber : PAL.bluePale;
+      circle(c, 23, 21, 15);
+      c.fill();
+    });
 
     if (!p.used) {
+      ctx.globalAlpha = alpha;
       drawTextCentered(ctx, 'MOVE', cx, cy + PAD_RADIUS + 20, PAL.bluePale, 2);
     }
     ctx.restore();
@@ -348,6 +360,11 @@ export class Controls {
     }
     ctx.globalAlpha = 1;
 
+    const R = b.r + 8;
+    stamp(ctx, this.m, `${b.name} ${b.r} ${pressed ? 'down' : 'up'}`, b.x - R, b.y - R, R * 2, R * 2, (c) => this.paintButton(c, { ...b, x: R, y: R }, { pressed, face, faceLit, rim, sink }));
+  }
+
+  paintButton(ctx, b, { pressed, face, faceLit, rim, sink }) {
     // Base (the "hole" the button sits in).
     ctx.fillStyle = PAL.ink;
     circle(ctx, b.x, b.y + 4, b.r + 3);

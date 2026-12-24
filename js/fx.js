@@ -1,6 +1,7 @@
-import { look } from './look.js?v=0.47.0';
-import { save } from './save.js?v=0.47.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.47.0';
+import { look } from './look.js?v=0.48.0';
+import { save } from './save.js?v=0.48.0';
+import { rgba, crispOf } from './detail.js?v=0.48.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.48.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -26,6 +27,7 @@ const DUST = ['#b9a493', '#8f7a70', '#665558', '#473b42'];
 // smoke from your damaged ship: pale enough to show against space
 const SHIP_SMOKE = ['#a8a2b0', '#7e788a', '#585466', '#3a3848'];
 const ICE = ['#f4fbff', '#cfe6f6', '#9fc4e2', '#6d94bd'];
+const CANYON_DUST = ['#6b4a3a', '#9a6a4a', '#c4a68e']; // (Rust Moon's ground: crawler.js DUST)
 export const SHARDS = {
   metal: ['#b3b4d6', '#7775a0', '#4d4b72', '#302e4e'],
   steel: ['#c8d4ec', '#8f9fc4', '#5a6a9a', '#34406a'],
@@ -59,6 +61,53 @@ function discSprite(r, color, k) {
   }
   list[r] = c;
   return c;
+}
+const CROWD = 110; // (this many puffs of fire and smoke at once is a crowd)
+// (v0.48.0) The discs blasts, smoke and dust are made of, all in one
+// picture: every size up to SHEET_R sharp pixels in every colour the game's
+// fire, smoke and dust use. They used to be painted one by one the first
+// time each was needed (over 600 during one boss fight, each a small
+// hiccup), and drawing them all from one picture is quicker too.
+const SHEET_R = 24;
+const SHEET_COLORS = [...new Set([...FIRE, ...SMOKE, ...DUST, ...SHIP_SMOKE, ...ICE, ...CANYON_DUST])];
+const SHEET_AT = []; // (where each size starts, from the left)
+let SHEET_W = 0;
+for (let r = 1; r <= SHEET_R; r++) {
+  SHEET_AT[r] = SHEET_W;
+  SHEET_W += r * 2 + 1;
+}
+const SHEET_ROW = new Map(SHEET_COLORS.map((c, i) => [c, i * (SHEET_R * 2 + 1)]));
+let sheet = null;
+function discSheet() {
+  if (sheet) return sheet;
+  const c = document.createElement('canvas');
+  c.width = SHEET_W;
+  c.height = SHEET_COLORS.length * (SHEET_R * 2 + 1);
+  const x = c.getContext('2d');
+  const img = x.createImageData(c.width, c.height);
+  const buf = new Uint32Array(img.data.buffer);
+  for (const [color, top] of SHEET_ROW) {
+    const v = rgba(color);
+    for (let r = 1; r <= SHEET_R; r++) {
+      for (let y = -r; y < r; y++) {
+        const half = Math.round(Math.sqrt(r * r - (y + 0.5) * (y + 0.5)));
+        const from = (top + y + r) * c.width + SHEET_AT[r] + r - half;
+        buf.fill(v, from, from + half * 2);
+      }
+    }
+  }
+  x.putImageData(img, 0, 0);
+  return (sheet = c);
+}
+// The pictures blasts need, painted as a level starts: the discs, and the
+// soft lights at every size but the very biggest.
+export function warmFx() {
+  const pics = [discSheet()];
+  for (const name of Object.keys(LIGHTS)) for (let px = 32; px <= 256; px *= 2) pics.push(lightSprite(name, px));
+  for (const name of ['hot', 'warm']) pics.push(lightSprite(name, 512));
+  // (the bigger discs that aren't on the sheet: up to a large blast's)
+  for (const color of [...FIRE, ...SMOKE]) for (let r = SHEET_R + 4; r <= 40; r += 4) pics.push(discSprite(r, color, look.k));
+  return pics;
 }
 // A soft round light, kept at several sizes (32 to 512 pixels across):
 // drawing one at about its own size costs a slow phone far less than
@@ -166,7 +215,9 @@ export class Fx {
     }
     const R = 4 + size * 7;
     const rnd = Math.random;
-    const Q = this.share;
+    // (in the thick of it, a line of flak or a crowd going up, each small
+    // blast gets fewer pieces: they'd only cover each other)
+    const Q = this.share * (size < 0.7 && this.blobs.length > CROWD ? 0.6 : 1);
     this.flash(x, y, R * 4.6, 'hot', 0.95, 0.1 + size * 0.05);
     this.flash(x, y, R * 5.6, 'warm', 0.6, 0.45 + size * 0.25);
     // The fireball: blobs thrown outwards that slow, cool and turn to smoke.
@@ -348,8 +399,19 @@ export class Fx {
   // Smoke, fire, wrecks and shards (under shots and your ship).
   draw(ctx, snap) {
     const k = look.k;
+    const discs1 = discSheet();
+    // (a crowd of puffs: the soft second and third layers are lost in it)
+    const thick = this.blobs.length > CROWD;
     const put = (x, y, r, color) => {
-      const ri = Math.max(1, Math.round(r * k));
+      if (x + r < 0 || x - r > VIEW_W || y + r < 0 || y - r > VIEW_H) return; // (off the screen)
+      let ri = Math.max(1, Math.round(r * k));
+      const top = ri <= SHEET_R ? SHEET_ROW.get(color) : undefined;
+      if (top !== undefined) {
+        const n = ri * 2;
+        ctx.drawImage(discs1, SHEET_AT[ri], top, n, n, Math.round(x * k - ri) / k, Math.round(y * k - ri) / k, n / k, n / k);
+        return;
+      }
+      if (ri > SHEET_R) ri = Math.round(ri / 4) * 4; // (big ones: a size every 4 sharp pixels is plenty)
       const s = discSprite(ri, color, k);
       ctx.drawImage(s, Math.round(x * k - ri) / k, Math.round(y * k - ri) / k, (ri * 2) / k, (ri * 2) / k);
     };
@@ -362,7 +424,7 @@ export class Fx {
       ctx.globalAlpha = Math.max(0, (b.pal ? 0.6 : 0.5) * (1 - q) ** 1.3);
       const i = Math.min(pal.length - 2, Math.floor(q * (pal.length - 1)));
       put(b.x, b.y, r, pal[i + 1]);
-      if (r > 1.6 && this.q > 0.7) put(b.x - r * 0.18, b.y - r * 0.22, r * 0.68, pal[i]);
+      if (r > 1.6 && this.q > 0.7 && !thick) put(b.x - r * 0.18, b.y - r * 0.22, r * 0.68, pal[i]);
     }
     ctx.globalAlpha = 1;
     for (const p of this.pieces) {
@@ -370,6 +432,7 @@ export class Fx {
       ctx.drawImage(f, snap(p.x - f.width / 2), snap(p.y - f.height / 2));
     }
     // Shards: little tumbling plates in the colours of what broke up.
+    const m = this.shards.length ? crispOf(ctx) : null;
     for (const s of this.shards) {
       const c = Math.cos(s.rot);
       const sn = Math.sin(s.rot);
@@ -377,13 +440,11 @@ export class Fx {
       const h = s.size * 0.55;
       ctx.globalAlpha = s.t > s.life - 0.2 ? Math.max(0, (s.life - s.t) / 0.2) : 1;
       ctx.fillStyle = s.pal[Math.abs(Math.floor(s.rot * 1.3)) % s.pal.length];
-      ctx.beginPath();
-      ctx.moveTo(s.x + c * w - sn * h, s.y + sn * w + c * h);
-      ctx.lineTo(s.x - c * w - sn * h, s.y - sn * w + c * h);
-      ctx.lineTo(s.x - c * w + sn * h, s.y - sn * w - c * h);
-      ctx.lineTo(s.x + c * w + sn * h, s.y + sn * w - c * h);
-      ctx.fill();
+      // (a turned rectangle: far cheaper for a phone than a four-cornered path)
+      ctx.setTransform(m.a * c, m.a * sn, -m.a * sn, m.a * c, m.e + s.x * m.a, m.f + s.y * m.a);
+      ctx.fillRect(-w, -h, w * 2, h * 2);
     }
+    if (this.shards.length) ctx.setTransform(m.a, 0, 0, m.a, m.e, m.f);
     ctx.globalAlpha = 1;
     // Fire: coolest first, so the white-hot hearts end up on top.
     for (let pass = 2; pass >= 0; pass--) {
@@ -395,7 +456,7 @@ export class Fx {
         const i = Math.min(FIRE.length - 2, Math.floor(q * q * (FIRE.length - 1) + (b.heat || 0) * 0.9));
         put(b.x, b.y, r, FIRE[i + 1]);
         if (r > 1 && this.q > 0.55) put(b.x - r * 0.1, b.y - r * 0.14, r * 0.74, FIRE[i]);
-        if (r > 1.2 && q < 0.45 && i > 0 && this.q > 0.8) put(b.x - r * 0.16, b.y - r * 0.2, r * 0.42, FIRE[i - 1]); // (the extra layers go while a phone struggles)
+        if (r > 1.2 && q < 0.45 && i > 0 && this.q > 0.8 && !thick) put(b.x - r * 0.16, b.y - r * 0.2, r * 0.42, FIRE[i - 1]); // (the extra layers go while a phone struggles)
       }
     }
   }
@@ -441,7 +502,9 @@ export class Fx {
     F.length = 0;
     for (const f of this.flashes) {
       const q = 1 - f.t / f.life;
-      ctx.globalAlpha = f.power * q * q;
+      const a = f.power * q * q;
+      if (a < 0.015) continue; // (too faint to see, and the biggest ones cover the screen)
+      ctx.globalAlpha = a;
       const r = f.r * (0.7 + 0.3 * q) * shrink;
       ctx.drawImage(lightSprite(f.color, r * 2 * sc), f.x - r, f.y - r, r * 2, r * 2);
     }
