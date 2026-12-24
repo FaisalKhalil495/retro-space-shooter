@@ -823,6 +823,16 @@ rock, pickups reachable) before the first hand-over.
   redesign. Judge your own first drawings before showing them: mine had a
   drone like a fish and dust like potatoes (round shapes with a highlight
   each read as solid lumps; dust needs one ragged outline and bands).
+- Making a boss harder (v0.47.0): measure blocks lost per attack and per
+  stage before changing anything (stage 2 turned out easier than stage 1,
+  and one attack never hit). Then test each new attack two ways: a pilot
+  who does nothing must be hit, and one who reacts 0.3 s late must be able
+  to get clear. That caught three unfair things no "never-dodging" number
+  shows: homing missiles faster than the ship that could not be dodged at
+  all (now they commit and fly straight when close), a jump that hurt a
+  ship above it with no time to leave, and a landing that trapped you
+  against the screen edge. A health bar's stage notches can move: give the
+  richer stages more of it, or new attacks are barely seen.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

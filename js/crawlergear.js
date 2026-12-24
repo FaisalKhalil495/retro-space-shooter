@@ -1,6 +1,6 @@
-import { PAL } from './config.js?v=0.46.0';
-import { look } from './look.js?v=0.46.0';
-import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.46.0';
+import { PAL } from './config.js?v=0.47.0';
+import { look } from './look.js?v=0.47.0';
+import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.47.0';
 
 // What the Siege Crawler throws at you, in the new look, to match its
 // "Invader" paint (crawlerart2.js): dark gunmetal, deep red panels, red
@@ -263,6 +263,68 @@ const paintCrack = (c, i) => {
   }
 };
 
+// A homing missile, nose along its heading: a finned steel body, a red
+// warhead. (Its flame is drawn separately: it only burns once lit.)
+const paintMissile = (c, i) => {
+  turnTo(c, i);
+  edged(c, [-3.8, -0.9, -5.0, -2.5, -3.2, -2.5, -1.6, -1.0, -1.6, 1.0, -3.2, 2.5, -5.0, 2.5, -3.8, 0.9], RED[1]);
+  edged(c, [-4.0, -1.25, 2.0, -1.25, 2.0, 1.25, -4.0, 1.25], STEEL[3]);
+  edged(c, [2.0, -1.25, 3.6, -0.9, 4.8, 0, 3.6, 0.9, 2.0, 1.25], RED[2]);
+  poly(c, [-4.0, 0.4, 2.0, 0.4, 2.0, 1.25, -4.0, 1.25], STEEL[1]);
+  rect(c, -4.0, -1.05, 6.0, 0.5, STEEL[5]);
+  rect(c, 0.2, -1.25, 0.8, 2.5, INK);
+  oval(c, 3.0, -0.35, 0.9, 0.35, EYE[2]);
+};
+const missileFlame = (c, i) => {
+  turnTo(c, i >> 1);
+  const long = i & 1 ? 1.6 : 0;
+  poly(c, [-4.2, -1.3, -8.6 - long, 0, -4.2, 1.3], HOT[0]);
+  poly(c, [-4.2, -0.8, -6.8 - long, 0, -4.2, 0.8], HOT[2]);
+};
+
+// The furnace beam's edges, d pixels left of the core: how far above
+// (negative) and below its middle it reaches. It fans out down to the
+// ground. (The drawing and what hurts both use this.)
+export const beamEdges = (d) => [-(8 + d * 0.05), 8 + d * 0.3];
+// Its fire, painted once in 4 frames (they stream left): the core at the
+// right edge, its middle at y 20; 200 x 46 game pixels.
+const BEAM = { w: 200, h: 46, mid: 20 };
+function paintBeam(k, f) {
+  const hi = document.createElement('canvas');
+  hi.width = BEAM.w * k;
+  hi.height = BEAM.h * k;
+  const c = hi.getContext('2d');
+  const img = c.createImageData(hi.width, hi.height);
+  const buf = new Uint32Array(img.data.buffer);
+  const RAMP = ['#fff6dc', '#ffe0a0', '#ffb95e', '#f5873a', '#d8521e', '#96301a'].map((h) => {
+    const v = parseInt(h.slice(1), 16);
+    return ((255 << 24) | ((v & 255) << 16) | (v & 0xff00) | (v >> 16)) >>> 0;
+  });
+  // (blocks of 2 sharp pixels: tongues of fire, not a blur)
+  const step = Math.max(1, k >> 1);
+  const cyc = (f / 4) * Math.PI * 2;
+  for (let j = 0; j < hi.height; j += step) {
+    for (let i = 0; i < hi.width; i += step) {
+      const d = BEAM.w - (i + step / 2) / k;
+      const y = (j + step / 2) / k - BEAM.mid;
+      const [top, bottom] = beamEdges(d);
+      const v = y < 0 ? y / top : y / bottom; // 0 its middle .. 1 its edge
+      const wob = Math.sin(d * 0.22 - cyc + y * 0.5) * 0.09 + Math.sin(d * 0.53 - cyc * 2 + y * 0.9) * 0.07 + Math.sin(d * 0.09 - cyc) * 0.05;
+      const edge = v + wob * 0.6;
+      if (edge > 1.1) continue;
+      const heat = v * 1.05 + wob + Math.min(0.12, d * 0.0008);
+      const n = heat < 0.2 ? 0 : heat < 0.38 ? 1 : heat < 0.56 ? 2 : heat < 0.75 ? 3 : heat < 0.93 ? 4 : 5;
+      for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) buf[(j + b) * hi.width + i + a] = RAMP[n];
+    }
+  }
+  c.putImageData(img, 0, 0);
+  const lo = document.createElement('canvas');
+  lo.width = BEAM.w;
+  lo.height = BEAM.h;
+  lo.hi = hi;
+  return lo;
+}
+
 const cache = new Map();
 export function gear(k) {
   let a = cache.get(k);
@@ -275,6 +337,9 @@ export function gear(k) {
       wave: Array.from({ length: 8 }, (_, i) => paintWave(k, i)),
       crack: frames(k, 16, 4, paintCrack),
       spike: paintSpike(k),
+      missile: frames(k, 14, HEADINGS, paintMissile),
+      flame: frames(k, 24, HEADINGS * 2, missileFlame),
+      beam: [0, 1, 2, 3].map((f) => paintBeam(k, f)),
     };
     a.minePale = a.mine.map(pale);
     cache.set(k, a);
@@ -345,4 +410,105 @@ export function drawCrackTag(ctx, x, y, g, snap) {
   mid(ctx, M.tag, snap(x), snap(y));
   mid(ctx, M.up, snap(x), snap(y - 8.5));
   g.fx.glow(x, y, 14, 'red', 0.5);
+}
+
+export function drawMissile(ctx, e, lit, g, snap) {
+  const A = gear(look.k);
+  const x = e.x + e.w / 2, y = e.y + e.h / 2;
+  const h = (Math.round(e.ang / ((Math.PI * 2) / HEADINGS)) % HEADINGS + HEADINGS) % HEADINGS;
+  if (lit) {
+    mid(ctx, A.flame[h * 2 + (Math.floor(g.time * 20) % 2)], snap(x), snap(y));
+    if (e.t - (e.puffed || 0) > 0.03) {
+      e.puffed = e.t;
+      g.fx.puff(x - Math.cos(e.ang) * 7, y - Math.sin(e.ang) * 7, -e.vx * 0.3, -e.vy * 0.3);
+    }
+    g.fx.glow(x - Math.cos(e.ang) * 5, y - Math.sin(e.ang) * 5, 7, 'warm', 0.5);
+  }
+  mid(ctx, A.missile[h], snap(x), snap(y));
+  const nx = x + Math.cos(e.ang) * 3, ny = y + Math.sin(e.ang) * 3;
+  if (e.locked) {
+    // (committed: its nose flares, white-hot)
+    const r = Math.floor(g.time * 24) % 2 ? 2 : 1.4;
+    ctx.fillStyle = HOT[2];
+    ctx.fillRect(snap(nx) - r, snap(ny) - 0.4, r * 2, 0.8);
+    ctx.fillRect(snap(nx) - 0.4, snap(ny) - r, 0.8, r * 2);
+    g.fx.glow(nx, ny, 10, 'hot', 0.7);
+  } else g.fx.glow(nx, ny, 4, 'red', 0.35);
+}
+
+// Fire drawn into the core before the beam, and dotted lines along the
+// edges of what the beam will fill, blinking.
+export function drawFurnaceCharge(ctx, cx, cy, F, g) {
+  const p = F.t / F.warn;
+  const floor = g.terrain.floorY;
+  ctx.fillStyle = Math.floor(g.time * 12) % 2 === 0 ? '#ff6a4a' : '#c8402f';
+  for (let x = cx - 10; x > 0; x -= 4) {
+    const [top, bottom] = beamEdges(cx - x);
+    ctx.fillRect(x, cy + top, 2, 0.75);
+    if (cy + bottom < floor) ctx.fillRect(x, cy + bottom, 2, 0.75);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (F.t * 1.7 + i * 0.618) % 1;
+    const ang = Math.PI * (0.62 + ((i * 0.37) % 1) * 0.76);
+    const r = (1 - a) * 34 + 5;
+    const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.8;
+    if (y > floor) continue;
+    ctx.fillStyle = a > 0.6 ? HOT[2] : HOT[1];
+    ctx.fillRect(Math.round(x * 4) / 4, Math.round(y * 4) / 4, 0.75 + a, 0.75);
+  }
+  g.fx.glow(cx, cy, 10 + p * 18, 'warm', 0.3 + p * 0.5);
+}
+// The beam itself (F.power: it swells as it starts, thins as it ends).
+export function drawFurnace(ctx, cx, cy, F, g) {
+  const f = gear(look.k).beam[Math.floor(g.time * 18) % 4];
+  const floor = g.terrain.floorY;
+  const pw = F.power;
+  const w = Math.min(BEAM.w, Math.ceil(cx));
+  // (cut off at the ground)
+  const down = Math.min(BEAM.h - BEAM.mid, (floor - cy) / Math.max(0.05, pw));
+  const h = BEAM.mid + down;
+  ctx.drawImage(f, BEAM.w - w, 0, w, h, cx - w, cy - BEAM.mid * pw, w, h * pw);
+  for (let x = cx; x > 0; x -= 34) g.fx.glow(x, cy + 4, 26, 'warm', 0.45 * pw);
+  g.fx.glow(cx, cy, 24, 'hot', 0.8 * pw);
+}
+// Its shadow while it's crouched, up in the air or coming down (up: 0 on
+// the ground .. 1 above the screen), and the marks of where it goes: the
+// edges of the column it will fill, dotted.
+export function drawLeapShadow(ctx, e, a, up, g) {
+  const floor = g.terrain.floorY;
+  const mx = e.x + e.w / 2;
+  const lock = a.stage === 'lock' || a.stage === 'down';
+  const on = Math.floor(g.time * 14) % 2 === 0;
+  const half = 33 - up * (lock ? 2 : 11);
+  // the ground's shadow, standing a little proud of the floor so the boss's
+  // name and bar don't hide it
+  ctx.fillStyle = lock ? 'rgba(130, 20, 16, 0.8)' : `rgba(12, 4, 10, ${0.42 + up * 0.35})`;
+  const rise = up > 0.05 ? 4 : 1.5;
+  for (let dy = 0; dy < rise + 2.5; dy += 0.25) {
+    const m = (rise + 2.5) / 2;
+    const hw = half * Math.sqrt(Math.max(0, 1 - ((dy - m) / (m + 0.1)) ** 2));
+    ctx.fillRect(Math.round((mx - hw) * 4) / 4, floor - rise + dy, Math.round(hw * 8) / 4, 0.25);
+  }
+  // the column it will fill: faint while its shadow hunts, then bright with
+  // a wash of red, thickening as it comes
+  const x0 = e.x + 6, x1 = e.x + e.w - 3;
+  if (lock) {
+    const near = a.stage === 'down' ? 1 : a.s / 0.75;
+    ctx.fillStyle = `rgba(214, 60, 40, ${(on ? 0.1 : 0.05) + near * 0.12})`;
+    ctx.fillRect(x0, 10, x1 - x0, floor - 10);
+  }
+  ctx.fillStyle = lock ? (on ? '#ff6a4a' : '#c8402f') : '#8c3a34';
+  const bottom = a.stage === 'crouch' ? floor - 56 : floor - 4;
+  const w = lock ? 1 : 0.75;
+  for (const x of [x0, x1]) for (let y = 12; y < bottom; y += 4) ctx.fillRect(x, y, w, 2);
+  if (a.stage === 'up' || a.stage === 'hunt') {
+    // (corner marks closing round the shadow as it hunts)
+    ctx.fillStyle = on ? '#ff6a4a' : '#c8402f';
+    for (const s of [-1, 1]) {
+      const cx = mx + s * (half + 4);
+      ctx.fillRect(cx - 0.5, floor - 12, 1, 8);
+      ctx.fillRect(s < 0 ? cx - 0.5 : cx - 4.5, floor - 12, 5, 1);
+    }
+  }
+  if (lock) g.fx.glow(mx, floor - 4, 34, 'red', on ? 0.7 : 0.4);
 }
