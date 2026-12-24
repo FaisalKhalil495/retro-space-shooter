@@ -911,6 +911,12 @@ rock, pickups reachable) before the first hand-over.
 - Give each level's bullets one idea in a sentence ("they throw their tools")
   and check them against the harmless debris flying about: a mine's icicles
   looked just like the bits of a broken crystal.
+- Watch animation as film strips from the real game, not as sheets of single
+  pictures: that showed things popping in, snapping open and breaking up the
+  wrong way round, which every sheet had hidden.
+- Check fairness by machine over a whole level: where each shot starts and how
+  long its warning showed. It found mines bursting off screen, there since
+  v0.18.0.
 - A new level's pictures must be done by the time the clear screen is tapped
   away: measure it at phone speed (one small piece a frame wasn't enough).
 

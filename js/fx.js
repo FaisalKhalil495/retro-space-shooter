@@ -1,8 +1,8 @@
-import { look } from './look.js?v=0.55.0';
-import { save } from './save.js?v=0.55.0';
-import { rgba, crispOf } from './detail.js?v=0.55.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.55.0';
-import { CRYSTAL_BITS } from './ice.js?v=0.55.0';
+import { look } from './look.js?v=0.55.1';
+import { save } from './save.js?v=0.55.1';
+import { rgba, crispOf } from './detail.js?v=0.55.1';
+import { VIEW_W, VIEW_H } from './config.js?v=0.55.1';
+import { CRYSTAL_BITS } from './ice.js?v=0.55.1';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -318,6 +318,18 @@ export class Fx {
     this.flash(x, y, kind === 'block' ? 9 : 8, kind === 'block' ? 'cool' : 'hot', 0.6, 0.07);
   }
 
+  // A small charge going off (a frost mine throwing its horns): a flash, a
+  // ring, a few sparks; nothing that hides what it throws.
+  pop(x, y) {
+    this.flash(x, y, 15, 'hot', 0.85, 0.1);
+    this.flash(x, y, 20, 'warm', 0.5, 0.3);
+    this.rings.push({ x, y, R: 15, t: 0, life: 0.22 });
+    for (let i = 0; i < Math.ceil(7 * this.share); i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spark(x, y, Math.cos(a) * (50 + Math.random() * 60), Math.sin(a) * (50 + Math.random() * 60));
+    }
+  }
+
   // A tumbling wreck (or a piece of one). art: { frames, size } from
   // models.js. burn: trails fire and smoke. blast: the explosion it ends in.
   piece(art, x, y, vx, vy, { life = 0.7, burn = true, blast = 0.4, spin = 14, pull = 60, shards = SHARDS.metal } = {}) {
@@ -425,7 +437,9 @@ export class Fx {
       const q = (b.t - b.fire) / b.smoke;
       const pal = b.pal || SMOKE;
       const r = b.r * (0.75 + q * 0.7);
-      ctx.globalAlpha = Math.max(0, (b.pal ? 0.6 : 0.5) * (1 - q) ** 1.3);
+      const seen = (b.pal ? 0.6 : 0.5) * (1 - q) ** 1.3;
+      if (!(seen > 0.05)) continue; // (too thin to see: a sixth of its life)
+      ctx.globalAlpha = seen;
       const i = Math.min(pal.length - 2, Math.floor(q * (pal.length - 1)));
       put(b.x, b.y, r, pal[i + 1]);
       if (r > 1.6 && this.q > 0.7 && !thick) put(b.x - r * 0.18, b.y - r * 0.22, r * 0.68, pal[i]);
@@ -433,8 +447,11 @@ export class Fx {
     ctx.globalAlpha = 1;
     for (const p of this.pieces) {
       const f = p.art.frames.get(((Math.floor(p.fr) % p.art.frames.length) + p.art.frames.length) % p.art.frames.length);
+      // (one that doesn't end in a blast fades out, rather than vanishing)
+      ctx.globalAlpha = p.blast ? 1 : Math.min(1, Math.max(0, (p.life - p.t) / 0.15));
       ctx.drawImage(f, snap(p.x - f.width / 2), snap(p.y - f.height / 2));
     }
+    ctx.globalAlpha = 1;
     // Shards: little tumbling plates in the colours of what broke up.
     const m = this.shards.length ? crispOf(ctx) : null;
     for (const s of this.shards) {
@@ -507,7 +524,7 @@ export class Fx {
     for (const f of this.flashes) {
       const q = 1 - f.t / f.life;
       const a = f.power * q * q;
-      if (a < 0.015) continue; // (too faint to see, and the biggest ones cover the screen)
+      if (a < 0.03) continue; // (too faint to see, and the biggest ones cover the screen)
       ctx.globalAlpha = a;
       const r = f.r * (0.7 + 0.3 * q) * shrink;
       ctx.drawImage(lightSprite(f.color, r * 2 * sc), f.x - r, f.y - r, r * 2, r * 2);

@@ -1,16 +1,16 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.55.0';
-import { ROCKS } from './rockart.js?v=0.55.0';
-import { SPRITES } from './sprites.js?v=0.55.0';
-import { ROCKJAW_TYPE } from './bosses.js?v=0.55.0';
-import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.55.0';
-import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.55.0';
-import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.55.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.55.0';
-import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.55.0';
-import { sfx } from './audio.js?v=0.55.0';
-import { isNew } from './look.js?v=0.55.0';
-import { WOLF_TYPES } from './wolves.js?v=0.55.0';
-import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.55.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.55.1';
+import { ROCKS } from './rockart.js?v=0.55.1';
+import { SPRITES } from './sprites.js?v=0.55.1';
+import { ROCKJAW_TYPE } from './bosses.js?v=0.55.1';
+import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.55.1';
+import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.55.1';
+import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.55.1';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.55.1';
+import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.55.1';
+import { sfx } from './audio.js?v=0.55.1';
+import { isNew } from './look.js?v=0.55.1';
+import { WOLF_TYPES } from './wolves.js?v=0.55.1';
+import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.55.1';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),
@@ -993,6 +993,12 @@ export const ENEMY_TYPES = {
       e.vy *= 1 - Math.min(1, dt * 2.5);
       e.y += e.vy * dt;
       e.life -= dt;
+      // (Off the left edge it's gone: one that burst out there threw its
+      // spikes back onto the screen, from something you couldn't see.)
+      if (e.x + e.w < 1) {
+        e.dead = true;
+        return;
+      }
       if (e.life <= 0 || game.terrain.slabAt(e.x, e.y, e.w, e.h)) {
         fizzle(e, game);
         return;
@@ -1228,6 +1234,7 @@ function burstMine(e, game) {
   const a0 = game.rand() * Math.PI;
   for (let k = 0; k < 6; k++) game.fireShot(cx, cy, a0 + (k * Math.PI) / 3, 70, 'icicle');
   game.burst(cx, cy, 8, 50, ICE_COLORS.slice(1));
+  if (isNew()) game.fx.pop(cx, cy);
   sfx.shatter();
 }
 
