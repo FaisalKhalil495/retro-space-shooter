@@ -2911,7 +2911,7 @@ for (const phone of PHONES) {
         Object.assign(b, { mode: 'fight', phase: ph, x: 128, hp: 60, supplyT: 99, attack: { name: 'drones', t: 0 }, idle: 99 });
         let gap = 99, most = 0, fired = 0;
         const seen = new Set();
-        for (let i = 0; i < 60 * 5; i++) {
+        for (let i = 0; i < 60 * 7; i++) {
           Object.assign(g.player, { invuln: 1, x: py === 118 ? 90 : 30, y: py });
           g.health = 5;
           if (!b.attack) b.idle = 99;
@@ -2925,7 +2925,7 @@ for (const phone of PHONES) {
           for (const p of d) for (const q of d) if (p !== q && p.mode === 'aim' && q.t > 0.5) gap = Math.min(gap, Math.max(Math.abs(p.y - q.y), Math.abs(p.x - q.x) - 3));
         }
         out.drones[ph + '@' + py] = { n: most, fired, gap: +gap.toFixed(1) };
-        if (most !== n || fired !== n || gap < 10) out.dronesBad = true;
+        if (most !== n || fired !== n * 2 || gap < 10) out.dronesBad = true; // (each fires twice since v0.47.0)
       }
     }
     g.enemies = [b];
@@ -2944,6 +2944,156 @@ for (const phone of PHONES) {
     r.shut === 'block' && r.open === 'hit' && r.turret === 'block' && r.dead &&
     r.gearAtStart === 1 && r.bare.length === 0 && !r.dronesBad && errs.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
+// The Siege Crawler's harder fight (v0.47.0, the new look only): today's
+// look keeps its old fight; left alone it never runs more than 1 / 2 / 2
+// attacks at once, a pair's second starts at least 1 s after the first,
+// every round turns up, and never three rounds in a row keep its core shut;
+// the new attacks warn, and a pilot who reacts 0.3 s late can get clear of
+// them from anywhere, while one who does nothing is hit; jumping up never
+// hurts; and nowhere is safe within 25 s of stage 3.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const open = async (q) => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + q);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.__ember.play());
+    await page.waitForTimeout(200);
+    return page;
+  };
+  const old = await open('?level=2');
+  const oldHp = await old.evaluate(() => {
+    window.__ember.frozen = true;
+    return window.__ember.game.spawnEnemy('siegeCrawler', 0, 0).maxHp;
+  });
+  await old.close();
+  const page = await open('?level=2&look=4');
+  const r = await page.evaluate(async () => {
+    window.__ember.frozen = true;
+    const g = window.__ember.game;
+    const out = { alone: {}, hit: {}, safe: {} };
+    let hits = 0;
+    let when = 0;
+    let now = 0;
+    const hurt = g.hurtPlayer.bind(g);
+    g.hurtPlayer = (n, s) => {
+      if (g.playerVulnerable()) { hits += n; when = when || now; }
+      hurt(n, s);
+    };
+    const idle = { dx: 0, dy: 0, fire: false, special: false, tap: false };
+    const fresh = (phase, attack, px, py) => {
+      g.reset();
+      g.runner.next = g.level.events.length;
+      g.banner = null;
+      const e = g.spawnEnemy('siegeCrawler', 0, 0);
+      Object.assign(e, { x: 130, mode: 'fight', entered: true, taunted: true, phase, idle: attack ? 99 : 0.3, supplyT: 1e9, attack: attack && { name: attack, t: 0 } });
+      Object.assign(g.player, { entering: 0, invuln: 0, x: px, y: py });
+      hits = when = now = 0;
+      return e;
+    };
+    const step = (input = idle) => {
+      now += 1 / 60;
+      g.health = 5;
+      g.update(1 / 60, input);
+    };
+    for (const ph of [1, 2, 3]) {
+      const e = fresh(ph, null, 40, 50);
+      let most = 0, gap = 99, shut = 0, worst = 0, last = null;
+      const names = new Set();
+      for (let i = 0; i < 60 * 80; i++) {
+        g.player.invuln = 1;
+        Object.assign(g.player, { x: 40, y: 50 });
+        step();
+        const a = e.attack;
+        const parts = a ? a.parts || [a] : [];
+        const running = parts.filter((p, n) => p.t > 0 && !p.done && !(a.finished && a.finished[n]));
+        most = Math.max(most, running.length);
+        if (running.length === 2 && !a.seen) { a.seen = true; gap = Math.min(gap, a.t); }
+        if (a && a !== last) {
+          names.add(e.last);
+          shut = /cannon|drones|furnace|leap/.test(e.last) ? 0 : shut + 1;
+          worst = Math.max(worst, shut);
+        }
+        last = a;
+      }
+      out.alone[ph] = { most, gap: +gap.toFixed(2), rounds: names.size, shut: worst };
+    }
+    // a pilot who sees everything 0.3 s late
+    const pilot = (name, ph, x, y, think, sec) => {
+      const e = fresh(ph, name, x, y);
+      const seen = [];
+      for (let i = 0; i < sec * 60; i++) {
+        if (!e.attack) e.idle = 99;
+        seen.push({ stage: e.attack && e.attack.stage, x: e.x, f: e.furnace && { ...e.furnace } });
+        const [dx, dy] = think(seen[Math.max(0, i - 18)], g.player);
+        step({ ...idle, dx, dy });
+      }
+      return hits;
+    };
+    const spots = [];
+    for (const x of [4, 30, 60, 90, 120, 160, 188]) for (const y of [14, 45, 66]) spots.push([x, y]);
+    const leap = (s, p) => {
+      if (s.stage === 'lock' || s.stage === 'down') return p.x + 9.5 < s.x + 38 ? [p.x + 14 > s.x + 2 ? -1 : 0, 0] : [p.x + 5 < s.x + 74 ? 1 : 0, 0];
+      return [0, 0];
+    };
+    const climb = (s, p) => [0, s.f && s.f.t < s.f.warn + 1.4 && p.y > 74 ? -1 : 0];
+    const still = () => [0, 0];
+    out.hit.leapDodged = spots.filter(([x, y]) => pilot('leap', 3, x, y, leap, 4.2)).length;
+    // (at the very edges there's a gap beside it, on purpose, and jumping up
+    // shoves a ship at 160 into the right-hand one)
+    out.hit.leapStill = spots.filter(([x, y]) => x >= 30 && x <= 120 && !pilot('leap', 3, x, y, still, 4.2)).length; // (not hit)
+    out.hit.beamDodged = spots.filter(([x]) => x < 100).map(([x]) => pilot('furnace', 3, x, 118, climb, 4)).filter(Boolean).length;
+    out.hit.beamStill = [4, 30, 60, 90].filter((x) => !pilot('furnace', 3, x, 118, still, 4)).length;
+    pilot('furnace', 3, 40, 118, still, 4);
+    out.beamWarn = +when.toFixed(2);
+    pilot('missiles', 2, 40, 60, still, 6);
+    out.missileWarn = +when.toFixed(2);
+    out.missileHit = hits;
+    // shot down before they arrive: two hits each
+    {
+      fresh(2, 'missiles', 40, 60);
+      for (let i = 0; i < 60 * 1.7; i++) step();
+      const m = g.enemies.filter((q) => q.type === 'siegeMissile' && !q.dead);
+      out.missiles = m.length;
+      m.forEach((q) => { g.damage(q, 1, q.x, q.y); g.damage(q, 1, q.x, q.y); });
+      out.missilesLeft = m.filter((q) => !q.dead).length;
+    }
+    // jumping up through you only shoves you aside
+    {
+      const e = fresh(3, 'leap', 150, 40);
+      while (e.attack.stage !== 'hunt' && now < 3) step();
+      out.jumpHurt = hits;
+      // and a stage break in mid-attack leaves it standing on the ground
+      const f = fresh(2, 'furnace', 40, 40);
+      for (let i = 0; i < 90; i++) step();
+      f.hp = f.maxHp * 0.41;
+      g.damage(f, 6, f.x + 8, f.y + 28);
+      out.broke = f.phase === 3 && !f.furnace && f.lift === 0;
+    }
+    // no safe spot
+    for (const [name, x, y] of [['front', 70, 96], ['top', 60, 11], ['low', 40, 119], ['farLeft', 2, 60], ['over', 150, 30], ['farRight', 190, 14]]) {
+      fresh(3, null, x, y);
+      for (let i = 0; i < 25 * 60 && !hits; i++) {
+        Object.assign(g.player, { x, y });
+        step();
+      }
+      out.safe[name] = hits;
+    }
+    return out;
+  });
+  const A = r.alone;
+  const ok = oldHp === 210 && A[1].most === 1 && A[2].most === 2 && A[3].most === 2 && Math.min(A[2].gap, A[3].gap) >= 0.99 &&
+    A[1].rounds === 3 && A[2].rounds >= 7 && A[3].rounds >= 8 && [1, 2, 3].every((n) => A[n].shut <= 2) &&
+    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 &&
+    r.beamWarn >= 0.9 && r.missileWarn >= 1 && r.missileHit > 0 && r.missiles === 3 && r.missilesLeft === 0 &&
+    r.jumpHurt === 0 && r.broke && Object.values(r.safe).every((n) => n > 0) && errs.length === 0;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler's harder fight ${JSON.stringify({ oldHp, ...r })} ${errs.join(' ')}`);
   if (!ok) failures++;
   await context.close();
 }

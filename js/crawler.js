@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.46.0';
-import { sfx } from './audio.js?v=0.46.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.46.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.46.0';
-import { METAL, MOLTEN } from './gore.js?v=0.46.0';
-import { GROUND_SPEED } from './terrain.js?v=0.46.0';
-import { drawText } from './font.js?v=0.46.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.47.0';
+import { sfx } from './audio.js?v=0.47.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.47.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.47.0';
+import { METAL, MOLTEN } from './gore.js?v=0.47.0';
+import { GROUND_SPEED } from './terrain.js?v=0.47.0';
+import { drawText } from './font.js?v=0.47.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.46.0';
-import * as NEW from './crawlerart2.js?v=0.46.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamEdges } from './crawlergear.js?v=0.46.0';
-import { look, isNew } from './look.js?v=0.46.0';
+} from './crawlerart.js?v=0.47.0';
+import * as NEW from './crawlerart2.js?v=0.47.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamEdges } from './crawlergear.js?v=0.47.0';
+import { look, isNew } from './look.js?v=0.47.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -34,6 +34,7 @@ const HOME_X = VIEW_W - CRAWLER_W - 6;
 const LEFT_LIMIT = [0, 74, 56, 44];
 const BARREL = 18; // barrel length
 const MISSILE_LIGHT = 0.6; // a missile's motor lights this long after launch
+const MISSILE_COMMIT = 58; // how near it stops turning
 const BEAM_TIME = 1.4; // how long its furnace beam burns
 const DRONE_GAP = 15; // between the heights its drones hover at
 const FLAK_R = 7; // how far a flak burst reaches
@@ -43,6 +44,25 @@ const MOVESETS = [
   ['cannon', 'mortars', 'flak', 'mines', 'cannon', 'drones', 'stomp'],
   ['cannon', 'charge', 'allguns', 'mines', 'cannon', 'drones', 'stomp', 'mortars', 'flak'],
 ];
+// The harder fight (v0.47.0; owner: "make the boss fight harder"; only in
+// the new look until it goes live): shorter rests, tougher attacks, three
+// new ones, and pairs from stage 2 ('a+b': b starts PAIR_GAP after a, so
+// their warnings never overlap; never more than two at once). Rounds are
+// dealt like cards, so every attack turns up before one comes round again;
+// stages 2 and 3 open with a new attack, and there are never more than two
+// rounds in a row that keep its core shut.
+const hard = isNew;
+const HARD_HP = 300;
+const HARD_STAGES = [0.77, 0.4]; // the health it breaks into stages 2 and 3 at: the later, richer stages last longer
+const HARD_IDLE = [0, 0.9, 0.7, 0.8];
+const PAIR_GAP = 1.0;
+const HARD_ROUNDS = [
+  null,
+  ['cannon', 'mortars', 'cannon', 'flak'],
+  ['furnace', 'missiles', 'cannon', 'mines+cannon', 'stomp', 'drones+mortars', 'flak', 'furnace'],
+  ['leap', 'missiles+cannon', 'furnace+mortars', 'charge', 'mines+cannon', 'allguns', 'drones', 'stomp', 'leap'],
+];
+const OPENS = /cannon|drones|furnace|leap/; // (rounds that open its core)
 const DUST = ['#6b4a3a', '#9a6a4a', '#c4a68e'];
 const CREST = '#dcc8a8'; // the sunlit top of the dust wave's front
 // Its solid parts (relative to its body), following the drawing: turret,
@@ -83,6 +103,7 @@ function muzzle(e) {
 
 // Walk back and forth along the floor between attacks.
 function pace(e, dt, g, k = 1) {
+  if (e.furnace) return; // (dug in behind its beam)
   if (e.targetX === null || Math.abs(e.targetX - e.x) < 2) {
     e.targetX = LEFT_LIMIT[e.phase] + g.rand() * (HOME_X - LEFT_LIMIT[e.phase]);
   }
@@ -108,6 +129,57 @@ function light(e, spot, t = 0.12) {
   e.lightT = t;
 }
 
+// The harder fight's cannon: 1 / 2 / 3 shells by stage, and it swings round
+// and locks on to you afresh before each (a shorter lock after the first).
+function hardCannon(e, a, dt, g, track, lock) {
+  const shots = e.phase;
+  if (!a.started) {
+    a.started = true;
+    a.fired = 0;
+    a.s = 0;
+    sfx.rumble();
+  }
+  a.s += dt;
+  const pc = g.playerCenter();
+  const T = a.fired ? 0.25 : track;
+  const L = a.fired ? Math.max(0.4, lock - 0.2) : lock;
+  if (a.fired >= shots) {
+    e.aimLine = false;
+    if (a.s > 0.9) e.hatchTarget = 0; // vents for a moment, then shuts
+    return a.s > 1.2;
+  }
+  e.slit = true;
+  if (a.s < T) {
+    e.aimLine = false;
+    turnTo(e, aimTo(e, pc.x, pc.y), 5, dt);
+    return false;
+  }
+  if (!a.locked) {
+    a.locked = true;
+    e.ang = aimTo(e, pc.x, pc.y);
+    e.hatchTarget = 1;
+    e.aimLine = true;
+    sfx.charge(L);
+  }
+  if (a.s >= T + L) {
+    a.fired++;
+    a.s = 0;
+    a.locked = false;
+    e.aimLine = false;
+    fireCannon(e, g);
+  }
+  return false;
+}
+function fireCannon(e, g) {
+  const m = muzzle(e);
+  const d = aimDir(e.ang);
+  g.fireShot(m.x, m.y, Math.atan2(d.y, d.x), 150, 'shell', true).dmg = 2;
+  e.recoil = 3;
+  g.shake = Math.max(g.shake, 3);
+  g.burst(m.x, m.y, 8, 60, [PAL.amberLight, PAL.cream, ...SMOKE]);
+  sfx.cannon();
+}
+
 // ---------------------------------------------------------------- attacks
 // Each returns true when finished. a.t is the time since the attack began.
 const ATTACKS = {
@@ -117,6 +189,7 @@ const ATTACKS = {
   cannon(e, a, dt, g) {
     const track = e.phase === 3 ? 0.35 : 0.5;
     const lock = [0, 0.8, 0.7, 0.6][e.phase];
+    if (hard()) return hardCannon(e, a, dt, g, track, lock);
     const shots = e.phase === 3 ? 3 : 1;
     if (!a.started) {
       a.started = true;
@@ -140,13 +213,7 @@ const ATTACKS = {
     a.fired = a.fired || 0;
     if (a.fired < shots && a.t >= fireAt + a.fired * 0.22) {
       a.fired++;
-      const m = muzzle(e);
-      const d = aimDir(e.ang);
-      g.fireShot(m.x, m.y, Math.atan2(d.y, d.x), 150, 'shell', true).dmg = 2;
-      e.recoil = 3;
-      g.shake = Math.max(g.shake, 3);
-      g.burst(m.x, m.y, 8, 60, [PAL.amberLight, PAL.cream, ...SMOKE]);
-      sfx.cannon();
+      fireCannon(e, g);
     }
     if (a.fired >= shots) {
       e.aimLine = false;
@@ -161,7 +228,7 @@ const ATTACKS = {
   // (like the canyon's mortar crawlers): the first where you are, the rest
   // around you.
   mortars(e, a, dt, g) {
-    const n = [0, 3, 4, 5][e.phase];
+    const n = [0, 3, 4, 5][e.phase] + (hard() ? 1 : 0);
     pace(e, dt, g, 0.6);
     if (a.t < 0.5) {
       light(e, MORTAR_RACK);
@@ -171,9 +238,12 @@ const ATTACKS = {
     if (a.n < n && a.t >= 0.5 + a.n * 0.3) {
       const pc = g.playerCenter();
       const spread = a.n === 0 ? 0 : 1;
+      // (the harder fight's second and fourth: where you're heading)
+      const lead = hard() && a.n % 2 === 1;
+      const ty = lead ? pc.y + e.pvy * 0.7 : pc.y + (g.rand() - 0.5) * 44 * spread;
       g.spawnEnemy('mortarShell', e.x + MORTAR_RACK.x, bodyY(e) + MORTAR_RACK.y, {
-        tx: clamp(pc.x + (g.rand() - 0.5) * 70 * spread, 8, VIEW_W - 8),
-        ty: pc.y + (g.rand() - 0.5) * 44 * spread,
+        tx: clamp(lead ? pc.x + e.pvx * 0.7 : pc.x + (g.rand() - 0.5) * 70 * spread, 8, VIEW_W - 8),
+        ty: lead ? clamp(ty, HUD_H + 6, g.terrain.floorY - 4) : ty,
         byBoss: true,
       });
       a.n++;
@@ -243,7 +313,7 @@ const ATTACKS = {
   // Pops floating mines out of a hatch on its deck (the hatch blinks
   // first). Mines drift, then burst after 3 s or when you get close.
   mines(e, a, dt, g) {
-    const n = e.phase === 3 ? 5 : 3;
+    const n = hard() ? (e.phase === 3 ? 6 : 4) : e.phase === 3 ? 5 : 3;
     pace(e, dt, g, 0.5);
     if (a.t < 0.5) {
       light(e, MINE_HATCH);
@@ -252,8 +322,11 @@ const ATTACKS = {
     a.n = a.n || 0;
     if (a.n < n && a.t >= 0.5 + a.n * 0.25) {
       g.spawnEnemy('mine', e.x + MINE_HATCH.x - 3, bodyY(e) + MINE_HATCH.y - 4, {
-        vx: -20 - g.rand() * 55,
+        // (the harder fight's: thrown further and evenly apart, and they
+        // drift after you)
+        vx: hard() ? -35 - (a.n / (n - 1)) * 110 : -20 - g.rand() * 55,
         vy: -55 - g.rand() * 35,
+        seek: hard(),
         byBoss: true,
       });
       a.n++;
@@ -280,6 +353,7 @@ const ATTACKS = {
         byBoss: true,
         slot: a.n,
         slots: n,
+        twice: hard(),
       });
       a.n++;
       sfx.mortar();
@@ -314,11 +388,11 @@ const ATTACKS = {
       g.burst(e.x + CRAWLER_W - 10, feet, 12, 70, DUST);
       const speed = e.phase === 3 ? 130 : 110;
       e.waves.push({ x: e.x + 2, vx: -speed }, { x: e.x + CRAWLER_W - 2, vx: speed });
-      const n = e.phase === 3 ? 6 : 4;
+      const n = hard() ? (e.phase === 3 ? 8 : 6) : e.phase === 3 ? 6 : 4;
       const under = g.playerCenter().x;
       for (let i = 0; i < n; i++) {
         const x = i === 0 ? under : 10 + g.rand() * (VIEW_W - 20);
-        e.spikes.push({ x: Math.round(clamp(x, 8, VIEW_W - 8)), t: -(0.1 + i * 0.3) });
+        e.spikes.push({ x: Math.round(clamp(x, 8, VIEW_W - 8)), t: -(0.1 + i * 0.3), chase: hard() });
       }
     }
     // It keeps walking while its spikes play out, and the stomp isn't over
@@ -476,7 +550,7 @@ const ATTACKS = {
     } else if (a.stage === 'hunt') {
       e.lift = 160;
       // (never quite to the edge: there's always room beside it)
-      const want = clamp(g.playerCenter().x - CRAWLER_W / 2, 26, HOME_X);
+      const want = clamp(g.playerCenter().x - CRAWLER_W / 2, 26, VIEW_W - CRAWLER_W - 26);
       const d = want - e.x;
       e.x += clamp(d, -110 * dt, 110 * dt);
       if (a.s >= HUNT) {
@@ -524,8 +598,29 @@ const ATTACKS = {
     ['flak', 'mortars'].forEach((name, i) => {
       if (a.finished[i]) return;
       const part = a.parts[i];
+      if (hard() && i && a.t < PAIR_GAP) {
+        done = false;
+        return;
+      }
       part.t += dt;
       if (ATTACKS[name](e, part, dt, g)) a.finished[i] = true;
+      else done = false;
+    });
+    return done;
+  },
+
+  // Two attacks together (the harder fight), the second PAIR_GAP after the
+  // first.
+  pair(e, a, dt, g) {
+    let done = true;
+    a.parts.forEach((p, i) => {
+      if (p.done) return;
+      if (a.t < i * PAIR_GAP) {
+        done = false;
+        return;
+      }
+      p.t += dt;
+      if (ATTACKS[p.name](e, p, dt, g)) p.done = true;
       else done = false;
     });
     return done;
@@ -581,6 +676,13 @@ export const SIEGE_CRAWLER_TYPE = {
     e.lightT = 0;
     e.furnace = null;
     e.leap = null;
+    e.pvx = e.pvy = 0;
+    e.dealt = 0;
+    e.shut = 0;
+    if (hard()) {
+      e.hp = HARD_HP;
+      e.stagesAt = HARD_STAGES; // (the health bar's notches too)
+    }
   },
 
   update(e, dt, g) {
@@ -589,6 +691,13 @@ export const SIEGE_CRAWLER_TYPE = {
     e.slit = false;
     e.walk = Math.max(0, e.walk - dt * 4);
     e.lightT = Math.max(0, e.lightT - dt);
+    // Which way your ship is going (for the mortars that lead you).
+    const at = g.playerCenter();
+    if (e.pat && dt > 0) {
+      e.pvx += (clamp((at.x - e.pat.x) / dt, -90, 90) - e.pvx) * Math.min(1, dt * 8);
+      e.pvy += (clamp((at.y - e.pat.y) / dt, -90, 90) - e.pvy) * Math.min(1, dt * 8);
+    }
+    e.pat = at;
     e.recoil = Math.max(0, e.recoil - dt * 12);
     e.hatch += clamp(e.hatchTarget - e.hatch, -dt * 5, dt * 5);
     e.bob = e.walk > 0.2 ? Math.round(Math.abs(Math.sin(e.step)) * 1) : 0;
@@ -670,7 +779,7 @@ export const SIEGE_CRAWLER_TYPE = {
           e.attack.t += dt;
           if (ATTACKS[e.attack.name](e, e.attack, dt, g)) {
             e.attack = null;
-            e.idle = IDLE[e.phase];
+            e.idle = (hard() ? HARD_IDLE : IDLE)[e.phase];
           }
         }
         break;
@@ -736,6 +845,8 @@ export const SIEGE_CRAWLER_TYPE = {
 
   // Health blocks lost by touching it: 3 if it runs you down, 2 otherwise.
   contactDamage(e) {
+    // (jumping up only shoves you aside: you had no time to get clear)
+    if (e.attack && e.attack.stage === 'up') return 0;
     return e.attack && (e.attack.running || (e.attack.air && e.attack.stage === 'down')) ? 3 : 2;
   },
 
@@ -758,7 +869,8 @@ export const SIEGE_CRAWLER_TYPE = {
 
   onHit(e, g, x, y) {
     g.burst(x, y, 3, 50, [PAL.amberLight, PAL.cream]);
-    const next = e.phase === 1 && e.hp <= e.maxHp * 0.66 ? 2 : e.phase === 2 && e.hp <= e.maxHp * 0.33 ? 3 : 0;
+    const [two, three] = e.stagesAt || [0.66, 0.33];
+    const next = e.phase === 1 && e.hp <= e.maxHp * two ? 2 : e.phase === 2 && e.hp <= e.maxHp * three ? 3 : 0;
     if (next && e.hp > 0) {
       e.phase = next;
       e.mode = 'transition';
@@ -897,7 +1009,37 @@ function steer(e, tx, ty, dt) {
   e.vy += (clamp((ty - e.y) * 4, -60, 60) - e.vy) * k;
 }
 
+// The harder fight's next round, dealt from a shuffled hand (see
+// HARD_ROUNDS).
+function dealRound(e, g) {
+  if (e.dealt !== e.phase) {
+    e.dealt = e.phase;
+    e.hand = [];
+    e.shut = 0;
+    if (e.phase > 1) return HARD_ROUNDS[e.phase][0]; // (a new stage opens with a new attack)
+  }
+  if (!e.hand.length) e.hand = HARD_ROUNDS[e.phase].slice(e.phase > 1 ? 1 : 0);
+  let from = e.hand.filter((n) => n !== e.last);
+  if (e.shut >= 2) {
+    const open = from.filter((n) => OPENS.test(n));
+    from = open.length ? open : ['cannon'];
+  }
+  if (!from.length) from = e.hand;
+  const name = from[Math.floor(g.rand() * from.length)];
+  const i = e.hand.indexOf(name);
+  if (i >= 0) e.hand.splice(i, 1);
+  return name;
+}
+
 function startAttack(e, g) {
+  if (hard()) {
+    const name = dealRound(e, g);
+    e.last = name;
+    e.shut = OPENS.test(name) ? 0 : e.shut + 1;
+    const parts = name.split('+');
+    e.attack = parts.length > 1 ? { name: 'pair', t: 0, parts: parts.map((n) => ({ name: n, t: 0 })) } : { name, t: 0 };
+    return;
+  }
   const options = MOVESETS[e.phase].filter((n) => n !== e.last);
   const name = options[Math.floor(g.rand() * options.length)];
   e.last = name;
@@ -970,6 +1112,9 @@ function updateSpikes(e, dt, g) {
   for (const s of e.spikes) {
     const before = s.t;
     s.t += dt;
+    // (the harder fight: each crack opens under you as you go, so the
+    // spikes burst up in a line behind you: keep moving)
+    if (s.chase && before < 0 && s.t >= 0) s.x = Math.round(clamp(g.playerCenter().x, 8, VIEW_W - 8));
     if (s.t >= 0) s.x -= GROUND_SPEED * dt; // cracks and spikes are part of the ground
     if (before < SPIKE_WARN && s.t >= SPIKE_WARN) {
       sfx.crack();
@@ -1136,13 +1281,22 @@ export const CRAWLER_MINIONS = {
     noDrop: true,
     explodeSize: 0.4,
     init(e) {
-      e.fuse = 3;
+      e.fuse = e.seek ? 5 : 3;
     },
     update(e, dt, g) {
       e.x += e.vx * dt;
       e.y += e.vy * dt;
-      e.vx += (-12 - e.vx) * Math.min(1, dt * 1.5);
-      e.vy += (Math.sin(e.t * 3) * 6 - e.vy) * Math.min(1, dt * 2);
+      if (e.seek && e.t > 1) {
+        const p = g.playerCenter();
+        const dx = p.x - e.x - e.w / 2;
+        const dy = p.y - e.y - e.h / 2;
+        const d = Math.hypot(dx, dy) || 1;
+        e.vx += ((dx / d) * 20 - e.vx) * Math.min(1, dt * 1.5);
+        e.vy += ((dy / d) * 20 - e.vy) * Math.min(1, dt * 1.5);
+      } else {
+        e.vx += (-12 - e.vx) * Math.min(1, dt * 1.5);
+        e.vy += (Math.sin(e.t * 3) * 6 - e.vy) * Math.min(1, dt * 2);
+      }
       e.y = clamp(e.y, HUD_H + 2, g.terrain.floorY - e.h - 2);
       const cx = e.x + e.w / 2;
       const cy = e.y + e.h / 2;
@@ -1209,11 +1363,18 @@ export const CRAWLER_MINIONS = {
           e.speed = 45;
           sfx.rocket();
         }
-        e.speed = Math.min(112, e.speed + 170 * dt);
-        if (on < 2.4) {
+        e.speed = Math.min(105, e.speed + 170 * dt);
+        const pc = g.playerCenter();
+        // Close in, it commits: its nose flares and it flies straight on, so
+        // a sidestep beats it. (It's faster than your ship: homing all the
+        // way, it could only ever be shot down.)
+        if (!e.locked && on > 0.35 && Math.hypot(pc.x - cx, pc.y - cy) < MISSILE_COMMIT) {
+          e.locked = true;
+          sfx.tick();
+        }
+        if (on < 2.4 && !e.locked) {
           // Each comes at its own height until it's close, so three never
           // fly as one.
-          const pc = g.playerCenter();
           const far = clamp((Math.hypot(pc.x - cx, pc.y - cy) - 25) / 40, 0, 1);
           const want = Math.atan2(pc.y + [0, -20, 20][e.slot || 0] * far - cy, pc.x - cx);
           let d = want - e.ang;
@@ -1269,7 +1430,7 @@ export const CRAWLER_MINIONS = {
         const mid = clamp(p.y + p.h / 2 - e.h / 2, HUD_H + 3 + spread, g.terrain.floorY - e.h - 3 - spread);
         const ty = mid - spread + (e.slot || 0) * DRONE_GAP;
         steer(e, tx, ty, dt);
-        if (e.t > 1.4 || (Math.abs(tx - e.x) < 6 && Math.abs(ty - e.y) < 3)) {
+        if (e.t - (e.since || 0) > 1.4 || (e.t - (e.since || -9) > 0.6 && Math.abs(tx - e.x) < 6 && Math.abs(ty - e.y) < 3)) {
           e.mode = 'aim';
           e.aim = 0;
           e.hold = { x: e.x, y: ty };
@@ -1282,6 +1443,12 @@ export const CRAWLER_MINIONS = {
           e.charge = 0;
           g.fireAtPlayer(e.x - 1, e.y + e.h / 2, 85, 'orb', true);
           e.mode = 'leave';
+          if (e.twice) {
+            // (the harder fight: it moves with you and fires once more)
+            e.twice = false;
+            e.mode = 'hunt';
+            e.since = e.t;
+          }
         }
       } else {
         e.vy = Math.max(-70, e.vy - 120 * dt);

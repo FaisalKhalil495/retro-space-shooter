@@ -1,8 +1,8 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.46.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.46.0';
-import { softLight } from './fx.js?v=0.46.0';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.46.0';
-import { lifeShip } from './models.js?v=0.46.0';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.47.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.47.0';
+import { softLight } from './fx.js?v=0.47.0';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.47.0';
+import { lifeShip } from './models.js?v=0.47.0';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -299,7 +299,7 @@ export function drawBossBar(ctx, s) {
     }
   }
   // notches where it breaks into its next stage
-  for (const at of [0.66, 0.33]) {
+  for (const at of s.notches || [0.66, 0.33]) {
     ctx.fillStyle = f > at ? '#fff1cf' : 'rgba(255, 241, 207, 0.35)';
     ctx.fillRect(x + w * at - 0.25, y - 1.5, 0.5, 1.25);
     ctx.fillRect(x + w * at - 0.25, y + 4.25, 0.5, 1.25);

@@ -1,6 +1,6 @@
-import { PAL } from './config.js?v=0.46.0';
-import { look } from './look.js?v=0.46.0';
-import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.46.0';
+import { PAL } from './config.js?v=0.47.0';
+import { look } from './look.js?v=0.47.0';
+import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.47.0';
 
 // What the Siege Crawler throws at you, in the new look, to match its
 // "Invader" paint (crawlerart2.js): dark gunmetal, deep red panels, red
@@ -425,7 +425,15 @@ export function drawMissile(ctx, e, lit, g, snap) {
     g.fx.glow(x - Math.cos(e.ang) * 5, y - Math.sin(e.ang) * 5, 7, 'warm', 0.5);
   }
   mid(ctx, A.missile[h], snap(x), snap(y));
-  g.fx.glow(x + Math.cos(e.ang) * 3, y + Math.sin(e.ang) * 3, 4, 'red', 0.35);
+  const nx = x + Math.cos(e.ang) * 3, ny = y + Math.sin(e.ang) * 3;
+  if (e.locked) {
+    // (committed: its nose flares, white-hot)
+    const r = Math.floor(g.time * 24) % 2 ? 2 : 1.4;
+    ctx.fillStyle = HOT[2];
+    ctx.fillRect(snap(nx) - r, snap(ny) - 0.4, r * 2, 0.8);
+    ctx.fillRect(snap(nx) - 0.4, snap(ny) - r, 0.8, r * 2);
+    g.fx.glow(nx, ny, 10, 'hot', 0.7);
+  } else g.fx.glow(nx, ny, 4, 'red', 0.35);
 }
 
 // Fire drawn into the core before the beam, and dotted lines along the
