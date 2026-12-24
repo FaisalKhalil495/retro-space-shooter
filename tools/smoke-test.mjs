@@ -3006,7 +3006,7 @@ for (const phone of PHONES) {
     };
     for (const ph of [1, 2, 3]) {
       const e = fresh(ph, null, 40, 50);
-      let most = 0, gap = 99, shut = 0, worst = 0, last = null;
+      let most = 0, gap = 99, shut = 0, worst = 0, last = null, open = 0, wait = 0, longest = 0, breach = 0;
       const names = new Set();
       for (let i = 0; i < 60 * 80; i++) {
         g.player.invuln = 1;
@@ -3023,8 +3023,12 @@ for (const phone of PHONES) {
           worst = Math.max(worst, shut);
         }
         last = a;
+        // (v0.51.0: how much of the time something on it can be hurt, and
+        // the longest wait; its turret's wound is the last stage's only)
+        if (e.T.isVulnerable(e)) { open++; wait = 0; } else longest = Math.max(longest, ++wait);
+        breach = Math.max(breach, e.breach);
       }
-      out.alone[ph] = { most, gap: +gap.toFixed(2), rounds: names.size, shut: worst };
+      out.alone[ph] = { most, gap: +gap.toFixed(2), rounds: names.size, shut: worst, open: Math.round(open / 48), longest: +(longest / 60).toFixed(1), breach: +breach.toFixed(1) };
     }
     // a pilot who sees everything 0.3 s late
     let shells = new Set();
@@ -3139,6 +3143,16 @@ for (const phone of PHONES) {
       g.damage(f, 6, f.x + 8, f.y + 28);
       out.broke = f.phase === 3 && !f.furnace && f.lift === 0;
     }
+    // its turret's wound: armour while shut, hurt while open (and only there)
+    {
+      const e = fresh(3, null, 40, 60);
+      e.idle = 99;
+      const at = (dy) => e.T.hitTest(e, e.x + 24, e.y + dy, 4, 2);
+      Object.assign(e, { breach: 0, hatch: 0 });
+      out.wound = [at(11)];
+      e.breach = 1;
+      out.wound.push(at(11), e.T.isVulnerable(e), at(28), Math.round(e.T.aimPoint(e).y - e.y));
+    }
     // no safe spot
     for (const [name, x, y] of [['front', 70, 96], ['top', 60, 11], ['low', 40, 119], ['farLeft', 2, 60], ['over', 150, 30], ['farRight', 190, 14]]) {
       fresh(3, null, x, y);
@@ -3153,7 +3167,7 @@ for (const phone of PHONES) {
   const A = r.alone;
   const ok = oldHp === 210 && A[1].most === 1 && A[2].most === 2 && A[3].most === 2 && Math.min(A[2].gap, A[3].gap) >= 0.99 &&
     A[1].rounds === 3 && A[2].rounds >= 7 && A[3].rounds >= 8 && [1, 2, 3].every((n) => A[n].shut <= 2) &&
-    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 && r.hit.beamMoving === 0 && r.volley === '3/4/4' && r.hit.volleyDodged === 0 && r.hit.volleyLeast >= 2 && r.hit.volleyMost < 5 &&
+    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 && r.hit.beamMoving === 0 && A[3].open >= 55 && A[3].open <= 72 && A[3].longest <= 5 && A[1].breach === 0 && A[2].breach === 0 && r.wound.join() === 'block,hit,true,block,12' && r.volley === '3/4/4' && r.hit.volleyDodged === 0 && r.hit.volleyLeast >= 2 && r.hit.volleyMost < 5 &&
     r.beamWarn >= 0.9 && r.missileWarn >= 1 && r.missileHit > 0 && r.missiles === 3 && r.missilesLeft === 0 &&
     r.jumpHurt === 0 && r.broke && Object.values(r.safe).every((n) => n > 0) && errs.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler's harder fight ${JSON.stringify({ oldHp, ...r })} ${errs.join(' ')}`);

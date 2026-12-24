@@ -1,7 +1,7 @@
-import { look } from './look.js?v=0.50.0';
-import { save } from './save.js?v=0.50.0';
-import { rgba, crispOf } from './detail.js?v=0.50.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.50.0';
+import { look } from './look.js?v=0.51.0';
+import { save } from './save.js?v=0.51.0';
+import { rgba, crispOf } from './detail.js?v=0.51.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.51.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';

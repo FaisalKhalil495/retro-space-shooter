@@ -847,6 +847,11 @@ rock, pickups reachable) before the first hand-over.
   feels like it isn't aimed at all, however well it's warned; the owner
   noticed within a few fights. Give every big attack an aim: follow, lock
   (so the warning is honest), then chase slower than the ship can fly.
+- "Pain in the ass" can mean "I can't hurt it", not "it hurts me too much"
+  (Siege Crawler stage 3, v0.51.0). Measure how often a boss can be hit, and
+  the longest wait, for every stage: the hardest stage should never be the
+  one with the fewest openings. Put weak spots where the danger isn't (high
+  while the ground erupts). Changing openings leaves the difficulty alone.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
