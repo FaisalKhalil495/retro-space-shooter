@@ -84,7 +84,7 @@ const res = await page.evaluate(async () => {
     stomp: ['6  STOMP', 'From stage 2: 4 rock spikes, then 6', 'Dust wave rolls out, "!" marks cracks', 'Rock spikes burst up: 2 blocks'],
     charge: ['7  TREAD CHARGE', 'Stage 3 only', 'Revs up with smoke and a horn', 'Runs across the screen: 3 blocks'],
     missiles: ['HOMING MISSILES', 'Stage 2 on', 'Launcher blinks, 3 missiles pop up', 'They curve after you: 2 blocks each'],
-    furnace: ['FURNACE BEAM', 'Stage 2 on', 'Core opens, dotted line shows the area', 'Fire along the ground: 2 blocks'],
+    furnace: ['FURNACE BEAM', 'Stage 2 on', 'Dotted lines follow you, then lock and flash', 'Fire pours at you and swings after you: 2 blocks'],
     leap: ['LEAP SLAM', 'Stage 3 only', 'It crouches, then jumps off the screen', 'Its shadow follows you, locks, turns red', 'It crashes down: 3 blocks, dust waves'],
     allguns: ['8  ALL GUNS', 'Stage 3 only', 'Two flak lines light up', 'Flak and 5 mortar shells together'],
   };

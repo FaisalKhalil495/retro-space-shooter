@@ -1,6 +1,6 @@
-import { PAL } from './config.js?v=0.48.0';
-import { look } from './look.js?v=0.48.0';
-import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.48.0';
+import { PAL, VIEW_W } from './config.js?v=0.49.0';
+import { look } from './look.js?v=0.49.0';
+import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.49.0';
 
 // What the Siege Crawler throws at you, in the new look, to match its
 // "Invader" paint (crawlerart2.js): dark gunmetal, deep red panels, red
@@ -282,13 +282,13 @@ const missileFlame = (c, i) => {
   poly(c, [-4.2, -0.8, -6.8 - long, 0, -4.2, 0.8], HOT[2]);
 };
 
-// The furnace beam's edges, d pixels left of the core: how far above
-// (negative) and below its middle it reaches. It fans out down to the
-// ground. (The drawing and what hurts both use this.)
-export const beamEdges = (d) => [-(8 + d * 0.05), 8 + d * 0.3];
+// The furnace beam: how far each side of its middle it reaches, d pixels
+// out from the core. (The drawing and what hurts both use this.)
+export const beamHalf = (d) => 6 + d * 0.08;
 // Its fire, painted once in 4 frames (they stream left): the core at the
-// right edge, its middle at y 20; 200 x 46 game pixels.
-const BEAM = { w: 200, h: 46, mid: 20 };
+// right edge, its middle at y 30; turned to its aim as it's drawn. Long
+// enough to reach any corner of the screen.
+const BEAM = { w: 220, h: 60, mid: 30 };
 function paintBeam(k, f) {
   const hi = document.createElement('canvas');
   hi.width = BEAM.w * k;
@@ -307,8 +307,7 @@ function paintBeam(k, f) {
     for (let i = 0; i < hi.width; i += step) {
       const d = BEAM.w - (i + step / 2) / k;
       const y = (j + step / 2) / k - BEAM.mid;
-      const [top, bottom] = beamEdges(d);
-      const v = y < 0 ? y / top : y / bottom; // 0 its middle .. 1 its edge
+      const v = Math.abs(y) / beamHalf(d); // 0 its middle .. 1 its edge
       const wob = Math.sin(d * 0.22 - cyc + y * 0.5) * 0.09 + Math.sin(d * 0.53 - cyc * 2 + y * 0.9) * 0.07 + Math.sin(d * 0.09 - cyc) * 0.05;
       const edge = v + wob * 0.6;
       if (edge > 1.1) continue;
@@ -437,21 +436,34 @@ export function drawMissile(ctx, e, lit, g, snap) {
 }
 
 // Fire drawn into the core before the beam, and dotted lines along the
-// edges of what the beam will fill, blinking.
+// edges of what it will fill: they follow you, then lock (F.locked) and
+// flash, bright and thicker.
 export function drawFurnaceCharge(ctx, cx, cy, F, g) {
   const p = F.t / F.warn;
   const floor = g.terrain.floorY;
-  ctx.fillStyle = Math.floor(g.time * 12) % 2 === 0 ? '#ff6a4a' : '#c8402f';
-  for (let x = cx - 10; x > 0; x -= 4) {
-    const [top, bottom] = beamEdges(cx - x);
-    ctx.fillRect(x, cy + top, 2, 0.75);
-    if (cy + bottom < floor) ctx.fillRect(x, cy + bottom, 2, 0.75);
+  const cos = Math.cos(F.ang), sin = Math.sin(F.ang);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, VIEW_W, floor);
+  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.rotate(F.ang);
+  const on = Math.floor(g.time * (F.locked ? 20 : 12)) % 2 === 0;
+  ctx.fillStyle = F.locked ? (on ? '#ffb08a' : '#ff5a3c') : on ? '#ff6a4a' : '#c8402f';
+  const th = F.locked ? 1.25 : 0.75;
+  for (let d = 10; d < BEAM.w; d += 4) {
+    const half = beamHalf(d);
+    const x = cx - cos * d, y = cy - sin * d;
+    if (x < -30 || y < -30) break;
+    ctx.fillRect(-d, -half - th / 2, 2, th);
+    ctx.fillRect(-d, half - th / 2, 2, th);
   }
+  ctx.restore();
   for (let i = 0; i < 14; i++) {
     const a = (F.t * 1.7 + i * 0.618) % 1;
-    const ang = Math.PI * (0.62 + ((i * 0.37) % 1) * 0.76);
+    const ang = Math.PI + F.ang + (((i * 0.37) % 1) - 0.5) * 2.2;
     const r = (1 - a) * 34 + 5;
-    const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.8;
+    const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
     if (y > floor) continue;
     ctx.fillStyle = a > 0.6 ? HOT[2] : HOT[1];
     ctx.fillRect(Math.round(x * 4) / 4, Math.round(y * 4) / 4, 0.75 + a, 0.75);
@@ -463,12 +475,21 @@ export function drawFurnace(ctx, cx, cy, F, g) {
   const f = gear(look.k).beam[Math.floor(g.time * 18) % 4];
   const floor = g.terrain.floorY;
   const pw = F.power;
-  const w = Math.min(BEAM.w, Math.ceil(cx));
+  const cos = Math.cos(F.ang), sin = Math.sin(F.ang);
+  ctx.save();
   // (cut off at the ground)
-  const down = Math.min(BEAM.h - BEAM.mid, (floor - cy) / Math.max(0.05, pw));
-  const h = BEAM.mid + down;
-  ctx.drawImage(f, BEAM.w - w, 0, w, h, cx - w, cy - BEAM.mid * pw, w, h * pw);
-  for (let x = cx; x > 0; x -= 34) g.fx.glow(x, cy + 4, 26, 'warm', 0.45 * pw);
+  ctx.beginPath();
+  ctx.rect(0, 0, VIEW_W, floor);
+  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.rotate(F.ang);
+  ctx.drawImage(f, -BEAM.w, -BEAM.mid * pw, BEAM.w, BEAM.h * pw);
+  ctx.restore();
+  for (let d = 0; d < BEAM.w; d += 34) {
+    const x = cx - cos * d, y = cy - sin * d;
+    if (x < -10 || y < -10 || y > floor + 6) break;
+    g.fx.glow(x, y, 24, 'warm', 0.45 * pw);
+  }
   g.fx.glow(cx, cy, 24, 'hot', 0.8 * pw);
 }
 // Its shadow while it's crouched, up in the air or coming down (up: 0 on

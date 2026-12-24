@@ -843,6 +843,10 @@ rock, pickups reachable) before the first hand-over.
   turn, which repainted the background twice a second. And keep "typical"
   apart from "worst" and from "a one-off at the start": they have
   different cures.
+- The furnace beam (v0.49.0): an attack that always covers the same area
+  feels like it isn't aimed at all, however well it's warned; the owner
+  noticed within a few fights. Give every big attack an aim: follow, lock
+  (so the warning is honest), then chase slower than the ship can fly.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
