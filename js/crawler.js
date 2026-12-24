@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.50.0';
-import { sfx } from './audio.js?v=0.50.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.50.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.50.0';
-import { METAL, MOLTEN } from './gore.js?v=0.50.0';
-import { GROUND_SPEED } from './terrain.js?v=0.50.0';
-import { drawText } from './font.js?v=0.50.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.51.0';
+import { sfx } from './audio.js?v=0.51.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.51.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.51.0';
+import { METAL, MOLTEN } from './gore.js?v=0.51.0';
+import { GROUND_SPEED } from './terrain.js?v=0.51.0';
+import { drawText } from './font.js?v=0.51.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.50.0';
-import * as NEW from './crawlerart2.js?v=0.50.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.50.0';
-import { look, isNew } from './look.js?v=0.50.0';
+} from './crawlerart.js?v=0.51.0';
+import * as NEW from './crawlerart2.js?v=0.51.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.51.0';
+import { look, isNew } from './look.js?v=0.51.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -95,6 +95,13 @@ const bodyPic = (stage) => (isNew() ? NEW.crawlerBody(stage, look.k, TAKE) : CRA
 // stays the top of its box (so speech bubbles and bonus items stay put).
 const bodyY = (e) => e.y - e.lift + e.bob + e.sink;
 const pivot = (e) => ({ x: e.x + PIVOT.x, y: bodyY(e) + PIVOT.y });
+// Its second weak spot (v0.51.0; stage 3 of the harder fight; owner: "don't
+// reduce the difficulty, increase its vulnerability"): a hole burnt through
+// its turret, high up, so there's something to hit while the danger is on
+// the ground. Shots at the turret's height reach it from the front.
+const BREACH = { x: 33, y: 12, top: 5, h: 14 };
+const breachAt = (e) => ({ x: e.x + BREACH.x, y: bodyY(e) + BREACH.y });
+const lastStand = (e) => hard() && e.phase === 3;
 const core = (e) => ({ x: e.x + CORE.x, y: bodyY(e) + CORE.y });
 
 // The cannon's aim is kept as an angle measured from "straight left" going
@@ -420,6 +427,7 @@ const ATTACKS = {
         e.spikes.push({ x: Math.round(clamp(x, 8, VIEW_W - 8)), t: -(0.1 + i * 0.3), chase: hard() });
       }
     }
+    if (lastStand(e) && a.t > rise + 1.2) e.breachTarget = 1; // (the ground's bursting open: aim high)
     // It keeps walking while its spikes play out, and the stomp isn't over
     // (so no new attack starts) until the last spike has crumbled.
     pace(e, dt, g, 0.6);
@@ -463,6 +471,7 @@ const ATTACKS = {
         a.stage = 'brake';
         a.brake = a.t;
         a.running = false;
+        if (lastStand(e)) e.hatchTarget = e.breachTarget = 1; // (spent: open all the way back)
         g.shake = Math.max(g.shake, 5);
         sfx.stomp();
       }
@@ -618,8 +627,7 @@ const ATTACKS = {
       e.lift = -4 * (1 - Math.min(1, Math.max(0, a.s - DAZED + 0.3) / 0.3)); // its legs buckle, then straighten
       if (a.s >= DAZED) {
         e.lift = 0;
-        e.hatchTarget = 0;
-        set('back');
+        set('back'); // (its core stays open until it's back in place)
       }
     } else if (e.x >= HOME_X - 30 || walkTo(e, HOME_X, 55 * SPEED[e.phase], dt)) {
       e.leap = null;
@@ -631,6 +639,7 @@ const ATTACKS = {
   // Stage 3: everything at once — a mortar barrage during a flak wall.
   allguns(e, a, dt, g) {
     if (!a.parts) a.parts = [{ t: 0 }, { t: 0 }];
+    if (lastStand(e) && a.t > 1.8) e.hatchTarget = 1; // (every gun has been firing: its core runs hot)
     if (!a.finished) a.finished = [false, false];
     let done = true;
     ['flak', 'mortars'].forEach((name, i) => {
@@ -692,7 +701,7 @@ export const SIEGE_CRAWLER_TYPE = {
   pictures() {
     if (!isNew()) return [];
     const G = gear(look.k), P = NEW.movingParts(look.k);
-    return [0, 1, 2].map((st) => NEW.crawlerBody(st, look.k, TAKE)).concat(P.near, P.far, P.eye, P.plates, P.barrel, P.shadow, G.beam, G.wave, G.spike, G.crack, G.drone, G.mine, G.shell, G.missile, G.flame, G.bolt);
+    return [0, 1, 2].map((st) => NEW.crawlerBody(st, look.k, TAKE)).concat(P.near, P.far, P.eye, P.plates, P.barrel, P.breach.flat(), P.ring, P.shadow, G.beam, G.wave, G.spike, G.crack, G.drone, G.mine, G.shell, G.missile, G.flame, G.bolt);
   },
 
   init(e, g) {
@@ -726,6 +735,8 @@ export const SIEGE_CRAWLER_TYPE = {
     e.pvx = e.pvy = 0;
     e.dealt = 0;
     e.shut = 0;
+    e.breach = 0;
+    e.breachTarget = 0;
     if (hard()) {
       e.hp = HARD_HP;
       e.stagesAt = HARD_STAGES; // (the health bar's notches too)
@@ -747,6 +758,7 @@ export const SIEGE_CRAWLER_TYPE = {
     e.pat = at;
     e.recoil = Math.max(0, e.recoil - dt * 12);
     e.hatch += clamp(e.hatchTarget - e.hatch, -dt * 5, dt * 5);
+    e.breach += clamp(e.breachTarget - e.breach, -dt * 5, dt * 5);
     e.bob = e.walk > 0.2 ? Math.round(Math.abs(Math.sin(e.step)) * 1) : 0;
     const set = (mode) => {
       e.mode = mode;
@@ -814,6 +826,7 @@ export const SIEGE_CRAWLER_TYPE = {
             pace(e, dt, g);
           }
           e.hatchTarget = 0;
+          e.breachTarget = lastStand(e) && e.idle < HARD_IDLE[3] - 0.25 ? 1 : 0; // (the last stage: its turret's wound shows between attacks)
           // Between attacks the cannon idly follows you.
           const pc = g.playerCenter();
           turnTo(e, aimTo(e, pc.x, pc.y), 1.2, dt);
@@ -821,7 +834,10 @@ export const SIEGE_CRAWLER_TYPE = {
           // (e.g. gloating after a kill) — see Game.bossMayAttack.
           if (!g.bossMayAttack(e)) break;
           e.idle -= dt;
-          if (e.idle <= 0) startAttack(e, g);
+          if (e.idle <= 0) {
+            startAttack(e, g);
+            e.breachTarget = 0;
+          }
         } else {
           e.attack.t += dt;
           if (ATTACKS[e.attack.name](e, e.attack, dt, g)) {
@@ -847,8 +863,9 @@ export const SIEGE_CRAWLER_TYPE = {
     }
   },
 
+  // (whichever weak spot is open; the core if both or neither)
   aimPoint(e) {
-    return core(e);
+    return e.breach >= 0.5 && e.hatch < 0.5 ? breachAt(e) : core(e);
   },
 
   // Supply pods fly in high, well above it.
@@ -898,7 +915,7 @@ export const SIEGE_CRAWLER_TYPE = {
   },
 
   isVulnerable(e) {
-    return e.mode === 'fight' && e.hatch >= 0.5;
+    return e.mode === 'fight' && (e.hatch >= 0.5 || e.breach >= 0.5);
   },
 
   // 'hit' = the open core, 'block' = armour, null = missed.
@@ -907,7 +924,9 @@ export const SIEGE_CRAWLER_TYPE = {
     const by = bodyY(e);
     // The open core counts from the front edge of the hull, so a shot at
     // its height can't clip the armour just in front of it first.
-    if (SIEGE_CRAWLER_TYPE.isVulnerable(e) && rectsOverlap(x, y, w, h, e.x + 5, by + CORE.y - 5, CORE.x, 10)) return 'hit';
+    if (e.mode === 'fight' && e.hatch >= 0.5 && rectsOverlap(x, y, w, h, e.x + 5, by + CORE.y - 5, CORE.x, 10)) return 'hit';
+    // (and the hole in its turret from the turret's front)
+    if (e.mode === 'fight' && e.breach >= 0.5 && rectsOverlap(x, y, w, h, e.x + 18, by + BREACH.top, BREACH.x - 10, BREACH.h)) return 'hit';
     for (const [px, py, pw, ph] of ARMOUR) {
       if (rectsOverlap(x, y, w, h, e.x + px, by + py, pw, ph)) return 'block';
     }
@@ -977,6 +996,13 @@ export const SIEGE_CRAWLER_TYPE = {
       NEW.picCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0, look.k);
       if (!e.turretGone) NEW.picBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, e.recoil, look.k);
       NEW.picLegs(ctx, x, y, e.step + 1, walk, true, look.k);
+      // The hole in its turret: glowing, with a blinking ring, while it can
+      // be hurt there (the same mark as Frostbreaker's open weak spots).
+      if (e.breach > 0.05 && !e.turretGone) {
+        const bx = x + BREACH.x, by = y + BREACH.y;
+        NEW.picBreach(ctx, bx, by, e.breach, g.time, e.flash > 0, look.k);
+        g.fx.glow(bx, by, 8 + e.breach * 8, 'warm', (0.3 + e.breach * 0.4) * (0.85 + 0.15 * Math.sin(g.time * 9)));
+      }
       // Its lights: the red sensor on its roof (brighter while it takes
       // aim), its portholes, and the core's furnace while it's open.
       if (!e.turretGone) g.fx.glow(x + NEW.VISOR.x + 0.5, y + NEW.VISOR.y + 0.6, e.slit ? 7 : 4, 'red', e.slit ? 0.55 : 0.3);

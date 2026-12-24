@@ -1,10 +1,10 @@
-import { PAL } from './config.js?v=0.50.0';
-import { seeded, fillDisc } from './util.js?v=0.50.0';
-import { grit } from './detail.js?v=0.50.0';
+import { PAL } from './config.js?v=0.51.0';
+import { seeded, fillDisc } from './util.js?v=0.51.0';
+import { grit } from './detail.js?v=0.51.0';
 import {
   CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
   hullLeft, hullRight, inHull,
-} from './crawlerart.js?v=0.50.0';
+} from './crawlerart.js?v=0.51.0';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
 // the very same machine (outline, turret, cannon, core, guns, legs, so it
@@ -706,6 +706,22 @@ export function movingParts(k, take = 'B') {
       c.translate(GUN.left, GUN.half);
       paintBarrel(c, 18, lit, take);
     })),
+    // (the hole in its turret, growing open in 4 steps: dim, bright, hit;
+    // then the ring that marks it)
+    breach: [0, 1, 2].map((look) => [1, 2, 3, 4].map((n) => small(16, 16, k, (c) => paintBreach(c, n / 4, look)))),
+    ring: small(20, 20, k, (c) => {
+      c.strokeStyle = PAL.ink;
+      c.lineWidth = 1.5;
+      for (const [w, col] of [[1.75, PAL.ink], [0.75, PAL.amberLight]]) {
+        c.lineWidth = w;
+        c.strokeStyle = col;
+        for (let i = 0; i < 4; i++) {
+          c.beginPath();
+          c.arc(10, 10, 7.5, (i + 0.18) * (Math.PI / 2), (i + 0.82) * (Math.PI / 2));
+          c.stroke();
+        }
+      }
+    }),
     shadow: small(72, 4, k, (c) => drawShadow(c, 0, 1.5)),
   };
   parts.set(key, P);
@@ -728,6 +744,28 @@ export function picCore(ctx, cx, cy, open, t, hit, k) {
   const plate = Math.round(24 * (1 - open));
   if (plate < 24 || hit) ctx.drawImage(P.eye[hit ? 2 : Math.sin(t * 9) > 0 ? 1 : 0], cx - CORE_BOX.x, cy - CORE_BOX.y);
   if (plate > 0) ctx.drawImage(P.plates[plate - 1], cx - CORE_BOX.x, cy - CORE_BOX.y);
+}
+// The hole burnt through its turret (open: 0..1), fire inside a ragged edge
+// of torn, glowing metal, in a 16 x 16 box.
+function paintBreach(c, open, look) {
+  const C = look === 2 ? [PAL.ink, PAL.cream, PAL.cream, PAL.cream, PAL.cream] : [PAL.ink, '#7a2a1a', HOT[2], look ? HOT[4] : HOT[3], look ? PAL.cream : HOT[4]];
+  [5.4, 4.5, 3.6, 2.4, 1.2].forEach((r, i) => {
+    c.fillStyle = C[i];
+    c.beginPath();
+    for (let n = 0; n < 14; n++) {
+      const a = (n / 14) * Math.PI * 2;
+      const q = r * open * (n % 2 ? 0.8 : 1.08 + 0.12 * Math.sin(n * 2.4));
+      c.lineTo(8 + Math.cos(a) * q, 8 + Math.sin(a) * q * 0.95);
+    }
+    c.closePath();
+    c.fill();
+  });
+}
+export function picBreach(ctx, cx, cy, open, t, hit, k) {
+  const P = movingParts(k);
+  const n = Math.max(0, Math.min(3, Math.ceil(open * 4) - 1));
+  ctx.drawImage(P.breach[hit ? 2 : Math.sin(t * 9) > 0 ? 1 : 0][n], cx - 8, cy - 8);
+  if (open > 0.5 && Math.floor(t * 6) % 2 === 0) ctx.drawImage(P.ring, cx - 10, cy - 10);
 }
 export function picBarrel(ctx, px, py, ang, recoil, k) {
   const ux = Math.cos(ang), uy = Math.sin(ang);
