@@ -3997,6 +3997,128 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Frostring's world in the new look (v0.53.0: the Ring of Ice, its slabs
+// clusters of crystals). Only the ice you see stops shots and hurts; no
+// wall of ice has a hole your ship could slip through, and every cluster
+// fills most of its box; a crystal is always painted as far as it can be
+// seen; the rows of bergs join up where they repeat; today's look still
+// draws its slabs; and nothing of it is left to paint after level 2's clear
+// screen.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=2&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    window.__ember.frozen = true;
+    window.__ember.play();
+    window.requestAnimationFrame = () => 0;
+    await new Promise((d) => setTimeout(d, 200));
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const [{ useDetail }, I, K, T, W, L] = await Promise.all(['detail', 'ice', 'icering', 'terrain', 'wardenart', 'look'].map((n) => import(`/js/${n}.js${v}`)));
+    const g = window.__ember.game;
+    const S = 7.5;
+    const cv = document.createElement('canvas');
+    cv.width = 208 * S;
+    cv.height = 144 * S;
+    const c = useDetail(cv.getContext('2d', { alpha: false }));
+    const idle = { dx: 0, dy: 0, fire: false, special: false, tap: false };
+    const step = () => { g.player.invuln = 1; g.health = 5; g.update(1 / 60, idle); };
+    const frame = () => {
+      c.setTransform(S, 0, 0, S, 0, 0);
+      c.imageSmoothingEnabled = false;
+      g.draw(c, (n) => Math.round(n * S) / S);
+    };
+    const out = {};
+    // level 2's clear screen paints level 3
+    g.enemies.length = 0;
+    g.levelClear();
+    for (let i = 0; i < 300; i++) { step(); frame(); }
+    out.ahead = !K.ringStep(4) && !W.wardenStep();
+    g.nextLevel();
+    out.level = g.level.number;
+    // walls and clusters
+    const t = new T.Terrain(0, { frost: true });
+    let q = 9;
+    const rand = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+    out.holes = 0;
+    out.leastFull = 1;
+    for (let n = 0; n < 240; n++) {
+      t.slabs.length = 0;
+      const wall = n % 2;
+      const w = wall ? 14 + Math.floor(rand() * 7) : 14 + Math.floor(rand() * 31);
+      const h = wall ? 8 + rand() * 84 : 10 + Math.floor(rand() * 35);
+      const s = t.addSlab({ w, h, y: 20, x: 60, seed: 1 + Math.floor(rand() * 999) });
+      if (!s) { out.unplaced = (out.unplaced || 0) + 1; continue; }
+      out.leastFull = Math.min(out.leastFull, s.shape.mask.reduce((a, b) => a + b, 0) / (w * h));
+      if (!wall || h < 12) continue;
+      // your ship's 9 x 5 box flown straight at it, at every height
+      for (let y = s.y; y <= s.y + h - 5; y += 0.5) { // (heights as they come: rarely whole)
+        let stopped = false;
+        for (let x = s.x + w; x > s.x - 9 && !stopped; x -= 1) stopped = !!t.hits(x, y, 9, 5);
+        if (!stopped) out.holes++;
+      }
+    }
+    out.leastFull = +out.leastFull.toFixed(2);
+    // what stops a shot is what's drawn
+    out.wrong = 0;
+    for (let n = 0; n < 20; n++) {
+      t.slabs.length = 0;
+      const s = t.addSlab({ w: 30, h: 26, y: 20, x: 60, seed: n + 1 });
+      const pic = new I.IcePicture(s.shape, 4).all();
+      const d = pic.hi.getContext('2d').getImageData(0, 0, 120, 104).data;
+      for (let y = 1; y < 25; y++) for (let x = 1; x < 29; x++) {
+        const drawn = d[((y * 4 + 2) * 120 + x * 4 + 2) * 4 + 3] > 0;
+        if (drawn !== !!t.slabAt(s.x + x + 0.25, s.y + y + 0.25, 0.5, 0.5)) out.wrong++;
+      }
+    }
+    out.wrong = +(out.wrong / (20 * 24 * 28)).toFixed(3);
+    // played for a while: always painted as far as it's seen
+    out.unseen = 0;
+    out.crystals = 0;
+    const known = new Set();
+    for (let i = 0; i < 60 * 40; i++) {
+      step();
+      frame();
+      for (const s of g.terrain.slabs) {
+        if (!known.has(s)) known.add(s);
+        if (s.y > 12 - s.h && s.y < 144 && s.ice && !s.ice.done && s.ice.col < (208 - s.x) * 4 - 1) out.unseen++;
+      }
+    }
+    out.crystals = known.size;
+    // the rows of bergs join up
+    const A = K.ringArt(4);
+    out.seam = 0;
+    for (const R of A.rows) {
+      const hi = R.pic.hi;
+      const x = hi.getContext('2d');
+      const a = x.getImageData(hi.width - 1, 0, 1, hi.height).data, b = x.getImageData(0, 0, 1, hi.height).data;
+      let d = 0;
+      for (let y = 0; y < hi.height; y++) if ((a[y * 4 + 3] > 0) !== (b[y * 4 + 3] > 0)) d++;
+      out.seam = Math.max(out.seam, d);
+    }
+    // a cluster shatters into tumbling crystals; today's look draws slabs
+    const s = g.terrain.slabs.find((q2) => !q2.dead) || g.terrain.addSlab({ w: 30, h: 26, y: 60, x: 100, seed: 3 });
+    g.fx.pieces.length = 0;
+    g.chipSlab(s, 99, s.x, s.y);
+    out.splinters = g.fx.pieces.length;
+    for (let i = 0; i < 80; i++) { step(); frame(); }
+    L.setLook(0);
+    const old = g.terrain.addSlab({ w: 20, h: 16, y: 60, x: 230, seed: 3 });
+    for (let i = 0; i < 20; i++) { step(); frame(); }
+    out.today = !!(old && old.img && !old.ice);
+    L.setLook(4);
+    for (let i = 0; i < 20; i++) { step(); frame(); }
+    return out;
+  });
+  const ok = r.ahead && r.level === 3 && r.holes === 0 && r.leastFull > 0.55 && r.wrong < 0.02 && r.unseen === 0 && r.crystals > 4 && r.seam <= 4 && r.splinters > 1 && r.today && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Frostring's world in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Smooth going (v0.52.0, the new look): the slow far layers of levels 1 and
 // 2 are repainted a strip a frame, never more, and the strips fit together
 // exactly; Rust Moon's canyon, bullets, boss and enemies are painted during

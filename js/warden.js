@@ -1,14 +1,16 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.52.0';
-import { sfx } from './audio.js?v=0.52.0';
-import { clamp, fillDisc } from './util.js?v=0.52.0';
-import { FINE, snapFine } from './detail.js?v=0.52.0';
-import { METAL, MOLTEN } from './gore.js?v=0.52.0';
-import { ICE_COLORS, slabImage } from './terrain.js?v=0.52.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.52.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.53.0';
+import { sfx } from './audio.js?v=0.53.0';
+import { clamp, fillDisc } from './util.js?v=0.53.0';
+import { FINE, snapFine } from './detail.js?v=0.53.0';
+import { METAL, MOLTEN } from './gore.js?v=0.53.0';
+import { ICE_COLORS, slabImage } from './terrain.js?v=0.53.0';
+import { crystalShape, IcePicture } from './ice.js?v=0.53.0';
+import { look, isNew } from './look.js?v=0.53.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.53.0';
 import {
   WARDEN, WARDEN_W, WARDEN_H, HUB, PLATE_HP, PLATES, NOSE, HOLES, RING_FRAMES, TEETH,
-  CORE, PLATE, RING, SECTOR, buildWardenArt, wardenAt, drawWardenCore, drawWardenPlates, toothTips, bladeFrame, BLADE_SIZE,
-} from './wardenart.js?v=0.52.0';
+  CORE, PLATE, RING, SECTOR, buildWardenArt, wardenStep, wardenAt, drawWardenCore, drawWardenPlates, toothTips, bladeFrame, BLADE_SIZE,
+} from './wardenart.js?v=0.53.0';
 
 // THE GLACIER WARDEN · KEEPER OF THE RING — boss of Frostring.
 //
@@ -367,6 +369,12 @@ export const GLACIER_WARDEN_TYPE = {
     buildWardenArt();
     blockImage();
   },
+  // The same a piece at a time (see ahead.js).
+  *preparing() {
+    while (wardenStep()) yield;
+    yield;
+    blockImage();
+  },
 
   init(e) {
     buildWardenArt();
@@ -454,6 +462,7 @@ export const GLACIER_WARDEN_TYPE = {
         if (e.timer > 3.2) {
           const by = e.y + WARDEN_H / 2 - B.h / 2;
           for (let i = 0; i < 40; i++) g.burst(B.x + g.rand() * B.w, by + g.rand() * B.h, 2, 90, ICE_COLORS.slice(1));
+          if (isNew()) g.burstCrystal(B.x, by, B.w, B.h);
           sfx.shatter();
           sfx.iceRoar();
           g.shake = 7;
@@ -852,14 +861,21 @@ function burning(e, g) {
 // The giant slab of ice it arrives behind, cracking before it bursts.
 const BLOCK = { w: 92, h: 104, seed: 77 };
 let blockImg = null;
-const blockImage = () => blockImg || (blockImg = slabImage(BLOCK.w, BLOCK.h, BLOCK.seed));
+let blockIce = null; // (the new look: a giant cluster of crystals)
+const blockImage = () => {
+  if (isNew()) {
+    if (!blockIce || blockIce.k !== look.k) blockIce = { k: look.k, pic: new IcePicture(crystalShape(BLOCK.w, BLOCK.h, BLOCK.seed), look.k).all() };
+    return blockIce.pic;
+  }
+  return blockImg || (blockImg = slabImage(BLOCK.w, BLOCK.h, BLOCK.seed));
+};
 function drawBlock(e, ctx, snap, g) {
   const B = e.block;
-  blockImage();
+  const pic = blockImage();
   const shake = B.crack ? Math.round((Math.random() - 0.5) * 2 * (1 + B.crack)) : 0;
   const bx = snap(B.x) + shake;
   const by = snap(e.y + WARDEN_H / 2 - B.h / 2);
-  ctx.drawImage(blockImg, bx, by);
+  ctx.drawImage(pic, bx, by);
   if (!B.crack) return;
   // Cracks spreading out from the middle (fixed shapes, longer as it goes).
   // The cracks: thin dark lines wandering out from the middle, all drawn

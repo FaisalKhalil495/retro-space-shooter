@@ -1,5 +1,5 @@
-import { PAL } from './config.js?v=0.52.0';
-import { DETAIL, FINE, detailCanvas, pixels, rgba, grit } from './detail.js?v=0.52.0';
+import { PAL } from './config.js?v=0.53.0';
+import { DETAIL, FINE, detailCanvas, pixels, rgba, grit } from './detail.js?v=0.53.0';
 
 // THE GLACIER WARDEN, painted by code (the owner's chosen "Saw Crown"
 // design): the Ice Harvesters' flagship. A giant saw ring spins round a hub
@@ -388,14 +388,34 @@ export function drawWardenCore(ctx, cx, cy, t, hit) {
 
 export const WARDEN = {};
 export function buildWardenArt() {
-  if (WARDEN.bodies) return WARDEN;
-  WARDEN.bodies = [1, 2, 3].map((s) => toCanvas(paintBody(s)));
-  WARDEN.ring = [];
-  for (let f = 0; f < RING_FRAMES; f++) WARDEN.ring.push(toCanvas(paintRing((f / RING_FRAMES) * ((Math.PI * 2) / TEETH))));
-  WARDEN.hub = toCanvas(paintHub());
-  if (!CORES) CORES = [0, 1, 2].map(paintCore);
-  bladeFrame(0);
+  while (wardenStep());
   return WARDEN;
+}
+// Paints the next piece of it only (false once it's all done): it's painted
+// ahead of time, a piece a frame, during the level-clear screen (ahead.js).
+let work = null;
+export function wardenStep() {
+  if (WARDEN.ready) return false;
+  if (!work) work = pieces();
+  if (work.next().done) WARDEN.ready = true;
+  return !WARDEN.ready;
+}
+function* pieces() {
+  WARDEN.bodies = [];
+  for (const s of [1, 2, 3]) {
+    WARDEN.bodies.push(toCanvas(paintBody(s)));
+    yield;
+  }
+  WARDEN.ring = [];
+  for (let f = 0; f < RING_FRAMES; f++) {
+    WARDEN.ring.push(toCanvas(paintRing((f / RING_FRAMES) * ((Math.PI * 2) / TEETH))));
+    yield;
+  }
+  WARDEN.hub = toCanvas(paintHub());
+  yield;
+  CORES = [0, 1, 2].map(paintCore);
+  yield;
+  bladeFrame(0);
 }
 
 // ---------------------------------------------------------------- what's where

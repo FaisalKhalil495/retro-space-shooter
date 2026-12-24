@@ -1,31 +1,32 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.52.0';
-import { SPRITES } from './sprites.js?v=0.52.0';
-import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.52.0';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.52.0';
-import { Background } from './background.js?v=0.52.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.52.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.52.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.52.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.52.0';
-import { sfx } from './audio.js?v=0.52.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.52.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.52.0';
-import { stamp } from './stamp.js?v=0.52.0';
-import { paintAhead } from './ahead.js?v=0.52.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.52.0';
-import { Blasts } from './blasts.js?v=0.52.0';
-import { Speech } from './speech.js?v=0.52.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.52.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.52.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.52.0';
-import { look, isNew } from './look.js?v=0.52.0';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.52.0';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.52.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.52.0';
-import { drawCrawlerShot } from './crawlergear.js?v=0.52.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.52.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.52.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.52.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.53.0';
+import { SPRITES } from './sprites.js?v=0.53.0';
+import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.53.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.53.0';
+import { Background } from './background.js?v=0.53.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.53.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.53.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.53.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.53.0';
+import { sfx } from './audio.js?v=0.53.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.53.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.53.0';
+import { stamp } from './stamp.js?v=0.53.0';
+import { paintAhead } from './ahead.js?v=0.53.0';
+import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.53.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.53.0';
+import { Blasts } from './blasts.js?v=0.53.0';
+import { Speech } from './speech.js?v=0.53.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.53.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.53.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.53.0';
+import { look, isNew } from './look.js?v=0.53.0';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.53.0';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.53.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.53.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.53.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.53.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.53.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.53.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -197,7 +198,7 @@ export class Game {
     startMusic(this.level.music); // the level's theme (a restart keeps it playing)
     // The scenery stands on the same ground line as the solid terrain.
     this.bg = new Background(this.rand, { ...this.level.background, floor: this.level.floor || 0 });
-    this.terrain = new Terrain(this.level.floor || 0, { snow: !!(this.level.background && this.level.background.whiteFront), canyon: !!(this.level.background && this.level.background.canyon) });
+    this.terrain = new Terrain(this.level.floor || 0, { snow: !!(this.level.background && this.level.background.whiteFront), canyon: !!(this.level.background && this.level.background.canyon), frost: !!(this.level.background && this.level.background.frost) });
     if (this.level.background && this.level.background.frost) this.terrain.warmUp(); // (a level of ice)
     this.weapons.reset();
     this.powerups.reset();
@@ -466,7 +467,8 @@ export class Game {
     if (s.dead) return;
     s.hp -= dmg;
     s.flash = 0.06;
-    this.burst(x, y, 2, 30, ICE_COLORS.slice(2));
+    this.burst(x, y, 2, 30, this.terrain.iceBits.slice(1));
+    if (isNew()) this.fx.flash(x, y, 6, 'pale', 0.35, 0.07);
     if (s.hp > 0) {
       sfx.iceChip();
       return;
@@ -476,8 +478,31 @@ export class Game {
     sfx.shatter();
     const n = Math.min(40, Math.round((s.w * s.h) / 18));
     for (let i = 0; i < n; i++) {
-      this.burst(s.x + this.rand() * s.w, s.y + this.rand() * s.h, 1, 40, ICE_COLORS.slice(1));
+      this.burst(s.x + this.rand() * s.w, s.y + this.rand() * s.h, 1, 40, this.terrain.iceBits);
     }
+    if (this.terrain.crystals) this.burstCrystal(s.x, s.y, s.w, s.h);
+  }
+
+  // A cluster of crystals bursts apart (the new look): crystals tumbling
+  // away, glittering splinters and a little frost. (Only drawing.)
+  burstCrystal(x, y, w, h) {
+    const fx = this.fx;
+    const R = Math.random;
+    const cx = x + w / 2, cy = y + h / 2, big = Math.sqrt(w * h);
+    const from = () => [x + w * (0.12 + R() * 0.76), y + h * (0.12 + R() * 0.76)];
+    const art = splinterArt(look.k);
+    for (let i = 0; i < Math.ceil((big / 4) * fx.share) + 1; i++) {
+      const [px, py] = from();
+      const d = Math.hypot(px - cx, py - cy) || 1;
+      const v = 26 + R() * 50;
+      fx.piece(art[big > 18 ? (i % 3 === 0 ? 2 : 1) : i % 2], px, py, ((px - cx) / d) * v - 10, ((py - cy) / d) * v - 12, { life: 0.45 + R() * 0.45, burn: false, blast: 0, spin: 6 + R() * 10, pull: 50 });
+    }
+    for (let i = 0; i < Math.ceil((big / 6) * fx.share); i++) {
+      const [px, py] = from();
+      fx.debris(px, py, 4, CRYSTAL_BITS, 40 + Math.min(50, big));
+      if (i % 3 === 0) fx.dust(px, py, 0.1 + Math.min(50, big) / 160, SHARDS.ice, false);
+    }
+    fx.flash(cx, cy, Math.min(50, big) * 0.9, 'pale', 0.5, 0.16);
   }
 
   // The middle of the player's ship (what enemies aim at).
@@ -812,7 +837,7 @@ export class Game {
       s.y += s.vy * dt;
       if (this.terrain.solid(s.x - 1, s.y - 1, 2, 2)) {
         s.dead = true;
-        this.burst(s.x, s.y, 2, 25, this.terrain.slabAt(s.x - 1, s.y - 1, 2, 2) ? ICE_COLORS.slice(2) : this.terrain.dust || DUST_COLORS);
+        this.burst(s.x, s.y, 2, 25, this.terrain.slabAt(s.x - 1, s.y - 1, 2, 2) ? this.terrain.iceBits.slice(1) : this.terrain.dust || DUST_COLORS);
       }
     }
     this.enemyShots = this.enemyShots.filter(
