@@ -1,12 +1,12 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.53.0';
-import { sfx } from './audio.js?v=0.53.0';
-import { clamp } from './util.js?v=0.53.0';
-import { ROCK, METAL } from './gore.js?v=0.53.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.53.0';
-import { look } from './look.js?v=0.53.0';
-import { drawMortarRing } from './bullets.js?v=0.53.0';
-import { duskSpireImage } from './terrain.js?v=0.53.0';
-import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, throatPic, heartPic, pistonPic, rockPic, flamePic, geyserPic, FIRE_RAMP, GEYSER_W, PISTON_LEN } from './stalkerpics.js?v=0.53.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.54.0';
+import { sfx } from './audio.js?v=0.54.0';
+import { clamp } from './util.js?v=0.54.0';
+import { ROCK, METAL } from './gore.js?v=0.54.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.54.0';
+import { look } from './look.js?v=0.54.0';
+import { drawMortarRing } from './bullets.js?v=0.54.0';
+import { duskSpireImage } from './terrain.js?v=0.54.0';
+import { PLACE, MARK, BOX, piece, turned, solidAt, turnPt, crystalPic, shardPic, throatPic, heartPic, pistonPic, rockPic, flamePic, geyserPic, FIRE_RAMP, GEYSER_W, PISTON_LEN } from './stalkerpics.js?v=0.54.0';
 
 // THE MESA TITAN · THE RISEN CANYON — Rust Moon's boss in the new look
 // (owner, after v0.42.0: a new kind of boss in place of the Siege Crawler).

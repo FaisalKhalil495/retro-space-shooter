@@ -1,8 +1,8 @@
-import { look } from './look.js?v=0.53.0';
-import { save } from './save.js?v=0.53.0';
-import { rgba, crispOf } from './detail.js?v=0.53.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.53.0';
-import { CRYSTAL_BITS } from './ice.js?v=0.53.0';
+import { look } from './look.js?v=0.54.0';
+import { save } from './save.js?v=0.54.0';
+import { rgba, crispOf } from './detail.js?v=0.54.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.54.0';
+import { CRYSTAL_BITS } from './ice.js?v=0.54.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -38,6 +38,9 @@ export const SHARDS = {
   // (Rust Moon's Dust Pirates: splinters of plank and scraps of canvas)
   wood: ['#c99a64', '#936339', '#6c4427', '#3e2414'],
   canvas: ['#f3e6c8', '#dcc8a2', '#b39a78', '#7d6650'],
+  // (Frostring's Ice Harvesters: hazard paint and steel; a Prism's rose)
+  haz: ['#f8bc48', '#ccd2de', '#7a8090', '#2c2e3a'],
+  rose: ['#ffe4d4', '#f6ac98', '#d67070', '#9a3e54'],
   rust: ['#ea985c', '#b4502e', '#7a2a1a', '#3e1a12'],
 };
 const LIGHTS = { warm: '#ffb469', hot: '#fff2d6', red: '#ff5c36', cool: '#8fc0ff', amber: '#ffcf7a', pale: '#dfeaff' };

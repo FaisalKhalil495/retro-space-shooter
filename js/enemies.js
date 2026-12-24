@@ -1,16 +1,16 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.53.0';
-import { ROCKS } from './rockart.js?v=0.53.0';
-import { SPRITES } from './sprites.js?v=0.53.0';
-import { ROCKJAW_TYPE } from './bosses.js?v=0.53.0';
-import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.53.0';
-import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.53.0';
-import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.53.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.53.0';
-import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.53.0';
-import { sfx } from './audio.js?v=0.53.0';
-import { isNew } from './look.js?v=0.53.0';
-import { WOLF_TYPES } from './wolves.js?v=0.53.0';
-import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.53.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.54.0';
+import { ROCKS } from './rockart.js?v=0.54.0';
+import { SPRITES } from './sprites.js?v=0.54.0';
+import { ROCKJAW_TYPE } from './bosses.js?v=0.54.0';
+import { SIEGE_CRAWLER_TYPE, CRAWLER_MINIONS } from './crawler.js?v=0.54.0';
+import { GLACIER_WARDEN_TYPE, WARDEN_MINIONS } from './warden.js?v=0.54.0';
+import { clamp, rectHitsCircle, rectsOverlap, fillDisc } from './util.js?v=0.54.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas, pixels } from './detail.js?v=0.54.0';
+import { GROUND_SPEED, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.54.0';
+import { sfx } from './audio.js?v=0.54.0';
+import { isNew } from './look.js?v=0.54.0';
+import { WOLF_TYPES } from './wolves.js?v=0.54.0';
+import { FROSTBREAKER_TYPE, FROSTBREAKER_MINIONS } from './frostbreaker.js?v=0.54.0';
 
 // Each enemy type: its sprite, toughness, points, and how it moves.
 // Optional extras: draw (custom drawing), onDeath, inset (forgiving hitbox),
@@ -929,16 +929,7 @@ export const ENEMY_TYPES = {
         const hits = RIME_SHELL - e.shell;
         if (hits > 0) ctx.drawImage(rimeCracks(Math.min(RIME_SHELL, hits)), x, y);
       }
-      if (e.thaw < 1) {
-        // Meltwater dripping off it: thin drops with a bright head.
-        for (let i = 0; i < 3; i++) {
-          const dy = ((Math.floor(game.time * 20) + i * 4) % 8) * FINE;
-          ctx.fillStyle = ICE_COLORS[2];
-          ctx.fillRect(x + 3 + i * 4, y + e.h - FINE + dy, FINE, 1);
-          ctx.fillStyle = ICE_COLORS[4];
-          ctx.fillRect(x + 3 + i * 4, y + e.h + FINE + dy, FINE, FINE);
-        }
-      }
+      if (e.thaw < 1) meltwater(ctx, x, y + e.h, game.time);
     },
   },
 
@@ -1096,7 +1087,18 @@ export const ENEMY_TYPES = {
   },
 };
 
-const RIME_SHELL = 4; // hits to crack a frozen Rime Guard's shell
+// Meltwater dripping off a thawing Rime Guard: thin drops with a bright head.
+export function meltwater(ctx, x, bottom, time) {
+  for (let i = 0; i < 3; i++) {
+    const dy = ((Math.floor(time * 20) + i * 4) % 8) * FINE;
+    ctx.fillStyle = ICE_COLORS[2];
+    ctx.fillRect(x + 3 + i * 4, bottom - FINE + dy, FINE, 1);
+    ctx.fillStyle = ICE_COLORS[4];
+    ctx.fillRect(x + 3 + i * 4, bottom + FINE + dy, FINE, FINE);
+  }
+}
+
+export const RIME_SHELL = 4; // hits to crack a frozen Rime Guard's shell
 const RIME_THAW = 5; // seconds on screen before it thaws itself free
 const RIME_BLINK = 0.4; // its warning blink before each burst
 const RIME_IDLE = 6; // seconds free with you behind it before it leaves
@@ -1158,6 +1160,7 @@ function breakFree(e, game, shotOpen) {
   e.y = cy - e.h / 2;
   e.fireTimer = Math.max(e.fireTimer, 0.8); // a moment (and a blink) before its first burst
   for (let i = 0; i < 10; i++) game.burst(cx + (game.rand() - 0.5) * 12, cy + (game.rand() - 0.5) * 10, 1, 45, ICE_COLORS.slice(1));
+  if (isNew() && game.level.number === 3) game.burstCrystal(cx - 7, cy - 6, 14, 12);
   sfx.shatter();
   if (shotOpen) game.score += 10;
 }
