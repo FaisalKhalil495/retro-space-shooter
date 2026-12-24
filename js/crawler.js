@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.49.0';
-import { sfx } from './audio.js?v=0.49.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.49.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.49.0';
-import { METAL, MOLTEN } from './gore.js?v=0.49.0';
-import { GROUND_SPEED } from './terrain.js?v=0.49.0';
-import { drawText } from './font.js?v=0.49.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.50.0';
+import { sfx } from './audio.js?v=0.50.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.50.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.50.0';
+import { METAL, MOLTEN } from './gore.js?v=0.50.0';
+import { GROUND_SPEED } from './terrain.js?v=0.50.0';
+import { drawText } from './font.js?v=0.50.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.49.0';
-import * as NEW from './crawlerart2.js?v=0.49.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.49.0';
-import { look, isNew } from './look.js?v=0.49.0';
+} from './crawlerart.js?v=0.50.0';
+import * as NEW from './crawlerart2.js?v=0.50.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.50.0';
+import { look, isNew } from './look.js?v=0.50.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -145,10 +145,15 @@ function light(e, spot, t = 0.12) {
   e.lightT = t;
 }
 
-// The harder fight's cannon: 1 / 2 / 3 shells by stage, and it swings round
-// and locks on to you afresh before each (a shorter lock after the first).
+// The harder fight's cannon: a volley of 3 / 4 / 4 shells by stage (v0.50.0;
+// owner: "fire 3 to 4 rockets consecutively at me"; it was 1 / 2 / 3, slower),
+// about half a second apart. It swings round and locks on to you afresh
+// before each: the first and third straight at you, the second and fourth
+// where you're heading, so flying one way isn't enough.
+const VOLLEY = [0, 3, 4, 4];
+const VOLLEY_AHEAD = 0.5; // (seconds of your flight)
 function hardCannon(e, a, dt, g, track, lock) {
-  const shots = e.phase;
+  const shots = VOLLEY[e.phase];
   if (!a.started) {
     a.started = true;
     a.fired = 0;
@@ -157,8 +162,12 @@ function hardCannon(e, a, dt, g, track, lock) {
   }
   a.s += dt;
   const pc = g.playerCenter();
-  const T = a.fired ? 0.25 : track;
-  const L = a.fired ? Math.max(0.4, lock - 0.2) : lock;
+  if (a.fired % 2) {
+    pc.x = clamp(pc.x + e.pvx * VOLLEY_AHEAD, 8, VIEW_W - 8);
+    pc.y = clamp(pc.y + e.pvy * VOLLEY_AHEAD, HUD_H + 4, g.terrain.floorY - 4);
+  }
+  const T = a.fired ? 0.15 : track;
+  const L = a.fired ? 0.4 : lock;
   if (a.fired >= shots) {
     e.aimLine = false;
     if (a.s > 0.9) e.hatchTarget = 0; // vents for a moment, then shuts
@@ -167,7 +176,7 @@ function hardCannon(e, a, dt, g, track, lock) {
   e.slit = true;
   if (a.s < T) {
     e.aimLine = false;
-    turnTo(e, aimTo(e, pc.x, pc.y), 5, dt);
+    turnTo(e, aimTo(e, pc.x, pc.y), a.fired ? 9 : 5, dt);
     return false;
   }
   if (!a.locked) {
