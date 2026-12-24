@@ -1,8 +1,10 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.47.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.47.0';
-import { softLight } from './fx.js?v=0.47.0';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.47.0';
-import { lifeShip } from './models.js?v=0.47.0';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.48.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.48.0';
+import { crispOf } from './detail.js?v=0.48.0';
+import { stamp } from './stamp.js?v=0.48.0';
+import { softLight } from './fx.js?v=0.48.0';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.48.0';
+import { lifeShip } from './models.js?v=0.48.0';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -36,7 +38,11 @@ function light(hex, px) {
 // (screen pixels per game pixel, read once per drawing call: reading the
 // transform makes a small object each time)
 let sc = 7.5;
-const readScale = (ctx) => (sc = ctx.getTransform().a);
+let M = null; // (that transform as plain numbers, for stamps)
+const readScale = (ctx) => {
+  M = crispOf(ctx);
+  sc = M.a;
+};
 function glow(ctx, x, y, rx, ry, hex, a) {
   if (a <= 0) return;
   ctx.save();
@@ -146,25 +152,39 @@ const HURT = { fill: '#c8553f', top: '#f2a58a', bottom: '#7a2416' };
 //      powerups: [{ kind, frac (time left, 0..1), blink, hits }] }
 export function drawScoreBar(ctx, s) {
   readScale(ctx);
-  plate(ctx, 0, 0, 74, 10);
+  // (the plate and the health cells: a stamp for each state they can be in)
+  const low = s.health <= 2;
+  const blinkOff = s.health === 1 && Math.floor(s.time * 6) % 2 === 0;
+  stamp(ctx, M, `health ${s.health}/${s.max}${blinkOff ? ' off' : ''}`, 0, 0, 76, 11, (c) => {
+    plate(c, 0, 0, 74, 10);
+    for (let i = 0; i < s.max; i++) {
+      const x = 42 + i * 5.5;
+      const C = low ? HURT : HEALTH;
+      if (i < s.health) cell(c, x, 2.5, 4.6, 5, 1, blinkOff ? '#5e1b22' : C.fill, blinkOff ? null : C.top, C.bottom);
+      else cell(c, x, 2.5, 4.6, 5, 1, 'rgba(35, 44, 74, 0.7)', null, null, '#2a3252');
+    }
+  });
   // the score, its leading zeros dimmed
   const digits = String(s.score).padStart(6, '0');
   const lead = Math.min(5, digits.length - String(s.score).length);
-  if (lead) outlined(ctx, digits.slice(0, lead), 3, 2.5, '#5d5a6e');
-  outlined(ctx, digits.slice(lead), 3 + lead * 6, 2.5, PAL.cream);
-  // health cells
-  const low = s.health <= 2;
-  const pulse = 0.5 + 0.5 * Math.sin(s.time * 9);
+  for (let i = 0; i < digits.length; i++) {
+    const col = i < lead ? '#5d5a6e' : PAL.cream;
+    stamp(ctx, M, DIGIT_KEY[i < lead ? 1 : 0][digits[i]], 1 + i * 6, 0.5, 9, 9, (c) => outlined(c, digits[i], 2, 2, col));
+  }
+  // the full cells' light, all in one
+  if (s.health > 0 && !blinkOff) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = low ? (0.2 + 0.25 * (0.5 + 0.5 * Math.sin(s.time * 9))) / 0.45 : 1;
+    stamp(ctx, M, `health light ${s.health}`, 40, 0, 32, 10, (c) => {
+      c.translate(-40, 0);
+      for (let i = 0; i < s.health; i++) glow(c, 42 + i * 5.5 + 2.3, 5, 4, 4, low ? '#c8553f' : '#e3a857', low ? 0.45 : 0.16);
+    });
+    ctx.restore();
+  }
   for (let i = 0; i < s.max; i++) {
     const x = 42 + i * 5.5;
-    const full = i < s.health;
-    if (full) {
-      const blinkOff = s.health === 1 && Math.floor(s.time * 6) % 2 === 0;
-      const c = low ? HURT : HEALTH;
-      cell(ctx, x, 2.5, 4.6, 5, 1, blinkOff ? '#5e1b22' : c.fill, blinkOff ? null : c.top, c.bottom);
-      if (!blinkOff) glow(ctx, x + 2.3, 5, 4, 4, low ? '#c8553f' : '#e3a857', low ? 0.2 + 0.25 * pulse : 0.16);
-    } else {
-      cell(ctx, x, 2.5, 4.6, 5, 1, 'rgba(35, 44, 74, 0.7)', null, null, '#2a3252');
+    if (i >= s.health) {
       // a cell just lost flashes pale and breaks apart
       const q = s.lost && s.lost[i] >= 0 ? (s.time - s.lost[i]) / 0.45 : 1;
       if (q < 1) {
@@ -206,11 +226,16 @@ export function drawScoreBar(ctx, s) {
   // lives: your ship, small
   const n = Math.max(0, s.lives);
   if (n) {
-    plate(ctx, VIEW_W - 6 - n * 12.5, 0, VIEW_W, 10, false);
-    const ship = lifeShip(s.k);
-    for (let i = 0; i < n; i++) ctx.drawImage(ship, VIEW_W - 2 - (i + 1) * 12.5, 1);
+    const left = VIEW_W - 6 - n * 12.5;
+    stamp(ctx, M, `lives ${n} ${s.k}`, left, 0, VIEW_W - left, 11, (c) => {
+      c.translate(-left, 0);
+      plate(c, left, 0, VIEW_W, 10, false);
+      const ship = lifeShip(s.k);
+      for (let i = 0; i < n; i++) c.drawImage(ship, VIEW_W - 2 - (i + 1) * 12.5, 1);
+    });
   }
 }
+const DIGIT_KEY = ['digit ', 'zero '].map((k) => Array.from({ length: 10 }, (_, i) => k + i));
 const RING = { shield: '#9fc3f0', repair: '#e8806a', spread: '#f2c987', rapid: '#f2864e', wingman: '#efe3cf' };
 
 // ---------------------------------------------------------------- special
@@ -219,31 +244,36 @@ export function drawSpecialSlot(ctx, s) {
   readScale(ctx);
   const y = VIEW_H - 12;
   const max = s.kind ? s.max : 0;
-  plate(ctx, 0, y - 1, s.kind ? 17 + max * 2.9 : 14, VIEW_H);
-  const A = gearArt(s.k);
-  if (!s.kind) {
+  const w = s.kind ? 17 + max * 2.9 : 14;
+  stamp(ctx, M, `special plate ${w}`, 0, y - 1, w + 1, 13, (c) => {
+    c.translate(0, 1 - y);
+    plate(c, 0, y - 1, w, VIEW_H);
+    if (s.kind) return;
     // an empty socket
-    ctx.fillStyle = K;
-    ctx.beginPath();
-    ctx.roundRect(2.5, y, 9, 9, 1.4);
-    ctx.fill();
-    ctx.strokeStyle = '#3a3e52';
-    ctx.lineWidth = 0.35;
-    ctx.setLineDash([1, 0.75]);
-    ctx.beginPath();
-    ctx.roundRect(3.2, y + 0.7, 7.6, 7.6, 1);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    return;
-  }
+    c.fillStyle = K;
+    c.beginPath();
+    c.roundRect(2.5, y, 9, 9, 1.4);
+    c.fill();
+    c.strokeStyle = '#3a3e52';
+    c.lineWidth = 0.35;
+    c.setLineDash([1, 0.75]);
+    c.beginPath();
+    c.roundRect(3.2, y + 0.7, 7.6, 7.6, 1);
+    c.stroke();
+    c.setLineDash([]);
+  });
+  if (!s.kind) return;
   const col = CAP_COLOR[s.kind];
   glow(ctx, 7, y + 4.5, 8, 8, col[2], 0.2);
-  ctx.drawImage(A.capsule[s.kind][0], 2.5, y);
-  for (let i = 0; i < max; i++) {
-    const x = 14 + i * 2.9;
-    if (i < s.ammo) cell(ctx, x, y + 1.5, 2.1, 6, 0.9, col[2], col[3], col[1]);
-    else cell(ctx, x, y + 1.5, 2.1, 6, 0.9, 'rgba(35, 44, 74, 0.7)', null, null, '#2a3252');
-  }
+  stamp(ctx, M, `special ${s.kind} ${s.ammo}/${max} ${s.k}`, 0, y - 1, w + 1, 13, (c) => {
+    c.translate(0, 1 - y);
+    c.drawImage(gearArt(s.k).capsule[s.kind][0], 2.5, y);
+    for (let i = 0; i < max; i++) {
+      const x = 14 + i * 2.9;
+      if (i < s.ammo) cell(c, x, y + 1.5, 2.1, 6, 0.9, col[2], col[3], col[1]);
+      else cell(c, x, y + 1.5, 2.1, 6, 0.9, 'rgba(35, 44, 74, 0.7)', null, null, '#2a3252');
+    }
+  });
 }
 
 // ---------------------------------------------------------------- boss bar
@@ -254,30 +284,47 @@ export function drawBossBar(ctx, s) {
   const w = 100;
   const x = Math.round(VIEW_W / 2 - w / 2);
   const y = VIEW_H - 7.5;
-  // the name between two rules
-  const tw = textWidth(s.name);
-  outlinedCentered(ctx, s.name, VIEW_W / 2, y - 7.5, PAL.amberLight);
-  ctx.fillStyle = 'rgba(227, 168, 87, 0.6)';
-  ctx.fillRect(x + 4, y - 5.25, w / 2 - tw / 2 - 8, 0.25);
-  ctx.fillRect(VIEW_W / 2 + tw / 2 + 4, y - 5.25, w / 2 - tw / 2 - 8, 0.25);
-  for (const dx of [x + 3, x + w - 4]) {
-    ctx.fillStyle = PAL.amberLight;
-    ctx.beginPath();
-    ctx.moveTo(dx + 0.5, y - 6.25);
-    ctx.lineTo(dx + 1.25, y - 5.12);
-    ctx.lineTo(dx + 0.5, y - 4);
-    ctx.lineTo(dx - 0.25, y - 5.12);
-    ctx.closePath();
-    ctx.fill();
-  }
+  // the name between two rules (a stamp: it never changes)
+  stamp(ctx, M, 'boss name ' + s.name, 0, y - 10, VIEW_W, 10, (c) => {
+    c.translate(0, 10 - y);
+    const tw = textWidth(s.name);
+    outlinedCentered(c, s.name, VIEW_W / 2, y - 7.5, PAL.amberLight);
+    c.fillStyle = 'rgba(227, 168, 87, 0.6)';
+    c.fillRect(x + 4, y - 5.25, w / 2 - tw / 2 - 8, 0.25);
+    c.fillRect(VIEW_W / 2 + tw / 2 + 4, y - 5.25, w / 2 - tw / 2 - 8, 0.25);
+    for (const dx of [x + 3, x + w - 4]) {
+      c.fillStyle = PAL.amberLight;
+      c.beginPath();
+      c.moveTo(dx + 0.5, y - 6.25);
+      c.lineTo(dx + 1.25, y - 5.12);
+      c.lineTo(dx + 0.5, y - 4);
+      c.lineTo(dx - 0.25, y - 5.12);
+      c.closePath();
+      c.fill();
+    }
+  });
   glow(ctx, VIEW_W / 2, y + 2, w * 0.6, 7, '#c8553f', 0.18);
   // the frame: dark, with steel end caps
-  ctx.fillStyle = K;
-  ctx.beginPath();
-  ctx.roundRect(x - 1, y - 1, w + 2, 6, 1.2);
-  ctx.fill();
-  ctx.fillStyle = '#2a0f14';
-  ctx.fillRect(x, y, w, 4);
+  stamp(ctx, M, 'boss frame', x - 5, y - 3, w + 10, 10, (c) => {
+    c.translate(5 - x, 3 - y);
+    c.fillStyle = K;
+    c.beginPath();
+    c.roundRect(x - 1, y - 1, w + 2, 6, 1.2);
+    c.fill();
+    c.fillStyle = '#2a0f14';
+    c.fillRect(x, y, w, 4);
+    for (const [cx, dir] of [[x - 1, -1], [x + w + 1, 1]]) {
+      c.fillStyle = '#6a7088';
+      c.beginPath();
+      c.moveTo(cx, y - 1.5);
+      c.lineTo(cx + dir * 2.5, y + 2);
+      c.lineTo(cx, y + 5.5);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#dfe4f0';
+      c.fillRect(dir < 0 ? cx - 1 : cx, y + 1.75, 1, 0.5);
+    }
+  });
   const f = Math.max(0, Math.min(1, s.frac));
   const tr = Math.max(f, Math.min(1, s.trail ?? f));
   if (tr > f) {
@@ -305,17 +352,6 @@ export function drawBossBar(ctx, s) {
     ctx.fillRect(x + w * at - 0.25, y + 4.25, 0.5, 1.25);
     ctx.fillStyle = K;
     ctx.fillRect(x + w * at - 0.25, y, 0.5, 4);
-  }
-  for (const [cx, dir] of [[x - 1, -1], [x + w + 1, 1]]) {
-    ctx.fillStyle = '#6a7088';
-    ctx.beginPath();
-    ctx.moveTo(cx, y - 1.5);
-    ctx.lineTo(cx + dir * 2.5, y + 2);
-    ctx.lineTo(cx, y + 5.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#dfe4f0';
-    ctx.fillRect(dir < 0 ? cx - 1 : cx, y + 1.75, 1, 0.5);
   }
 }
 

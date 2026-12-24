@@ -1,6 +1,6 @@
-import { VIEW_W, VIEW_H } from './config.js?v=0.47.0';
-import { seeded } from './util.js?v=0.47.0';
-import { look } from './look.js?v=0.47.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.48.0';
+import { seeded } from './util.js?v=0.48.0';
+import { look } from './look.js?v=0.48.0';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).
@@ -298,7 +298,11 @@ export function canyonArt(k) {
     }
     devil.push(c);
   }
-  const art = { sky, vfar, VF0, far, F0, mid, M0, dust, D0, devil };
+  // How far down each layer can still be seen: below that the next one in
+  // front always hides it, so it isn't copied (v0.48.0).
+  const farSeen = Math.max(...farLine) + 2;
+  const midSeen = Math.max(...midLine) + 2;
+  const art = { sky, vfar, VF0, far, F0, mid, M0, dust, D0, devil, farSeen, midSeen };
   made.set(k, art);
   return art;
 }
@@ -346,28 +350,32 @@ export class Canyon2 {
   // The sky, the furthest buttes and the drifting dust, into one picture
   // at the screen's own size (they hardly move: repainted every sixth
   // frame; copying it each frame costs a slow phone far less).
-  paintFar(c, sc, A) {
-    const x = c.getContext('2d');
+  // part: 0 the sky, 1 the buttes, 2 the dust.
+  paintFar(c, sc, A, part) {
+    const x = c.getContext('2d', { alpha: false });
     x.setTransform(sc, 0, 0, sc, 0, 0);
     x.imageSmoothingEnabled = false;
-    x.drawImage(A.sky.hi, 0, 0, VIEW_W, VIEW_H);
-    const snap = (v) => Math.round(v * sc) / sc;
-    for (const [pic, off, y] of [[A.vfar, this.vfarX, A.VF0], [A.dust, this.dustX, A.D0]]) {
-      const ox = -snap(off);
-      x.drawImage(pic.hi, ox, y, L, pic.height);
-      if (ox + L < VIEW_W) x.drawImage(pic.hi, ox + L, y, L, pic.height);
+    if (part === 0) {
+      x.drawImage(A.sky.hi, 0, 0, VIEW_W, VIEW_H);
+      return;
     }
+    const [pic, off, y] = part === 1 ? [A.vfar, this.vfarX, A.VF0] : [A.dust, this.dustX, A.D0];
+    const ox = -Math.round(off * sc) / sc;
+    x.drawImage(pic.hi, ox, y, L, pic.height);
+    if (ox + L < VIEW_W) x.drawImage(pic.hi, ox + L, y, L, pic.height);
   }
 
   // A layer that repeats every L pixels, scrolled by `off`: copied from a
   // copy made at the screen's own size, pixel for pixel (stretching a
   // big picture every frame is what slows a phone).
-  loop(ctx, pic, off, y, m) {
+  // Only down to `bottom` (game y): the rest is hidden.
+  loop(ctx, pic, off, y, m, bottom) {
     const dev = device(pic, m.a);
     const dx = Math.round(m.e - (off / L) * dev.width);
     const dy = Math.round(m.f + y * m.a);
-    ctx.drawImage(dev, dx, dy);
-    if (dx + dev.width < m.e + VIEW_W * m.a) ctx.drawImage(dev, dx + dev.width, dy);
+    const h = Math.min(dev.height, Math.ceil((bottom - y) * m.a));
+    ctx.drawImage(dev, 0, 0, dev.width, h, dx, dy, dev.width, h);
+    if (dx + dev.width < m.e + VIEW_W * m.a) ctx.drawImage(dev, 0, 0, dev.width, h, dx + dev.width, dy, dev.width, h);
   }
 
   draw(ctx, snap) {
@@ -376,21 +384,31 @@ export class Canyon2 {
     const sc = m.a; // screen pixels per game pixel
     const W = Math.round(VIEW_W * sc);
     const H = Math.round(VIEW_H * sc);
-    if (!this.farPic || this.farPic.width !== W || this.farPic.height !== H) {
-      this.farPic = document.createElement('canvas');
-      this.farPic.width = W;
-      this.farPic.height = H;
-      this.farAge = 99;
-    }
-    if (++this.farAge >= 6) {
+    if (!this.farPic || this.farPic.width !== W || this.farPic.height !== H || this.farArt !== A) {
+      this.farArt = A;
+      [this.farPic, this.farNext] = [0, 1].map(() => {
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        return c;
+      });
+      for (let part = 0; part < 3; part++) this.paintFar(this.farPic, sc, A, part);
       this.farAge = 0;
-      this.paintFar(this.farPic, sc, A);
+    }
+    // The next copy is painted a layer at a time (v0.48.0: all three in one
+    // frame made every sixth frame twice as heavy as the rest), then shown.
+    this.farAge++;
+    if (this.farAge % 2 === 1) this.paintFar(this.farNext, sc, A, this.farAge >> 1);
+    if (this.farAge >= 6) {
+      this.farAge = 0;
+      [this.farPic, this.farNext] = [this.farNext, this.farPic];
     }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.farPic, Math.round(m.e), Math.round(m.f));
-    this.loop(ctx, A.far, this.farX, A.F0, m);
-    this.loop(ctx, A.mid, this.midX, A.M0, m);
+    const seen = Math.min(H, Math.ceil(A.farSeen * sc));
+    ctx.drawImage(this.farPic, 0, 0, W, seen, Math.round(m.e), Math.round(m.f), W, seen);
+    this.loop(ctx, A.far, this.farX, A.F0, m, A.midSeen);
+    this.loop(ctx, A.mid, this.midX, A.M0, m, this.fy + 2); // (the floor hides the rest)
     ctx.restore();
     for (const d of this.devils) ctx.drawImage(A.devil[Math.floor(d.t * 14) % 8], snap(d.x - 8), this.fy - 31);
   }

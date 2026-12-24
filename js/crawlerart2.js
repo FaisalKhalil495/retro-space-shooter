@@ -1,10 +1,10 @@
-import { PAL } from './config.js?v=0.47.0';
-import { seeded, fillDisc } from './util.js?v=0.47.0';
-import { grit } from './detail.js?v=0.47.0';
+import { PAL } from './config.js?v=0.48.0';
+import { seeded, fillDisc } from './util.js?v=0.48.0';
+import { grit } from './detail.js?v=0.48.0';
 import {
   CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
   hullLeft, hullRight, inHull,
-} from './crawlerart.js?v=0.47.0';
+} from './crawlerart.js?v=0.48.0';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
 // the very same machine (outline, turret, cannon, core, guns, legs, so it
@@ -441,13 +441,17 @@ function strut(ctx, ST, x0, y0, x1, y1, w, tone, far) {
 // Six legs, as today's (the same joints and walk): the far three darker,
 // behind; the near three in front, each a thick thigh, a shin with a
 // hydraulic rod, a bolted knee and a three-toed foot.
+const HIPS = { near: [16, 36, 56], far: [22, 42, 62] };
 export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
+  ctx.save();
+  (front ? HIPS.near : HIPS.far).forEach((hx, i) => drawLeg(ctx, ox, oy, hx, step + i * 2.1 + (front ? 0 : Math.PI), walking, front, take));
+  ctx.restore();
+}
+// One leg from its hip at hx, at point ph of its stride.
+function drawLeg(ctx, ox, oy, hx, ph, walking, front, take) {
   const T = TAKES[take];
   const ST = T.steel;
-  ctx.save();
-  const hips = front ? [16, 36, 56] : [22, 42, 62];
-  hips.forEach((hx, i) => {
-    const ph = step + i * 2.1 + (front ? 0 : Math.PI);
+  {
     const sway = Math.sin(ph) * 3 * walking;
     const lift = Math.max(0, Math.cos(ph)) * 3 * walking;
     const kx = snapQ(ox + hx - 4 + sway);
@@ -507,8 +511,7 @@ export function drawLegs(ctx, ox, oy, step, walking, front, take = 'A') {
       ctx.fillStyle = ST[2];
       ctx.fillRect(fx - 2.5, fy - 0.5, 5, 1);
     }
-  });
-  ctx.restore();
+  }
 }
 
 // Its shadow on the ground under it (groundY: the floor's top).
@@ -550,16 +553,21 @@ export function drawExtras(ctx, ox, oy, t, take = 'A') {
 // fume extractor bulging halfway, and a slotted muzzle brake at its end,
 // drawn along its own length and lit on the side facing the upper left.
 export function drawBarrel(ctx, px, py, ang, len, recoil = 0, take = 'A') {
-  const ST = TAKES[take].steel;
   const ux = Math.cos(ang), uy = Math.sin(ang);
-  const litY = uy - ux > 0 ? 1 : -1; // (which side of the gun, along it, faces the light)
   ctx.save();
   ctx.translate(snapQ(px - ux * recoil), snapQ(py - uy * recoil));
   ctx.rotate(ang);
-  const parts = [[0, 4.5, 2.5], [4, len - 4, 1.6], [len * 0.5 - 1.75, len * 0.5 + 1.75, 2.2], [len - 4.5, len + 0.5, 2.5]];
+  paintBarrel(ctx, len, uy - ux > 0 ? 1 : -1, take);
+  ctx.restore();
+}
+// The gun lying along x from its pivot at 0 (litY: which side of it, along
+// it, faces the light).
+function paintBarrel(ctx, len, litY, take) {
+  const ST = TAKES[take].steel;
+  const segs = [[0, 4.5, 2.5], [4, len - 4, 1.6], [len * 0.5 - 1.75, len * 0.5 + 1.75, 2.2], [len - 4.5, len + 0.5, 2.5]];
   ctx.fillStyle = PAL.ink;
-  for (const [a, b, h] of parts) ctx.fillRect(a - 0.5, -h - 0.5, b - a + 1, 2 * h + 1);
-  parts.forEach(([a, b, h], i) => {
+  for (const [a, b, h] of segs) ctx.fillRect(a - 0.5, -h - 0.5, b - a + 1, 2 * h + 1);
+  segs.forEach(([a, b, h], i) => {
     ctx.fillStyle = ST[4];
     ctx.fillRect(a, -h, b - a, 2 * h);
     ctx.fillStyle = ST[6];
@@ -581,13 +589,16 @@ export function drawBarrel(ctx, px, py, ang, len, recoil = 0, take = 'A') {
   ctx.fillStyle = PAL.ink;
   ctx.fillRect(len - 3.25, -2.5, 0.75, 5);
   ctx.fillRect(len - 1.5, -2.5, 0.75, 5);
-  ctx.restore();
 }
 
 // The core and the two armour plates over it (open: 0 shut .. 1 wide): a
 // glowing furnace eye behind plates edged with warning stripes.
 export function drawCore(ctx, cx, cy, open, t, hit, take = 'A') {
-  const ST = TAKES[take].steel;
+  drawEye(ctx, cx, cy, t, hit);
+  const plate = Math.round(6 * (1 - open) * 4) / 4;
+  if (plate > 0) drawPlates(ctx, cx, cy, plate, take);
+}
+function drawEye(ctx, cx, cy, t, hit) {
   const pulse = (Math.sin(t * 9) + 1) / 2;
   const C = hit ? [PAL.cream, PAL.cream, PAL.cream, PAL.cream] : [HOT[2], pulse > 0.5 ? HOT[3] : HOT[2], HOT[3], HOT[4]];
   ctx.fillStyle = C[0];
@@ -602,8 +613,10 @@ export function drawCore(ctx, cx, cy, open, t, hit, take = 'A') {
     ctx.fillStyle = PAL.cream;
     ctx.fillRect(cx - 0.75, cy - 0.75, 0.75, 0.5);
   }
-  const plate = Math.round(6 * (1 - open) * 4) / 4;
-  if (plate <= 0) return;
+}
+// (plate: how far each has slid over it, 0 to 6 game pixels)
+function drawPlates(ctx, cx, cy, plate, take) {
+  const ST = TAKES[take].steel;
   const half = (y, h, upper) => {
     ctx.fillStyle = PAL.ink;
     ctx.fillRect(cx - 6, y - 0.5, 13, h + 1);
@@ -628,4 +641,103 @@ export function drawCore(ctx, cx, cy, open, t, hit, take = 'A') {
   };
   half(cy - 5.5, plate - 0.5, true);
   half(cy + 7 - plate, plate - 0.5, false);
+}
+
+// ---------------------------------------------------------------- in the game
+// (v0.48.0) Drawn from scratch every frame, its legs, core, cannon and
+// shadow took 325 of the fight's 590 drawing calls. The game copies them
+// from pictures painted once instead: movingParts(k) paints them as Rust
+// Moon starts, and the pic... functions below draw them.
+//   legs    each leg in 40 points of its stride at full walk, 20 at one and
+//           two thirds of it (as it stops), and standing
+//   core    the furnace eye in its three looks, its plates at every opening
+//   barrel  the gun lying flat, lit from above and from below; turned as
+//           it's drawn
+const LEG = { left: 18, top: 22, w: 23, h: 31, cols: 9 };
+const STRIDE = [1, 20, 20, 40]; // points of the stride at each third of a full walk
+const FIRST = [0, 1, 21, 41]; // (where each begins in the sheet)
+const CORE_BOX = { x: 7, y: 7, w: 15, h: 16 };
+const GUN = { left: 2, half: 4, w: 24 };
+// A blank picture w x h game pixels with n sharp pixels each, and its
+// context scaled to game pixels.
+function blank(w, h, n) {
+  const lo = document.createElement('canvas');
+  lo.width = w;
+  lo.height = h;
+  const hi = document.createElement('canvas');
+  hi.width = w * n;
+  hi.height = h * n;
+  lo.hi = hi;
+  const c = hi.getContext('2d');
+  c.scale(n, n);
+  return [lo, c];
+}
+function legSheet(k, front, take) {
+  const n = FIRST[3] + STRIDE[3];
+  const [pic, c] = blank(LEG.w * LEG.cols, LEG.h * Math.ceil(n / LEG.cols), k);
+  for (let third = 0; third < 4; third++) {
+    for (let i = 0; i < STRIDE[third]; i++) {
+      const at = FIRST[third] + i;
+      const x = (at % LEG.cols) * LEG.w, y = Math.floor(at / LEG.cols) * LEG.h;
+      drawLeg(c, x + LEG.left, y - LEG.top, 0, (i / STRIDE[third]) * Math.PI * 2, third / 3, front, take);
+    }
+  }
+  return pic;
+}
+const parts = new Map();
+export function movingParts(k, take = 'B') {
+  const key = k + '|' + take;
+  let P = parts.get(key);
+  if (P) return P;
+  const small = (w, h, n, paint) => {
+    const [pic, c] = blank(w, h, n);
+    paint(c);
+    return pic;
+  };
+  P = {
+    near: legSheet(k, true, take),
+    far: legSheet(k, false, take),
+    // (its eye dim, bright, hit)
+    eye: [[0, false], [Math.PI / 18, false], [0, true]].map(([t, hit]) => small(CORE_BOX.w, CORE_BOX.h, k, (c) => drawEye(c, CORE_BOX.x, CORE_BOX.y, t, hit))),
+    // (its plates 0.25, 0.5 .. 6 game pixels shut)
+    plates: Array.from({ length: 24 }, (_, i) => small(CORE_BOX.w, CORE_BOX.h, k, (c) => drawPlates(c, CORE_BOX.x, CORE_BOX.y, (i + 1) / 4, take))),
+    // (finer, as it's turned to any angle)
+    barrel: [-1, 1].map((lit) => small(GUN.w, GUN.half * 2, k * 2, (c) => {
+      c.translate(GUN.left, GUN.half);
+      paintBarrel(c, 18, lit, take);
+    })),
+    shadow: small(72, 4, k, (c) => drawShadow(c, 0, 1.5)),
+  };
+  parts.set(key, P);
+  return P;
+}
+export const partsPainted = () => parts.size; // (for the tests)
+export function picLegs(ctx, ox, oy, step, walking, front, k) {
+  const sheet = movingParts(k)[front ? 'near' : 'far'];
+  const third = Math.round(Math.max(0, Math.min(1, walking)) * 3);
+  const n = STRIDE[third];
+  const hips = front ? HIPS.near : HIPS.far;
+  for (let i = 0; i < 3; i++) {
+    const turn = (step + i * 2.1 + (front ? 0 : Math.PI)) / (Math.PI * 2);
+    const at = FIRST[third] + (((Math.round(turn * n) % n) + n) % n);
+    ctx.drawImage(sheet, (at % LEG.cols) * LEG.w, Math.floor(at / LEG.cols) * LEG.h, LEG.w, LEG.h, ox + hips[i] - LEG.left, oy + LEG.top, LEG.w, LEG.h);
+  }
+}
+export function picCore(ctx, cx, cy, open, t, hit, k) {
+  const P = movingParts(k);
+  const plate = Math.round(24 * (1 - open));
+  if (plate < 24 || hit) ctx.drawImage(P.eye[hit ? 2 : Math.sin(t * 9) > 0 ? 1 : 0], cx - CORE_BOX.x, cy - CORE_BOX.y);
+  if (plate > 0) ctx.drawImage(P.plates[plate - 1], cx - CORE_BOX.x, cy - CORE_BOX.y);
+}
+export function picBarrel(ctx, px, py, ang, recoil, k) {
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  ctx.save();
+  ctx.translate(snapQ(px - ux * recoil), snapQ(py - uy * recoil));
+  ctx.rotate(ang);
+  ctx.imageSmoothingEnabled = true; // (turned: smooth edges, as when it was drawn by lines)
+  ctx.drawImage(movingParts(k).barrel[uy - ux > 0 ? 1 : 0], -GUN.left, -GUN.half);
+  ctx.restore();
+}
+export function picShadow(ctx, ox, groundY, k) {
+  ctx.drawImage(movingParts(k).shadow, ox, groundY - 1.5);
 }

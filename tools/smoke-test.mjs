@@ -3098,6 +3098,109 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// The Siege Crawler's fight stays light (v0.48.0): through all three stages
+// and both breaks it never needs many drawing calls (590 a frame on average
+// and 1,260 at worst before, when its body was drawn line by line), hardly
+// any picture is made once the fight is on (each is a hiccup on a phone),
+// none of Rust Moon's enemies are painted then, and its legs, core and
+// cannon, copied from pictures, look as they did drawn from scratch.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=2&start=boss&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    window.__ember.frozen = true;
+    window.__ember.play();
+    window.requestAnimationFrame = () => 0; // (only this test's screen is drawn)
+    await new Promise((d) => setTimeout(d, 200));
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const [{ useDetail }, M, C2, A] = await Promise.all(['detail', 'model', 'crawlerart2', 'crawlerart'].map((n) => import(`/js/${n}.js${v}`)));
+    const g = window.__ember.game;
+    let q = 11;
+    g.rand = Math.random = () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const S = 7.5;
+    const cv = document.createElement('canvas');
+    cv.width = 208 * S;
+    cv.height = 144 * S;
+    const c = useDetail(cv.getContext('2d', { alpha: false }));
+    c.imageSmoothingEnabled = false;
+    let calls = 0, made = 0;
+    for (const n of ['drawImage', 'fill', 'stroke', 'fillRect']) {
+      const f = c[n];
+      c[n] = function (...a) { calls++; return f.apply(this, a); };
+    }
+    const make = document.createElement.bind(document);
+    document.createElement = (t, ...a) => { if (t === 'canvas') made++; return make(t, ...a); };
+    const out = { avg: 0, worst: 0, made: 0, bakes: 0, stages: 0 };
+    let n = 0, total = 0, at = 0, bakes = 0, left = 0;
+    for (let i = 0; i < 60 * 70; i++) {
+      const e = g.boss;
+      g.player.invuln = 1;
+      g.health = 5;
+      if (e && e.mode === 'fight' && !at) { at = made; bakes = M.bakeCount(); }
+      // (12 s of fighting in each stage, then it breaks into the next)
+      if (e && e.mode === 'fight' && e.phase !== out.stages) { out.stages = e.phase; left = 12 * 60; }
+      if (e && e.mode === 'fight' && --left <= 0 && !e.leap) {
+        if (e.phase === 3) break;
+        e.hatch = 1;
+        e.hp = e.maxHp * e.stagesAt[e.phase - 1] + 0.5;
+        g.damage(e, 1, e.x + 8, e.y + 28);
+      }
+      const input = { dx: 0, dy: Math.sign(Math.round(60 + Math.sin(i / 50) * 40 - g.player.y)), fire: true, special: false, tap: false };
+      g.update(1 / 120, input);
+      g.update(1 / 120, input);
+      calls = 0;
+      c.save();
+      c.setTransform(S, 0, 0, S, 0, 0);
+      c.beginPath();
+      c.rect(0, 0, 0, 0); // (counted, not painted: quick)
+      c.clip();
+      g.draw(c, (z) => Math.round(z * S) / S);
+      c.restore();
+      if (!at) continue;
+      n++;
+      total += calls;
+      out.worst = Math.max(out.worst, calls);
+    }
+    out.avg = Math.round(total / n);
+    out.made = made - at;
+    out.bakes = M.bakeCount() - bakes;
+    document.createElement = make;
+    // its moving parts: the pictures against the same parts drawn by lines
+    const paint = (fn) => {
+      const p = make('canvas');
+      p.width = 96 * 4;
+      p.height = 72 * 4;
+      const x = useDetail(p.getContext('2d'));
+      x.imageSmoothingEnabled = false;
+      x.scale(4, 4);
+      fn(x);
+      return x.getImageData(0, 0, p.width, p.height).data;
+    };
+    const unlike = (a, b) => {
+      let shape = 0, bad = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        if (a[i + 3] > 128 || b[i + 3] > 128) shape++;
+        if (Math.abs(a[i + 3] - b[i + 3]) > 128 || (a[i + 3] > 200 && b[i + 3] > 200 && Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 150)) bad++;
+      }
+      return +(bad / shape).toFixed(3);
+    };
+    out.legs = Math.max(...[0, 0.7, 2, 3.3, 5].flatMap((s) => [true, false].map((front) => unlike(paint((x) => C2.drawLegs(x, 12, 12, s, 1, front, 'B')), paint((x) => C2.picLegs(x, 12, 12, s, 1, front, 4))))));
+    // (walking they go through 40 poses, up to a third of a pixel off; standing still they must match)
+    out.standing = Math.max(...[true, false].map((front) => unlike(paint((x) => C2.drawLegs(x, 12, 12, 0, 0, front, 'B')), paint((x) => C2.picLegs(x, 12, 12, 0, 0, front, 4)))));
+    out.core = Math.max(...[0, 0.3, 0.6, 1].map((o) => unlike(paint((x) => C2.drawCore(x, 20, 20, o, 0.1, false, 'B')), paint((x) => C2.picCore(x, 20, 20, o, 0.1, false, 4)))));
+    out.gun = Math.max(...[2.6, 3.3, 4.2].map((a) => unlike(paint((x) => C2.drawBarrel(x, 40, 40, a, 18, 0, 'B')), paint((x) => C2.picBarrel(x, 40, 40, a, 0, 4)))));
+    return out;
+  });
+  const ok = r.stages === 3 && r.avg < 260 && r.worst < 900 && r.made < 60 && r.bakes === 0 && r.legs < 0.2 && r.standing < 0.02 && r.core < 0.02 && r.gun < 0.08 && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler's fight stays light ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Rockjaw in the new look (v0.38.4): his pictures cover the whole circle
 // that hurts (shut, open, every stage, rolling), nothing of his is ever
 // painted on the spot (until a picture is ready the nearest ready one, or
@@ -3385,12 +3488,35 @@ for (const phone of PHONES) {
     cv.width = 208;
     cv.height = 144;
     const ctx = cv.getContext('2d');
-    const ship = lifeShip(look.k);
-    let lives = 0;
-    const inner = ctx.drawImage;
-    ctx.drawImage = function (img, ...a) {
-      if (img === ship) lives++;
-      return inner.call(this, img, ...a);
+    // How much of the Corsair's own picture shows in each life's place in
+    // the score bar with n lives left (read off the screen itself).
+    const { useDetail } = await import('/js/detail.js' + v);
+    const K = look.k; // (the same size when today's look is checked)
+    const pic = lifeShip(K).hi;
+    const want = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;
+    const corsairs = (n) => {
+      const c = document.createElement('canvas');
+      c.width = 208 * K;
+      c.height = 144 * K;
+      const x = useDetail(c.getContext('2d'));
+      x.imageSmoothingEnabled = false;
+      x.scale(K, K);
+      const had = g.lives;
+      g.lives = n;
+      g.drawHud(x);
+      g.lives = had;
+      let seen = 0;
+      for (let i = 0; i < 3; i++) {
+        const got = x.getImageData((206 - (i + 1) * 12.5) * K, K, pic.width, pic.height).data;
+        let same = 0, all = 0;
+        for (let j = 0; j < want.length; j += 4) {
+          if (want[j + 3] < 250) continue;
+          all++;
+          if (Math.abs(got[j] - want[j]) + Math.abs(got[j + 1] - want[j + 1]) + Math.abs(got[j + 2] - want[j + 2]) < 12) same++;
+        }
+        if (same > all * 0.9) seen++;
+      }
+      return seen;
     };
     const step = (n) => {
       for (let i = 0; i < n; i++) {
@@ -3404,7 +3530,7 @@ for (const phone of PHONES) {
     out.warned = !!g.warning || g.reachedBoss;
     while (!(g.title && g.title.t > 1) && g.time < 40) step(5);
     out.nameCard = !!g.title;
-    out.lives = lives > 0;
+    out.lives = [3, 1, 2].map(corsairs).join() === '3,1,2';
     g.showToast('HULL CRITICAL', true);
     g.player.invuln = 0;
     g.hurtPlayer(1);
@@ -3423,9 +3549,8 @@ for (const phone of PHONES) {
     out.cleared = g.state === 'clear';
     const { setLook } = await import('/js/look.js' + v);
     setLook(1);
-    lives = 0;
     step(5);
-    out.todayOwn = lives === 0;
+    out.todayOwn = corsairs(3) === 0;
     return out;
   });
   const ok = Object.values(r).every((x) => x === true) && !errs.length;

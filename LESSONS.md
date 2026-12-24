@@ -833,6 +833,16 @@ rock, pickups reachable) before the first hand-over.
   ship above it with no time to leave, and a landing that trapped you
   against the screen edge. A health bar's stage notches can move: give the
   richer stages more of it, or new attacks are barely seen.
+- Lag hunting (v0.48.0): count who asks for each drawing call before
+  guessing. The effects everyone suspects were a tenth of it; the boss's own
+  legs, drawn line by line, were over a third. Things made of many lines
+  (machines, score bars, buttons) should be pictures from the day they're
+  built, and every new boss needs three numbers: calls a frame, the worst
+  frame, and pictures made mid-fight (aim for none). A measuring tool can
+  cause what it measures: ours let two screens of different sizes draw in
+  turn, which repainted the background twice a second. And keep "typical"
+  apart from "worst" and from "a one-off at the start": they have
+  different cures.
 
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,

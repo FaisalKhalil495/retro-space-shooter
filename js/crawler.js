@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.47.0';
-import { sfx } from './audio.js?v=0.47.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.47.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.47.0';
-import { METAL, MOLTEN } from './gore.js?v=0.47.0';
-import { GROUND_SPEED } from './terrain.js?v=0.47.0';
-import { drawText } from './font.js?v=0.47.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.48.0';
+import { sfx } from './audio.js?v=0.48.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.48.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.48.0';
+import { METAL, MOLTEN } from './gore.js?v=0.48.0';
+import { GROUND_SPEED } from './terrain.js?v=0.48.0';
+import { drawText } from './font.js?v=0.48.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.47.0';
-import * as NEW from './crawlerart2.js?v=0.47.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamEdges } from './crawlergear.js?v=0.47.0';
-import { look, isNew } from './look.js?v=0.47.0';
+} from './crawlerart.js?v=0.48.0';
+import * as NEW from './crawlerart2.js?v=0.48.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamEdges } from './crawlergear.js?v=0.48.0';
+import { look, isNew } from './look.js?v=0.48.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -646,6 +646,15 @@ export const SIEGE_CRAWLER_TYPE = {
     if (!isNew()) return;
     for (let st = 0; st < 3; st++) NEW.crawlerBody(st, look.k, TAKE);
     gear(look.k); // (its drones, mines, shells, dust and spikes)
+    NEW.movingParts(look.k); // (its legs, core, cannon and shadow)
+  },
+  // Everything its fight is about to need, handed to the graphics chip a
+  // little at a time during the warning and at each stage break (a big
+  // picture's first drawing is slower than the rest).
+  pictures() {
+    if (!isNew()) return [];
+    const G = gear(look.k), P = NEW.movingParts(look.k);
+    return [0, 1, 2].map((st) => NEW.crawlerBody(st, look.k, TAKE)).concat(P.near, P.far, P.eye, P.plates, P.barrel, P.shadow, G.beam, G.wave, G.spike, G.crack, G.drone, G.mine, G.shell, G.missile, G.flame, G.bolt);
   },
 
   init(e, g) {
@@ -915,9 +924,9 @@ export const SIEGE_CRAWLER_TYPE = {
     const walk = Math.min(1, e.walk);
     if (nu) {
       if (e.leap && e.leap.stage !== 'dazed' && e.leap.stage !== 'back') drawLeapShadow(ctx, e, e.leap, Math.max(0, e.lift) / 160, g);
-      else if (e.mode !== 'dying' || e.timer < 3) NEW.drawShadow(ctx, x, g.terrain.floorY);
+      else if (e.mode !== 'dying' || e.timer < 3) NEW.picShadow(ctx, x, g.terrain.floorY, look.k);
       if (e.lift > 140) return; // (it's up above the screen)
-      NEW.drawLegs(ctx, x, y, e.step, walk, false, TAKE);
+      NEW.picLegs(ctx, x, y, e.step, walk, false, look.k);
     } else {
       drawLegs(ctx, x, y, e.step, walk, false);
     }
@@ -927,9 +936,9 @@ export const SIEGE_CRAWLER_TYPE = {
       ctx.drawImage(bodyPic(stage), x, y);
     }
     if (nu) {
-      NEW.drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0, TAKE);
-      if (!e.turretGone) NEW.drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil, TAKE);
-      NEW.drawLegs(ctx, x, y, e.step + 1, walk, true, TAKE);
+      NEW.picCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0, look.k);
+      if (!e.turretGone) NEW.picBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, e.recoil, look.k);
+      NEW.picLegs(ctx, x, y, e.step + 1, walk, true, look.k);
       // Its lights: the red sensor on its roof (brighter while it takes
       // aim), its portholes, and the core's furnace while it's open.
       if (!e.turretGone) g.fx.glow(x + NEW.VISOR.x + 0.5, y + NEW.VISOR.y + 0.6, e.slit ? 7 : 4, 'red', e.slit ? 0.55 : 0.3);

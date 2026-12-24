@@ -1,6 +1,6 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.47.0';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.47.0';
-import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.47.0';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.48.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.48.0';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.48.0';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -400,6 +400,7 @@ export function wreckArt(name, k) {
 const WARM_ORDER = {
   1: ['player', 'drifter', 'weaver', '!drifter', '!weaver', 'rockSmall', 'rockBit', 'seeker', '!seeker', 'gunner', '!gunner', 'carrier', '!carrier', 'rockBig', 'sniper', '!sniper', 'spinner', '!spinner', '!player', 'gravel'],
   2: ['player', 'drifter_rust', '!drifter_rust', 'turret', 'raider', '!turret', '!raider', 'weaver_rust', '!weaver_rust', 'gunner_rust', '!gunner_rust', 'carrier', '!carrier', 'skimmer', '!skimmer', 'seeker_rust', '!seeker_rust', 'crawler', '!crawler', '!player', 'sniper_rust', '!sniper_rust', 'spinner_rust', '!spinner_rust'],
+  boss: ['player', 'carrier', '!carrier', '!player'],
 };
 const queues = new Map();
 export function warm(k, ms, level = 1) {
