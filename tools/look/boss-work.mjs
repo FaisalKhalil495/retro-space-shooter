@@ -6,6 +6,8 @@
 //   time:  milliseconds spent updating, drawing and painting (every EVERY-th
 //          frame drawn). These wander, so compare old and new run in turns.
 // node tools/look/boss-work.mjs count|time [look] [seed]   (EVERY=4, TOP=12)
+// FROM=60 SECS=45 LEVEL=2: a stretch of the level itself instead of the boss
+// (reported in slices of 10 seconds), with a bomb every 15 seconds.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -15,6 +17,8 @@ const mode = process.argv[2] === 'time' ? 'time' : 'count';
 const lk = process.argv[3] || '4';
 const seed = +(process.argv[4] || 7);
 const every = mode === 'time' ? +(process.env.EVERY || 4) : 1;
+const from = process.env.FROM;
+const secs = +(process.env.SECS || 45);
 const b = await chromium.launch({ args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 const ctx = await b.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await ctx.addInitScript(() => {
@@ -23,11 +27,11 @@ await ctx.addInitScript(() => {
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('ERR', e.stack));
 if (process.env.EFFECTS === 'low') await page.addInitScript(() => localStorage.setItem('emberDrift.save.v1', JSON.stringify({ settings: { effects: 'low' } })));
-await page.goto(base + `?level=2&start=boss&look=${lk}`);
+await page.goto(base + `?level=${process.env.LEVEL || 2}&start=${from ?? 'boss'}&look=${lk}`);
 await page.waitForTimeout(500);
 const cdp = await ctx.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: +(process.env.RATE || 1) });
-const r = await page.evaluate(async ({ seed, count, every }) => {
+const r = await page.evaluate(async ({ seed, count, every, from, secs }) => {
   window.__ember.frozen = true;
   window.__ember.play();
   window.requestAnimationFrame = () => 0; // (the live screen stops: two screen sizes at once would repaint the background's copies)
@@ -92,16 +96,21 @@ const r = await page.evaluate(async ({ seed, count, every }) => {
   const F = [];
   const p = g.player;
   let after = 0;
-  for (let i = 0; i < 60 * 240; i++) {
+  for (let i = 0; i < 60 * (from === undefined ? 240 : secs); i++) {
     const e = g.boss;
     const a = e && e.attack;
-    const what = !e ? (F.length && after ? 'after' : 'before') : e.mode !== 'fight' ? e.mode : a ? (a.parts && a.name === 'pair' ? a.parts.map((q) => q.name).join('+') : a.name) : 'rest';
+    const what = from !== undefined ? `${String(+from + Math.floor(i / 600) * 10).padStart(3)}s on` : !e ? (F.length && after ? 'after' : 'before') : e.mode !== 'fight' ? e.mode : a ? (a.parts && a.name === 'pair' ? a.parts.map((q) => q.name).join('+') : a.name) : 'rest';
     mark = `${(i / 60).toFixed(1)}s s${e ? e.phase : 0} ${what}`;
     p.invuln = 1; g.health = 5;
     // lines up with the open core, otherwise moves up and down
     const aim = e && e.T.aimPoint ? e.T.aimPoint(e) : null;
-    const want = aim && e.hatch > 0.3 ? aim.y : 60 + Math.sin(i / 50) * 40;
-    const input = { dx: p.x > 40 ? -1 : p.x < 26 ? 1 : 0, dy: Math.sign(Math.round((want - (p.y + 6)) / 2)), fire: true, special: i % 900 === 899, tap: false };
+    let want = aim && e.hatch > 0.3 ? aim.y : 60 + Math.sin(i / 50) * 40;
+    if (from !== undefined) { // (the level: at whatever is nearest)
+      const n = g.enemies.filter((q) => !q.dead && q.x < 205 && q.x > p.x + 20).sort((x, y) => x.x - y.x)[0];
+      want = n ? n.y + n.h / 2 : p.y + 6;
+      if (i % 900 === 600) g.special = { kind: 'bomb', ammo: 3 };
+    }
+    const input = { dx: p.x > 40 ? -1 : p.x < 26 ? 1 : 0, dy: Math.sign(Math.round((want - (p.y + 6)) / 2)), fire: true, special: from === undefined ? i % 900 === 899 : i % 900 === 602, tap: false };
     const w0 = { ...W };
     const m0 = performance.memory.usedJSHeapSize;
     const t0 = performance.now();
@@ -122,7 +131,7 @@ const r = await page.evaluate(async ({ seed, count, every }) => {
     if (i % 240 === 0) await new Promise((d) => setTimeout(d));
   }
   return { F, made, who };
-}, { seed, count: mode === 'count', every });
+}, { seed, count: mode === 'count', every, from, secs });
 const { F, made, who } = r;
 const scr = 208 * 7.5 * 144 * 7.5;
 const avg = (l, k) => l.reduce((a, f) => a + f[k], 0) / l.length;

@@ -1,6 +1,7 @@
-import { VIEW_W, VIEW_H } from './config.js?v=0.51.0';
-import { seeded } from './util.js?v=0.51.0';
-import { look } from './look.js?v=0.51.0';
+import { Strips } from './strips.js?v=0.52.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.52.0';
+import { seeded } from './util.js?v=0.52.0';
+import { look } from './look.js?v=0.52.0';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).
@@ -160,7 +161,19 @@ function device(pic, sc) {
 const made = new Map();
 // Everything the canyon needs at fineness k, painted once.
 export function canyonArt(k) {
-  if (made.has(k)) return made.get(k);
+  while (!made.has(k)) canyonStep(k);
+  return made.get(k);
+}
+// Paints the next layer only (false once they're all done): the canyon is
+// painted ahead of time, a layer a frame, during the level-clear screen.
+const making = new Map();
+export function canyonStep(k) {
+  if (made.has(k)) return false;
+  if (!making.has(k)) making.set(k, canyonLayers(k));
+  if (making.get(k).next().done) making.delete(k);
+  return !made.has(k);
+}
+function* canyonLayers(k) {
   const C = DUSK;
   const r = seeded(7);
   // ---- 1 the sky, stars and the sun ----
@@ -190,6 +203,7 @@ export function canyonArt(k) {
       o.fill();
     }
   }
+  yield;
   // ---- 2 the furthest buttes ----
   const vfarTop = C.far.top - 16;
   const vfarLine = skyline(41, vfarTop, C.far.amp + 6, true);
@@ -203,6 +217,7 @@ export function canyonArt(k) {
     if (Y < top) return 0;
     return rampPix(vfarRamp, (Y - top) / 30, bx, by);
   });
+  yield;
   // ---- 3 far mesas, with the wreck and the camp's smoke ----
   const farLine = skyline(11, C.far.top, C.far.amp, true);
   const F0 = Math.floor(C.far.top - 14);
@@ -235,6 +250,7 @@ export function canyonArt(k) {
       o.fillRect(wx - 5, wy - 2, 10, 0.5);
     }
   }
+  yield;
   // ---- 4 nearer canyon walls ----
   const midLine = skyline(23, C.mid.top, C.mid.amp, false);
   const M0 = Math.floor(C.mid.top - 6);
@@ -254,6 +270,7 @@ export function canyonArt(k) {
     const strata = Math.floor((Y + Math.sin((x / L) * Math.PI * 2 * 10) * 1.5) / 3) % 3 === 0;
     return strata ? mstr : mcol;
   });
+  yield;
   // ---- 5 bands of dust (thicker in patches, so they're seen to drift) ----
   const D0 = 36;
   const dustPix = new Uint32Array(256);
@@ -271,6 +288,7 @@ export function canyonArt(k) {
     const q = Math.min(255, Math.round(a * 255));
     return dustPix[q] || (dustPix[q] = pix(C.dust, q / 255));
   });
+  yield;
   // ---- 6 a dust devil, in frames as it spins ----
   const devil = [];
   for (let f = 0; f < 8; f++) {
@@ -304,7 +322,6 @@ export function canyonArt(k) {
   const midSeen = Math.max(...midLine) + 2;
   const art = { sky, vfar, VF0, far, F0, mid, M0, dust, D0, devil, farSeen, midSeen };
   made.set(k, art);
-  return art;
 }
 
 export class Canyon2 {
@@ -320,6 +337,7 @@ export class Canyon2 {
     this.devilT = 4;
     this.grains = [];
     for (let i = 0; i < 12; i++) this.grains.push({ x: this.r() * VIEW_W, y: 20 + this.r() * (VIEW_H - 40), speed: 50 + this.r() * 50, len: 1.5 + this.r() * 3 });
+    this.slow = new Strips();
     canyonArt(look.k); // (painted now, as the level starts)
   }
 
@@ -347,22 +365,17 @@ export class Canyon2 {
     }
   }
 
-  // The sky, the furthest buttes and the drifting dust, into one picture
-  // at the screen's own size (they hardly move: repainted every sixth
-  // frame; copying it each frame costs a slow phone far less).
-  // part: 0 the sky, 1 the buttes, 2 the dust.
-  paintFar(c, sc, A, part) {
-    const x = c.getContext('2d', { alpha: false });
-    x.setTransform(sc, 0, 0, sc, 0, 0);
+  // The sky, the furthest buttes and the drifting dust: they hardly move,
+  // so they're kept as one picture, repainted every sixth frame (strips.js).
+  // at: how far the buttes and the dust have drifted.
+  paintFar(x, sc, A, at) {
     x.imageSmoothingEnabled = false;
-    if (part === 0) {
-      x.drawImage(A.sky.hi, 0, 0, VIEW_W, VIEW_H);
-      return;
+    x.drawImage(A.sky.hi, 0, 0, VIEW_W * sc, VIEW_H * sc);
+    for (const [pic, off, y] of [[A.vfar, at[0], A.VF0], [A.dust, at[1], A.D0]]) {
+      const ox = -Math.round(off * sc);
+      x.drawImage(pic.hi, ox, y * sc, L * sc, pic.height * sc);
+      if (ox + L * sc < VIEW_W * sc) x.drawImage(pic.hi, ox + L * sc, y * sc, L * sc, pic.height * sc);
     }
-    const [pic, off, y] = part === 1 ? [A.vfar, this.vfarX, A.VF0] : [A.dust, this.dustX, A.D0];
-    const ox = -Math.round(off * sc) / sc;
-    x.drawImage(pic.hi, ox, y, L, pic.height);
-    if (ox + L < VIEW_W) x.drawImage(pic.hi, ox + L, y, L, pic.height);
   }
 
   // A layer that repeats every L pixels, scrolled by `off`: copied from a
@@ -382,31 +395,10 @@ export class Canyon2 {
     const A = canyonArt(look.k);
     const m = ctx.getTransform();
     const sc = m.a; // screen pixels per game pixel
-    const W = Math.round(VIEW_W * sc);
-    const H = Math.round(VIEW_H * sc);
-    if (!this.farPic || this.farPic.width !== W || this.farPic.height !== H || this.farArt !== A) {
-      this.farArt = A;
-      [this.farPic, this.farNext] = [0, 1].map(() => {
-        const c = document.createElement('canvas');
-        c.width = W;
-        c.height = H;
-        return c;
-      });
-      for (let part = 0; part < 3; part++) this.paintFar(this.farPic, sc, A, part);
-      this.farAge = 0;
-    }
-    // The next copy is painted a layer at a time (v0.48.0: all three in one
-    // frame made every sixth frame twice as heavy as the rest), then shown.
-    this.farAge++;
-    if (this.farAge % 2 === 1) this.paintFar(this.farNext, sc, A, this.farAge >> 1);
-    if (this.farAge >= 6) {
-      this.farAge = 0;
-      [this.farPic, this.farNext] = [this.farNext, this.farPic];
-    }
+    const seen = Math.min(Math.round(VIEW_H * sc), Math.ceil(A.farSeen * sc));
+    this.slow.draw(ctx, Math.round(VIEW_W * sc), seen, Math.round(m.e), Math.round(m.f), A, () => [this.vfarX, this.dustX], (x, at) => this.paintFar(x, sc, A, at));
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const seen = Math.min(H, Math.ceil(A.farSeen * sc));
-    ctx.drawImage(this.farPic, 0, 0, W, seen, Math.round(m.e), Math.round(m.f), W, seen);
     this.loop(ctx, A.far, this.farX, A.F0, m, A.midSeen);
     this.loop(ctx, A.mid, this.midX, A.M0, m, this.fy + 2); // (the floor hides the rest)
     ctx.restore();
