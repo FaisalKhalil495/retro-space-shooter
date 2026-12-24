@@ -1,5 +1,5 @@
-import { PAL } from './config.js?v=0.55.0';
-import { HEADINGS, frames, capsule, disc, oval, poly } from './bullets.js?v=0.55.0';
+import { PAL } from './config.js?v=0.55.1';
+import { HEADINGS, frames, capsule, disc, oval, poly } from './bullets.js?v=0.55.1';
 
 // Frostring's bullets and warnings in the new look (level 3's redesign, step
 // 3): the Ice Harvesters are miners, so they throw their tools at you (level
@@ -281,9 +281,11 @@ function painters(k) {
 // The Ice Harvesters' "about to fire" warning: a shower of sparks spraying
 // off the tool, forward (to the left) and falling, as from a grinder, in its
 // bullet's colour (3 sizes; it blinks as fast as the others' do). The grub is
-// alive: it drools drops of slime instead (wet).
-export function grindSparks(k, color, wet = false) {
+// alive: it drools drops of slime instead (wet); a Prism's halves are tiny,
+// so are their sparks.
+export function grindSparks(k, color, { wet = false, size = 1 } = {}) {
   return frames(k, 24, 3, (c, i) => {
+    c.scale(size, size);
     const g = 0.72 + i * 0.2;
     // [angle up from straight ahead, how far, how long the streak is]
     const S = [[1.5, 3.6, 1.6], [1.05, 6.2, 2.6], [0.7, 8.6, 3.0], [0.42, 6.4, 3.4], [0.18, 10.2, 3.6], [-0.05, 7.4, 3.6], [-0.3, 9.6, 3.2], [-0.55, 6.6, 3.0], [-0.9, 8.0, 2.6], [-1.3, 5.2, 2.2], [2.3, 3.4, 1.4], [-2.2, 3.6, 1.4]];
@@ -344,7 +346,7 @@ export function frostBullets(k) {
   a = {
     shots: lazy(Object.entries(painters(k))),
     // (a mine has no sparks: it flashes all over itself)
-    sparks: lazy(Object.entries(FROST_COLOR).filter(([n]) => n !== 'frostMine').map(([n, col]) => [n, () => grindSparks(k, col, n === 'weaver')])),
+    sparks: lazy(Object.entries(FROST_COLOR).filter(([n]) => n !== 'frostMine').map(([n, col]) => [n, () => grindSparks(k, col, { wet: n === 'weaver', size: n === 'prismShard' ? 0.62 : 1 })])),
   };
   cache.set(k, a);
   return a;

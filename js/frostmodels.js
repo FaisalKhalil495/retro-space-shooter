@@ -5,8 +5,8 @@
 // drills, saw blades, claws. Built like the others (js/rustmodels.js): one
 // unit = one game pixel, nose towards +x, y up. All keep to warm colours:
 // the world, and the solid crystals you steer round, are blue.
-import { Mesh, turn, V } from './model.js?v=0.55.0';
-import { rod } from './rustmodels.js?v=0.55.0';
+import { Mesh, turn, V } from './model.js?v=0.55.1';
+import { rod } from './rustmodels.js?v=0.55.1';
 
 const TAU = Math.PI * 2;
 const GLOW = ['#cf5136', '#f2864e', '#ffb46a', '#ffd9a0', '#fff1cf'];
@@ -203,8 +203,9 @@ export function rimeGuard(recoil = 0) {
 }
 
 // ---- Ore Hauler (the Cryo Layer): a barge heaped with broken ice, a mine
-// in its claws (or letting go of it).
-export function oreHauler(holding = 1) {
+// in its claws, or letting go of it; coming: the next one on its way down
+// out of the hull, the claws closing round it.
+export function oreHauler(holding = 1, coming = 0) {
   const m = new Mesh();
   m.box([-6.8, 0.6, -2.4], [3.4, 2.6, 2.4], 'haz', 'bed');
   stripes(m, -6.8, 3.4, 0.7, 2.5, 2.5, 8, 'hz');
@@ -220,13 +221,14 @@ export function oreHauler(holding = 1) {
   m.box([4.6, 1.6, 1.6], [6.5, 2.6, 2.15], 'glass', 'glass');
   m.lathe([[-8.4, 1.0, 1.0, 1.4], [-6.8, 1.3, 1.3, 1.4]], 8, 'steel', 'jet');
   burn(m, -8.5, 1.4, 0, 0.95);
-  const out = holding ? 0 : 1.1;
+  const out = holding ? 0 : coming ? 0.55 : 1.1;
   for (const s of [-1, 1]) {
     const x = s * 1.5;
     rod(m, [x, 0.2, 1.2], [x + s * (1.0 + out), -1.8, 1.2], 0.42, 'haz', 'claw' + s, 5);
     rod(m, [x + s * (1.0 + out), -1.8, 1.2], [x + s * (0.1 + out * 1.3), -3.7, 1.2], 0.36, 'pale', 'hook' + s, 5);
   }
   if (holding) m.add(frostMine(0), (p) => [p[0] * 0.85, p[1] * 0.85 - 2.7, p[2] * 0.85]);
+  else if (coming) m.add(frostMine(0), (p) => [p[0] * 0.7, p[1] * 0.7 - 1.2, p[2] * 0.7 - 1.4]);
   return seen(m);
 }
 

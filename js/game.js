@@ -1,33 +1,33 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.55.0';
-import { SPRITES } from './sprites.js?v=0.55.0';
-import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.55.0';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.55.0';
-import { Background } from './background.js?v=0.55.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.55.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.55.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.55.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.55.0';
-import { sfx } from './audio.js?v=0.55.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.55.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.55.0';
-import { stamp } from './stamp.js?v=0.55.0';
-import { paintAhead } from './ahead.js?v=0.55.0';
-import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.55.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.55.0';
-import { Blasts } from './blasts.js?v=0.55.0';
-import { Speech } from './speech.js?v=0.55.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.55.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.55.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.55.0';
-import { look, isNew } from './look.js?v=0.55.0';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.55.0';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.55.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.55.0';
-import { drawCrawlerShot } from './crawlergear.js?v=0.55.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.55.0';
-import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.55.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.55.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.55.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.55.1';
+import { SPRITES } from './sprites.js?v=0.55.1';
+import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.55.1';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.55.1';
+import { Background } from './background.js?v=0.55.1';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.55.1';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.55.1';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.55.1';
+import { buzz, HAPTIC } from './feedback.js?v=0.55.1';
+import { sfx } from './audio.js?v=0.55.1';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.55.1';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.55.1';
+import { stamp } from './stamp.js?v=0.55.1';
+import { paintAhead } from './ahead.js?v=0.55.1';
+import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.55.1';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.55.1';
+import { Blasts } from './blasts.js?v=0.55.1';
+import { Speech } from './speech.js?v=0.55.1';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.55.1';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.55.1';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.55.1';
+import { look, isNew } from './look.js?v=0.55.1';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.55.1';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.55.1';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.55.1';
+import { drawCrawlerShot } from './crawlergear.js?v=0.55.1';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.55.1';
+import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.55.1';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.55.1';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.55.1';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -1112,13 +1112,21 @@ export class Game {
       }
       if (parts.length > 1) {
         // Breaks apart: each piece burns away on its own, with blasts between.
+        // (A small one, a drill pod: one blast, its drill thrown clear, the
+        // rest blowing up once. Any more only hid the drill, and rows of
+        // pods made a phone paint four blasts each.)
+        const small = size < 0.5;
         fx.explode(cx, cy, size * 0.75, { vx, vy, shards: sh });
+        // (The first part is its front, so it's thrown the way it faced; the
+        // second goes the other way, a third between them.)
+        const ahead = e.flip ? 1 : -1;
         parts.forEach((part, i) => {
-          const dir = i === 0 ? -1 : 1;
-          fx.piece(part, cx - dir * 3, cy, vx * 0.4 - dir * (18 + R() * 16), vy * 0.4 + dir * (22 + R() * 18), { life: 0.45 + i * 0.25 + R() * 0.15, blast: size * 0.6, spin: 7 + R() * 5, pull: 40, shards: sh });
+          const dx = [ahead, -ahead, ahead * 0.3][i % 3];
+          const dy = [-0.8, 1, -1][i % 3];
+          fx.piece(part, cx + dx * 3, cy, vx * 0.4 + dx * (18 + R() * 16), vy * 0.4 + dy * (22 + R() * 18), { life: (small && i === 0 ? 0.8 : 0.45) + i * 0.25 + R() * 0.15, blast: small && i === 0 ? 0 : size * 0.6, burn: !(small && i === 0), spin: 7 + R() * 5, pull: 40, shards: sh });
         });
-        fx.explode(cx + (R() - 0.5) * 8, cy + (R() - 0.5) * 6, size * 0.4, { delay: 0.14, shards: null });
-        if (size >= 0.5) fx.explode(cx + (R() - 0.5) * 10, cy + (R() - 0.5) * 8, size * 0.4, { delay: 0.3, shards: null });
+        if (!small) fx.explode(cx + (R() - 0.5) * 8, cy + (R() - 0.5) * 6, size * 0.4, { delay: 0.14, shards: null });
+        if (!small) fx.explode(cx + (R() - 0.5) * 10, cy + (R() - 0.5) * 8, size * 0.4, { delay: 0.3, shards: null });
         if (name === 'cryoLayer') {
           // (its load of ice spills out)
           const ice = splinterArt(look.k);
@@ -1164,7 +1172,16 @@ export class Game {
       f = set.get(Math.floor(e.t * sp + (e.seedFr ?? (e.seedFr = Math.random() * 24))) % set.length);
     } else if (name === 'drifter' || name === 'drifter_rust' || name === 'drifter_frost') f = A.frames.get(Math.floor(e.t * 16) % 8);
     else if (name === 'weaver') f = A.frames.get(((Math.floor(e.t * 11 + (e.phase || 0) * 2) % 10) + 10) % 10);
-    else if (name === 'weaver_rust' || name === 'weaver_frost') f = A.frames.get(((Math.floor(e.t * 11 + (e.phase || 0) * 2) % 10) + 10) % 10 + (e.charge ? 10 : 0)); // (its jaw drops before it spits)
+    else if (name === 'weaver_frost') {
+      // (its mouth opens before it spits, by way of half open)
+      const wide = e.charge ? 2 : 0;
+      if (e.jaw !== wide) {
+        if (e.jaw !== undefined) e.jawAt = this.time;
+        e.jaw = wide;
+      }
+      const row = e.jawAt !== undefined && this.time - e.jawAt < 0.07 ? 1 : wide;
+      f = A.frames.get(((Math.floor(e.t * 11 + (e.phase || 0) * 2) % 10) + 10) % 10 + row * 10);
+    } else if (name === 'weaver_rust') f = A.frames.get(((Math.floor(e.t * 11 + (e.phase || 0) * 2) % 10) + 10) % 10 + (e.charge ? 10 : 0)); // (its jaw drops before it spits)
     else if (name === 'spinner_frost') f = A.frames.get(Math.floor(e.spin * 10) % 8);
     else if (name === 'seeker_frost') f = A.frames.get(Math.floor(e.t * 20) % 8);
     else if (name === 'sniper_frost') f = A.frames.get((Math.floor(e.t * (e.aimLine > 0 ? 26 : 9)) % 6) + (e.aimLine > 0 ? 6 : 0)); // (its drill races and its sight lights as it takes aim)
@@ -1172,7 +1189,11 @@ export class Game {
       const bank = clamp(Math.round(-(e.dvy || 0) / 14), -1, 1) + 1;
       const kick = e.mode === 'hold' && e.shots > 0 && e.fireTimer > 0.72 ? 3 : 0;
       f = A.frames.get(bank * 6 + kick + (Math.floor(e.t * 18) % 3));
-    } else if (name === 'rimeGuard') f = A.frames.get(e.burstLeft > 0 && e.burstLeft < 3 && e.burstGap > 0.06 ? 1 : 0); // (its guns kick back)
+    } else if (name === 'rimeGuard') {
+      const bank = clamp(Math.round(-(e.dvy || 0) / 14), -1, 1);
+      const kick = e.burstLeft > 0 && e.burstLeft < 3 && e.burstGap > 0.06 ? 1 : 0; // (its guns kick back)
+      f = A.frames.get((bank < 0 ? 2 : bank > 0 ? 4 : 0) + kick);
+    }
     else if (name === 'rimeIced') {
       // (in its last second frozen, the ice and the ship flicker in turn)
       if (e.thaw < 1 && Math.floor(e.thaw * 12) % 2 === 0 && !(e.flash > 0)) {
@@ -1182,7 +1203,7 @@ export class Game {
         return;
       }
       f = A.frames.get(clamp(Math.floor(RIME_SHELL - e.shell), 0, 3));
-    } else if (name === 'cryoLayer') f = A.frames.get(e.dropped < e.mines && e.dropTimer < 0.5 ? 0 : 1); // (its claws: a mine, or just let go)
+    } else if (name === 'cryoLayer') f = A.frames.get(e.dropped >= e.mines || e.dropTimer > 0.6 ? 1 : e.dropTimer > 0.42 ? 2 : 0); // (its claws: just let go, the next mine coming down, a mine held)
     else if (name === 'frostMine') f = A.frames.get((Math.floor(e.t * 5) % 4) + (e.fuse > 0 && Math.floor(e.fuse * 16) % 2 === 0 ? 4 : 0)); // (armed: it flashes, fast)
     else if (name === 'prism') f = A.frames.get(Math.floor(e.t * 7) % 8);
     else if (name === 'prismShard') f = A.frames.get((Math.floor(e.t * 14) % 4) + ((e.half ??= e.vy > 0 ? 4 : 0)));

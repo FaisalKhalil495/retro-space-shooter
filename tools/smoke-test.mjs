@@ -3920,16 +3920,24 @@ for (const phone of PHONES) {
       return [...seen].some((t) => t.includes(':') && test(t.split(':')[0], +t.split(':')[1]));
     };
     let bite = false;
-    for (let i = 0; i < 12 && !bite; i++) bite = shows('weaver', {}, 150, (n, f) => n === 'weaver_frost' && f >= 10);
+    for (let i = 0; i < 12 && !bite; i++) bite = shows('weaver', {}, 150, (n, f) => n === 'weaver_frost' && f >= 20);
+    out.half = [...seen].some((t) => /^weaver_frost:1\d$/.test(t)); // (and by way of half open)
     out.bite = bite;
     out.sight = shows('sniper', {}, 200, (n, f) => n === 'sniper_frost' && f >= 6);
-    out.claws = shows('cryoLayer', {}, 150, (n, f) => n === 'cryoLayer' && f === 1) && seen.has('cryoLayer:0');
+    out.claws = shows('cryoLayer', {}, 150, (n, f) => n === 'cryoLayer' && f === 1) && seen.has('cryoLayer:0') && seen.has('cryoLayer:2');
     g.player.x = 60;
     clear();
     seen.clear();
     const mine = g.spawnEnemy('frostMine', 50, g.player.y, { vy: 0 });
     step(20, mine, false);
     out.armed = [...seen].some((t) => /^frostMine:[4-7]/.test(t));
+    // one drifting off the left edge never bursts out of sight
+    clear();
+    g.player.x = 6;
+    const gone = g.spawnEnemy('frostMine', 3, g.player.y + 22, { vy: 0 });
+    step(90, gone, false);
+    out.offEdge = gone.dead && !g.enemyShots.some((q) => q.kind === 'icicle' && q.x < 0) && g.enemyShots.length === 0;
+    g.player.x = 60;
     // a Prism's halves
     clear();
     const pr = g.spawnEnemy('prism', 150, 60, {});
@@ -3953,7 +3961,7 @@ for (const phone of PHONES) {
     return out;
   });
   const all = 'cryoLayer,drifter_frost,frostMine,gunner_frost,prism,prismShard,rimeGuard,rimeIced,seeker_frost,sniper_frost,spinner_frost,weaver_frost';
-  const ok = !errs.length && !r.outside.length && r.died.length === 10 && r.cracked === 'rimeIced:0 rimeIced:1 rimeIced:2 rimeIced:3' && r.freed && r.free && r.thawed && r.bite && r.sight && r.claws && r.armed && r.halves && r.drawn === all && r.left === 0 && r.today;
+  const ok = !errs.length && !r.outside.length && r.died.length === 10 && r.cracked === 'rimeIced:0 rimeIced:1 rimeIced:2 rimeIced:3' && r.freed && r.free && r.thawed && r.bite && r.half && r.sight && r.claws && r.armed && r.offEdge && r.halves && r.drawn === all && r.left === 0 && r.today;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Frostring's enemies in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
   if (!ok) failures++;
   await context.close();

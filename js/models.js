@@ -1,8 +1,8 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.55.0';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.55.0';
-import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.55.0';
-import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.55.0';
-import { crystalShape, IcePicture } from './ice.js?v=0.55.0';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.55.1';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.55.1';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.55.1';
+import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.55.1';
+import { crystalShape, IcePicture } from './ice.js?v=0.55.1';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -285,8 +285,8 @@ const BAKERS = {
   // today's level 3 sprites ----
   drifter_frost: (k) => ({ pad: 3, frames: new Frames(8, (i) => frame(drillPod((i / 8) * Math.PI), k, 10, 8, 3, [['x', 0.35]], { scale: 0.95, look: FROST_LOOK })) }),
   // The grub: ten frames of it squirming, then the same ten with its mouth
-  // wide open (it's about to spit).
-  weaver_frost: (k) => ({ pad: 4, frames: new Frames(20, (i) => frame(tunnelGrub(((i % 10) / 10) * Math.PI * 2, i >= 10 ? 1 : 0), k, 11, 9, 4, [['x', 0.3]], { scale: 0.92, look: FROST_LOOK })) }),
+  // half open, then wide open (it's about to spit).
+  weaver_frost: (k) => ({ pad: 4, frames: new Frames(30, (i) => frame(tunnelGrub(((i % 10) / 10) * Math.PI * 2, Math.floor(i / 10) / 2), k, 11, 9, 4, [['x', 0.3]], { scale: 0.92, look: FROST_LOOK })) }),
   // The ice cutter: diving, level, climbing; each with its guns out and
   // kicked back; each with three steps of its saw turning.
   gunner_frost: (k) => ({ pad: 4, frames: new Frames(18, (i) => frame(iceCutter(i % 6 < 3 ? 0 : 1.6, ((i % 3) / 3) * (Math.PI / 5)), k, 14, 11, 4, [['x', 0.3 + (Math.floor(i / 6) - 1) * 0.22]], { scale: 0.98, look: FROST_LOOK })) }),
@@ -294,9 +294,12 @@ const BAKERS = {
   // The core drill: its bit turning, then the same with its sight lit.
   sniper_frost: (k) => ({ pad: 3, frames: new Frames(12, (i) => frame(coreDrill(((i % 6) / 6) * Math.PI, i >= 6 ? 1 : 0), k, 14, 7, 3, [['x', 0.3]], { scale: 0.98, look: FROST_LOOK })) }),
   spinner_frost: (k) => ({ pad: 2, frames: new Frames(8, (i) => frame(sawDisc((i / 8) * (Math.PI / 3)), k, 11, 11, 2, [['x', 0.2]], { scale: 0.98, flip: false, look: FROST_LOOK })) }),
-  rimeGuard: (k) => ({ pad: 3, frames: new Frames(2, (i) => frame(rimeGuard(i * 1.5), k, 12, 8, 3, [['x', 0.35]], { scale: 0.98, look: FROST_LOOK })) }),
+  // The Rime Guard: level, diving, climbing; each with its guns out and
+  // kicked back.
+  rimeGuard: (k) => ({ pad: 3, frames: new Frames(6, (i) => frame(rimeGuard((i % 2) * 1.5), k, 12, 8, 3, [['x', 0.35 + [0, -0.22, 0.22][i >> 1]]], { scale: 0.98, look: FROST_LOOK })) }),
   rimeIced: (k) => ({ pad: 1, frames: new Frames(4, (i) => icedGuard(k, i)) }),
-  cryoLayer: (k) => ({ pad: 3, frames: new Frames(2, (i) => frame(oreHauler(i ? 0 : 1), k, 16, 9, 3, [['x', 0.3]], { scale: 0.95, look: FROST_LOOK })) }),
+  // The ore hauler: a mine in its claws, just let go, the next one coming.
+  cryoLayer: (k) => ({ pad: 3, frames: new Frames(3, (i) => frame(oreHauler(i ? 0 : 1, i === 2 ? 1 : 0), k, 16, 9, 3, [['x', 0.3]], { scale: 0.95, look: FROST_LOOK })) }),
   // The frost mine, turning slowly; then the same, armed.
   frostMine: (k) => ({ pad: 1, frames: new Frames(8, (i) => frame(frostMine(i >= 4 ? 1 : 0, ((i % 4) / 4) * (Math.PI / 4)), k, 6, 6, 1, [['x', 0.2]], { scale: 0.95, flip: false, look: FROST_LOOK })) }),
   prism: (k) => ({ pad: 2, frames: new Frames(8, (i) => frame(prism((i / 8) * (Math.PI / 3)), k, 9, 9, 2, [['x', 0.25]], { scale: 0.98, flip: false, look: FROST_LOOK })) }),
@@ -430,7 +433,8 @@ function wreckFrames(name, k, n = 12) {
   const looks = { ...(frost ? FROST_LOOK : dust ? DUST_LOOK : BELT_LIGHT), mats: frost ? (alive ? FROST : CHARRED.frost) : name === 'player' ? CHARRED.ship : name === 'weaver' ? INVADER : name === 'weaver_rust' ? DUST : dust ? CHARRED.dust : CHARRED.invader, flat: alive ? ['eye', 'tooth'] : [] };
   const out = [];
   for (let pi = 0; pi < count; pi++) {
-    out.push({ size, frames: new Frames(n, (i) => renderModel(parts()[pi], { w: size, h: size, k, scale: name === 'player' ? 0.84 : 0.95, cx: size / 2, cy: size / 2, spin: [['x', TILT + pi], ['z', (i / n) * Math.PI * 2]], flip: name !== 'player' }, looks)) });
+    out.push({ size, frames: new Frames(n, (i) => renderModel(parts()[pi], { w: size, h: size, k, scale: name === 'player' ? 0.84 : 0.95, cx: size / 2, cy: size / 2, spin: [['x', TILT + pi], ['z', (i / n) * Math.PI * 2]], flip: name !== 'player', noFlash: true }, looks)) // (a wreck never blinks: no pale copy)
+    });
   }
   return out;
 }
