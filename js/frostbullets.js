@@ -1,5 +1,5 @@
-import { PAL } from './config.js?v=0.54.0';
-import { HEADINGS, frames, capsule, disc, oval, poly } from './bullets.js?v=0.54.0';
+import { PAL } from './config.js?v=0.55.0';
+import { HEADINGS, frames, capsule, disc, oval, poly } from './bullets.js?v=0.55.0';
 
 // Frostring's bullets and warnings in the new look (level 3's redesign, step
 // 3): the Ice Harvesters are miners, so they throw their tools at you (level
@@ -29,9 +29,10 @@ export const FROST_LIGHT = { drifter: 'pale', weaver: 'red', gunner: 'pale', see
 export const FROST_SPUN = { gunner: 4, spinner: 8, rimeIced: 8, prismShard: 4 };
 export const FROST_FLICKER = { drifter: 3, weaver: 2, sniper: 2 };
 
-export function paintFrost(k) {
+// Each one's pictures at fineness k: functions that paint them, one a bullet.
+function painters(k) {
   return {
-    drifter: frames(k, 16, HEADINGS * 3, (c, j) => {
+    drifter: () => frames(k, 16, HEADINGS * 3, (c, j) => {
       c.rotate(turned(Math.floor(j / 3)));
       const cone = (g, col) => {
         c.fillStyle = col;
@@ -68,7 +69,7 @@ export function paintFrost(k) {
       }
       c.restore();
     }),
-    weaver: frames(
+    weaver: () => frames(
       k, 16, HEADINGS * 2,
       (c, j) => {
         c.rotate(turned(j >> 1));
@@ -92,7 +93,7 @@ export function paintFrost(k) {
       },
       0.8,
     ),
-    gunner: frames(k, 12, 4, (c, i) => {
+    gunner: () => frames(k, 12, 4, (c, i) => {
       const n = 8;
       const blade = (R, r, col, shift = 0) => {
         const pts = [];
@@ -110,7 +111,7 @@ export function paintFrost(k) {
       disc(c, 0, 0, 1.05, '#e09a2a');
       disc(c, 0, 0, 0.5, K);
     }),
-    seeker: frames(
+    seeker: () => frames(
       k, 20, HEADINGS,
       (c, i) => {
         c.rotate(turned(i));
@@ -136,7 +137,7 @@ export function paintFrost(k) {
       },
       0.75,
     ),
-    sniper: frames(
+    sniper: () => frames(
       k, 40, HEADINGS * 2,
       (c, j) => {
         c.rotate(turned(j >> 1));
@@ -170,7 +171,7 @@ export function paintFrost(k) {
       },
       0.7,
     ),
-    spinner: frames(k, 14, 8, (c, i) => {
+    spinner: () => frames(k, 14, 8, (c, i) => {
       c.rotate((i / 8) * TAU);
       // (a thick hooked tooth: its outer edge still hot from the grinding)
       const tooth = (g, col) => {
@@ -196,7 +197,7 @@ export function paintFrost(k) {
       c.restore();
       disc(c, -0.5, 0.6, 0.65, K); // (its bolt hole)
     }),
-    rimeIced: frames(k, 18, 8, (c, i) => {
+    rimeIced: () => frames(k, 18, 8, (c, i) => {
       c.rotate((i / 8) * TAU);
       const stick = (g, col) => { c.fillStyle = col; c.fillRect(-2.7 - g, -1.8 - g, 5.4 + g * 2, 3.6 + g * 2); };
       c.strokeStyle = K;
@@ -225,7 +226,7 @@ export function paintFrost(k) {
       for (let q = 0; q < 4; q++) { const a = (q * TAU) / 4 + (i % 2 ? 0.5 : 0); poly(c, [4.2 + Math.cos(a) * r * 1.5, -1.9 + Math.sin(a) * r * 1.5, 4.2 + Math.cos(a + 1.2) * 0.5, -1.9 + Math.sin(a + 1.2) * 0.5, 4.2 + Math.cos(a - 1.2) * 0.5, -1.9 + Math.sin(a - 1.2) * 0.5], '#ffb04a'); }
       disc(c, 4.2, -1.9, 0.65, '#fffaf0');
     }),
-    prismShard: frames(k, 14, 4, (c, i) => {
+    prismShard: () => frames(k, 14, 4, (c, i) => {
       const g = [0, 0.35, 0.7, 0.35][i];
       const gem = (w, h, col) => poly(c, [0, -h, w, 0, 0, h, -w, 0], col);
       gem(3.5 + E * 1.5, 3.5 + E * 1.5 + g, K);
@@ -238,7 +239,7 @@ export function paintFrost(k) {
       const x = [-1.6, -0.5, 0.6, 1.6][i];
       c.beginPath(); c.moveTo(x - 0.9, 1.4); c.lineTo(x + 0.6, -1.5); c.stroke();
     }),
-    frostMine: frames(
+    frostMine: () => frames(
       k, 16, HEADINGS,
       (c, i) => {
         c.rotate(turned(i));
@@ -326,9 +327,52 @@ export function grindSparks(k, color, wet = false) {
 }
 
 const cache = new Map();
-// Everything above at fineness k (painted the first time it's asked for).
+// Everything above at fineness k: { shots, sparks }, each bullet's pictures
+// painted the first time they're asked for (all of them as Frostring starts,
+// or one at a time during the level-clear screen before it: ahead.js).
 export function frostBullets(k) {
   let a = cache.get(k);
-  if (!a) cache.set(k, (a = { shots: paintFrost(k), sparks: Object.fromEntries(Object.entries(FROST_COLOR).map(([n, col]) => [n, grindSparks(k, col, n === 'weaver')])) }));
+  if (a) return a;
+  const lazy = (list) => {
+    const o = {};
+    for (const [name, paint] of list) {
+      let set = null;
+      Object.defineProperty(o, name, { enumerable: true, get: () => set || (set = paint()) });
+    }
+    return o;
+  };
+  a = {
+    shots: lazy(Object.entries(painters(k))),
+    // (a mine has no sparks: it flashes all over itself)
+    sparks: lazy(Object.entries(FROST_COLOR).filter(([n]) => n !== 'frostMine').map(([n, col]) => [n, () => grindSparks(k, col, n === 'weaver')])),
+  };
+  cache.set(k, a);
   return a;
+}
+// Paints them all, a set at a time (a generator: it pauses between sets).
+export function* frostBulletSteps(k) {
+  const a = frostBullets(k);
+  for (const list of [a.shots, a.sparks]) {
+    for (const name of Object.keys(list)) {
+      void list[name];
+      yield;
+    }
+  }
+}
+
+// Draws a Frostring bullet in the new look (from: the shooter's sprite).
+// Returns false if it isn't one (the Glacier Warden's own shots).
+export function drawFrostBullet(ctx, s, k, snap) {
+  if (!FROST_COLOR[s.from]) return false;
+  const set = frostBullets(k).shots[s.from];
+  const spin = FROST_SPUN[s.from];
+  let f;
+  if (spin) f = set[Math.floor(s.t * 16 + (s.turn ?? (s.turn = Math.random() * spin))) % spin];
+  else {
+    const fl = FROST_FLICKER[s.from] || 1;
+    const h = (Math.round(Math.atan2(s.vy, s.vx) / (TAU / HEADINGS)) + HEADINGS) % HEADINGS;
+    f = set[h * fl + (Math.floor(s.t * (s.from === 'weaver' ? 8 : 20)) % fl)];
+  }
+  ctx.drawImage(f, snap(s.x) - f.width / 2, snap(s.y) - f.height / 2);
+  return true;
 }

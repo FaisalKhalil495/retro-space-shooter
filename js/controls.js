@@ -1,10 +1,10 @@
-import { PAL } from './config.js?v=0.54.0';
-import { clamp } from './util.js?v=0.54.0';
-import { drawTextCentered } from './font.js?v=0.54.0';
-import { crispOf } from './detail.js?v=0.54.0';
-import { stamp } from './stamp.js?v=0.54.0';
-import { buzz, canVibrate, HAPTIC } from './feedback.js?v=0.54.0';
-import { sfx } from './audio.js?v=0.54.0';
+import { PAL } from './config.js?v=0.55.0';
+import { clamp } from './util.js?v=0.55.0';
+import { drawTextCentered } from './font.js?v=0.55.0';
+import { crispOf } from './detail.js?v=0.55.0';
+import { stamp } from './stamp.js?v=0.55.0';
+import { buzz, canVibrate, HAPTIC } from './feedback.js?v=0.55.0';
+import { sfx } from './audio.js?v=0.55.0';
 
 // Console-style touch controls.
 //

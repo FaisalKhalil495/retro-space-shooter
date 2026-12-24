@@ -4051,6 +4051,117 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Frostring's bullets in the new look (v0.55.0): the Ice Harvesters throw
+// their tools. Every picture covers the 3-pixel square that hurts, each of
+// the nine shooters fires its own and shows its own sparks (a mine flashes
+// itself instead), none of it is painted in the middle of play, and the
+// Glacier Warden's icicles stay as they were.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=3&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const F = await import('/js/frostbullets.js' + v);
+    const out = { uncovered: [] };
+    const A = F.frostBullets(4);
+    for (const [name, set] of Object.entries(A.shots)) {
+      set.forEach((pic, i) => {
+        const hi = pic.hi;
+        const k = hi.width / pic.width;
+        const d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data;
+        const c = hi.width / 2;
+        for (let y = Math.round(c - 1.5 * k); y < Math.round(c + 1.5 * k); y++) {
+          for (let x = Math.round(c - 1.5 * k); x < Math.round(c + 1.5 * k); x++) {
+            if (!d[(y * hi.width + x) * 4 + 3] && !out.uncovered.includes(name + i)) out.uncovered.push(name + i);
+          }
+        }
+      });
+    }
+    window.__ember.frozen = true;
+    window.__ember.play();
+    const g = window.__ember.game;
+    const cv = document.createElement('canvas');
+    cv.width = 208;
+    cv.height = 144;
+    const ctx = cv.getContext('2d');
+    const drawn = new Set();
+    const own = new Map();
+    for (const [name, set] of Object.entries(A.shots)) set.forEach((p) => own.set(p, name));
+    for (const [name, set] of Object.entries(A.sparks)) set.forEach((p) => own.set(p, 'sparks:' + name));
+    const inner = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (own.has(img)) drawn.add(own.get(img));
+      return inner.call(this, img, ...a);
+    };
+    const step = (n, draw = 1) => {
+      for (let i = 0; i < n; i++) {
+        g.player.invuln = 1;
+        g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false });
+        if (i % draw === 0) g.draw(ctx, (q) => Math.round(q * 2) / 2);
+      }
+    };
+    out.fired = {};
+    const shooters = { drifter: 'drifter', weaver: 'weaver', gunner: 'gunner', seeker: 'seeker', sniper: 'sniper', spinner: 'spinner', rimeGuard: 'rimeIced', prismShard: 'prismShard', frostMine: 'frostMine' };
+    for (const [type, key] of Object.entries(shooters)) {
+      g.enemies = [];
+      g.enemyShots = [];
+      g.runner.events = [];
+      g.terrain.slabs = [];
+      g.player.x = 30;
+      g.player.y = 70;
+      const mine = type === 'frostMine';
+      const e = g.spawnEnemy(type, mine ? 60 : 160, 70, type === 'prismShard' ? { vy: 20, vx: -14 } : type === 'drifter' ? { shooter: true } : mine ? { vy: 0 } : {});
+      if (type === 'weaver') e.spitAt = 1;
+      for (let i = 0; i < 10 * 60 && !drawn.has(key); i++) {
+        if (!mine) g.player.y = Math.max(16, Math.min(120, e.y + e.h / 2 - g.player.h / 2));
+        step(1);
+      }
+      step(12);
+      out.fired[type] = drawn.has(key);
+    }
+    // the Warden's own icicles: not a mine's horns
+    drawn.clear();
+    g.enemies = [];
+    g.enemyShots = [];
+    g.shooter = null;
+    g.fireShot(150, 60, Math.PI, 80, 'icicle', true);
+    step(3);
+    out.warden = drawn.size === 0;
+    return { ...out, drawn: [...drawn], sparks: null };
+  });
+  // (the sparks, seen while each one charges up)
+  const sparks = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { frostBullets } = await import('/js/frostbullets.js' + v);
+    const A = frostBullets(4);
+    const g = window.__ember.game;
+    const ctx = document.createElement('canvas').getContext('2d');
+    const seen = new Set();
+    const own = new Map();
+    for (const [name, set] of Object.entries(A.sparks)) set.forEach((p) => own.set(p, name));
+    const inner = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (own.has(img)) seen.add(own.get(img));
+      return inner.call(this, img, ...a);
+    };
+    for (const type of ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'rimeGuard', 'prismShard', 'frostMine']) {
+      g.enemies = [];
+      const e = g.spawnEnemy(type, 150, 60, {});
+      e.charge = 1;
+      g.draw(ctx, (q) => q);
+    }
+    return [...seen].sort().join();
+  });
+  const ok = !r.uncovered.length && Object.values(r.fired).every(Boolean) && r.warden && sparks === 'drifter,gunner,prismShard,rimeIced,seeker,sniper,spinner,weaver' && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Frostring's bullets in the new look ${JSON.stringify(r)} ${sparks} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Rust Moon's world in the new look (v0.42.0, the dusk canyon): level 2
 // in the new look draws js/canyon2.js's layers and the new spires, floor
 // and spire shadows; each new spire has exactly today's outline (so it
