@@ -1,9 +1,10 @@
-import { ENEMY_TYPES } from './enemies.js?v=0.54.0';
-import { LEVELS, bossOf } from './levels.js?v=0.54.0';
-import { bulletArt } from './bullets.js?v=0.54.0';
-import { canyonStep } from './canyon2.js?v=0.54.0';
-import { ringStep } from './icering.js?v=0.54.0';
-import { warm } from './models.js?v=0.54.0';
+import { ENEMY_TYPES } from './enemies.js?v=0.55.0';
+import { LEVELS, bossOf } from './levels.js?v=0.55.0';
+import { bulletArt } from './bullets.js?v=0.55.0';
+import { frostBulletSteps } from './frostbullets.js?v=0.55.0';
+import { canyonStep } from './canyon2.js?v=0.55.0';
+import { ringStep } from './icering.js?v=0.55.0';
+import { warm } from './models.js?v=0.55.0';
 
 // The next level's pictures, painted while the level-clear screen is up
 // (v0.52.0, the new look only): starting Rust Moon used to stop the game for
@@ -29,6 +30,8 @@ function* frostring(k) {
   while (ringStep(k)) yield;
   yield;
   yield* ENEMY_TYPES[bossOf(LEVELS[2])].preparing(k);
+  yield;
+  yield* frostBulletSteps(k);
   yield;
   while (warm(k, 6, 3)) yield;
 }

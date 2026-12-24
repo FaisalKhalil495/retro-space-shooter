@@ -908,6 +908,9 @@ rock, pickups reachable) before the first hand-over.
   where a dark part sat on dark space.
 - To prove a redesign didn't change the fight, play old and new with the same
   dice and compare score, hits and positions: they must match exactly.
+- Give each level's bullets one idea in a sentence ("they throw their tools")
+  and check them against the harmless debris flying about: a mine's icicles
+  looked just like the bits of a broken crystal.
 - A new level's pictures must be done by the time the clear screen is tapped
   away: measure it at phone speed (one small piece a frame wasn't enough).
 
