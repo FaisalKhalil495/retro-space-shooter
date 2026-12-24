@@ -1,10 +1,11 @@
-import { VIEW_W, VIEW_H } from './config.js?v=0.51.0';
-import { seeded } from './util.js?v=0.51.0';
-import { rgba } from './detail.js?v=0.51.0';
-import { look } from './look.js?v=0.51.0';
-import { rockMesh, renderModel, hexMix } from './model.js?v=0.51.0';
-import { BELT_LIGHT } from './models.js?v=0.51.0';
-import { softLight } from './fx.js?v=0.51.0';
+import { Strips } from './strips.js?v=0.52.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.52.0';
+import { seeded } from './util.js?v=0.52.0';
+import { rgba } from './detail.js?v=0.52.0';
+import { look } from './look.js?v=0.52.0';
+import { rockMesh, renderModel, hexMix } from './model.js?v=0.52.0';
+import { BELT_LIGHT } from './models.js?v=0.52.0';
+import { softLight } from './fx.js?v=0.52.0';
 
 // The Outer Belt in the new look (the look sample, after v0.37.0): seven
 // layers that move at different speeds, so space has depth:
@@ -149,6 +150,7 @@ export class Belt2 {
   constructor() {
     const r = seeded(20260);
     this.r = r;
+    this.slow = new Strips();
     this.t = 0;
     this.cloudX = 0;
     this.sunX = VIEW_W * 0.78;
@@ -232,24 +234,24 @@ export class Belt2 {
   // the planetoid) hardly move, so they're painted into one screen-sized
   // picture only every sixth frame; copying that picture each frame costs
   // a slow phone far less than painting them all again.
-  paintFar(c, sc, S) {
-    const x = c.getContext('2d');
-    x.setTransform(sc, 0, 0, sc, 0, 0);
+  // at: where each of them is (see farState).
+  paintFar(x, sc, S, at) {
+    x.save();
+    x.scale(sc, sc);
     x.imageSmoothingEnabled = false;
     const snap = (v) => Math.round(v * sc) / sc;
     const put = (pic, px, py) => x.drawImage(pic.hi, px, py, pic.width, pic.height);
     const C = makeCloud();
-    const cx = snap(this.cloudX);
+    const cx = snap(at.cloudX);
     x.drawImage(C, -cx, 0, VIEW_W * 2, VIEW_H);
     x.drawImage(C, VIEW_W * 2 - cx, 0, VIEW_W * 2, VIEW_H);
     const z = Math.max(1, Math.round(look.k / 2.5)) / look.k;
-    for (const s of this.stars) {
-      if (s.layer.speed > 4) continue;
+    for (const s of at.stars) {
       x.fillStyle = s.layer.color;
       x.fillRect(snap(s.x), snap(s.y), s.layer.speed > 3 ? 0.5 : z, s.layer.speed > 3 ? 0.5 : z);
     }
     // The sun: a hot disc, and warm light spreading from it.
-    const sx = snap(this.sunX);
+    const sx = snap(at.sunX);
     const sy = 27;
     x.globalCompositeOperation = 'lighter';
     const L = sunLight(sc);
@@ -267,34 +269,29 @@ export class Belt2 {
     x.beginPath();
     x.arc(sx, sy, 5, 0, Math.PI * 2);
     x.fill();
-    if (this.planetA <= 0) return;
-    x.globalAlpha = this.planetA;
-    const px = snap(this.planetX);
+    if (at.planetA <= 0) {
+      x.restore();
+      return;
+    }
+    x.globalAlpha = at.planetA;
+    const px = snap(at.planetX);
     put(S.planet, px, 66);
     S.chunks.forEach((ch, i) => {
-      const drift = this.t * (0.25 + i * 0.08);
+      const drift = at.t * (0.25 + i * 0.08);
       put(ch, snap(px + 60 + i * 9 + drift + Math.sin(i * 2.3) * 6), snap(60 + i * 5.5 + Math.cos(i * 1.7) * 9 - drift * 0.4));
     });
-    x.globalAlpha = 1;
+    x.restore();
+  }
+  farState() {
+    return { cloudX: this.cloudX, sunX: this.sunX, planetA: this.planetA, planetX: this.planetX, t: this.t, stars: this.stars.filter((s) => s.layer.speed <= 4).map((s) => ({ x: s.x, y: s.y, layer: s.layer })) };
   }
 
   // Everything behind the fight.
   draw(ctx, snap) {
     const S = scenery(look.k);
-    const sc = ctx.getTransform().a; // screen pixels per game pixel
-    const W = Math.round(VIEW_W * sc);
-    const H = Math.round(VIEW_H * sc);
-    if (!this.farPic || this.farPic.width !== W || this.farPic.height !== H) {
-      this.farPic = document.createElement('canvas');
-      this.farPic.width = W;
-      this.farPic.height = H;
-      this.farAge = 99;
-    }
-    if (++this.farAge >= 6) {
-      this.farAge = 0;
-      this.paintFar(this.farPic, sc, S);
-    }
-    ctx.drawImage(this.farPic, 0, 0, VIEW_W, VIEW_H);
+    const m = ctx.getTransform();
+    const sc = m.a; // screen pixels per game pixel
+    this.slow.draw(ctx, Math.round(VIEW_W * sc), Math.round(VIEW_H * sc), Math.round(m.e), Math.round(m.f), S, () => this.farState(), (x, at) => this.paintFar(x, sc, S, at));
     // The near stars (some twinkle), drawn fresh each frame.
     for (const s of this.stars) {
       if (s.layer.speed <= 4) continue;

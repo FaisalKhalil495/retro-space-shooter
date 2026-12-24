@@ -1,29 +1,31 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.51.0';
-import { SPRITES } from './sprites.js?v=0.51.0';
-import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.51.0';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.51.0';
-import { Background } from './background.js?v=0.51.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.51.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.51.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.51.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.51.0';
-import { sfx } from './audio.js?v=0.51.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.51.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.51.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.51.0';
-import { Blasts } from './blasts.js?v=0.51.0';
-import { Speech } from './speech.js?v=0.51.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.51.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.51.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.51.0';
-import { look, isNew } from './look.js?v=0.51.0';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.51.0';
-import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.51.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.51.0';
-import { drawCrawlerShot } from './crawlergear.js?v=0.51.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.51.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.51.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.51.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.52.0';
+import { SPRITES } from './sprites.js?v=0.52.0';
+import { ENEMY_TYPES, SHELL_TIME } from './enemies.js?v=0.52.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.52.0';
+import { Background } from './background.js?v=0.52.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.52.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.52.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.52.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.52.0';
+import { sfx } from './audio.js?v=0.52.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.52.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.52.0';
+import { stamp } from './stamp.js?v=0.52.0';
+import { paintAhead } from './ahead.js?v=0.52.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.52.0';
+import { Blasts } from './blasts.js?v=0.52.0';
+import { Speech } from './speech.js?v=0.52.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.52.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.52.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.52.0';
+import { look, isNew } from './look.js?v=0.52.0';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.52.0';
+import { art, wreckArt, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.52.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.52.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.52.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.52.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.52.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.52.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -45,8 +47,9 @@ const FIRST_SUPPLY = 3; // the first one comes early
 const SMART_POD = { color: PAL.cream, light: '#ffffff' }; // white light on a survival supply pod
 
 // Things the game says when you die. Adults-only humour, as agreed.
-const DEATH_LINES = [
-  'SPLATTERED ACROSS THE BELT',
+const DEATH_PLACE = { 1: 'BELT', 2: 'MOON', 3: 'RING', 4: 'SNOW' };
+const deathLines = (level) => [
+  `SPLATTERED ACROSS THE ${DEATH_PLACE[level] || 'SKY'}`,
   'WHAT A FUCKING MESS',
   'SPACE MEAT',
   'THAT LOOKED PAINFUL AS HELL',
@@ -93,6 +96,15 @@ const RUST_LAMPS = {
   raider: ['back', 6, 'warm', 0.45, 0.5],
   turret: ['core', 9, 'amber', 0.5],
 };
+
+// Your ship's bolt in the new look: a long tapering tail of light, a hot
+// head (from its front edge: 5 pixels of tail behind it).
+function paintBolt(c) {
+  for (const [color, x, y, w, h] of [['rgba(227,168,87,0.35)', 0, 0.5, 6, 1], ['#e3a857', 4, 0.25, 4, 1.5], ['#ffe2a6', 7, 0, 4.5, 2], ['#fffaf0', 8.5, 0.5, 3, 1]]) {
+    c.fillStyle = color;
+    c.fillRect(x, y, w, h);
+  }
+}
 
 export class Game {
   constructor({ startAt = 0, level = 1 } = {}) {
@@ -1281,7 +1293,7 @@ export class Game {
     const byBoss = source && (source.byBoss || (source.T && source.T.boss));
     // Only a boss that's on screen and alive gets to gloat.
     const bossTalks = byBoss && this.boss && this.boss.mode !== 'dying' && this.bossOnScreen();
-    const lines = bossTalks ? this.boss.T.killLines : DEATH_LINES;
+    const lines = bossTalks ? this.boss.T.killLines : deathLines(this.level.number);
     this.quip = lines[Math.floor(this.rand() * lines.length)];
     this.shake = 5;
     buzz(HAPTIC.hurt);
@@ -1334,6 +1346,7 @@ export class Game {
     // of theirs are painted then, only the supply pod's)
     if (isNew() && this.level.number === 2) warm(look.k, this.time < 1.8 ? 9 : 2.5, this.reachedBoss || this.startAt === 'boss' ? 'boss' : 2);
     if (this.showFirst.length) this.handOver(ctx);
+    if (isNew() && this.state === 'clear' && this.stateTimer > 0.6) paintAhead(this.level.number + 1, look.k); // (the next level's pictures, while there's time)
     if (isNew() && this.level.number === 1) {
       // Rockjaw's big pictures are painted a slice at a time: once the
       // enemies' pictures are done, or sooner once his warning has started.
@@ -1515,19 +1528,13 @@ export class Game {
     this.drawPlayer(ctx, snap);
     this.powerups.draw(ctx, snap);
 
+    const boltAt = fresh && this.bullets.length ? crispOf(ctx) : null;
     for (const b of this.bullets) {
       const x = snap(b.x);
       const y = snap(b.y);
       if (fresh) {
-        // The new look's bolt: a long tapering tail of light, a hot head.
-        ctx.fillStyle = 'rgba(227,168,87,0.35)';
-        ctx.fillRect(x - 5, y + 0.5, 6, 1);
-        ctx.fillStyle = '#e3a857';
-        ctx.fillRect(x - 1, y + 0.25, 4, 1.5);
-        ctx.fillStyle = '#ffe2a6';
-        ctx.fillRect(x + 2, y, 4.5, 2);
-        ctx.fillStyle = '#fffaf0';
-        ctx.fillRect(x + 3.5, y + 0.5, 3, 1);
+        // (one picture: dozens fly at once)
+        stamp(ctx, boltAt, 'bolt', x - 5, y, 11.5, 2, paintBolt);
         this.fx.glow(b.x + 4, b.y + 1, 7, 'amber', 0.5);
         continue;
       }

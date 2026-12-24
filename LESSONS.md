@@ -853,6 +853,30 @@ rock, pickups reachable) before the first hand-over.
   one with the fewest openings. Put weak spots where the danger isn't (high
   while the ground erupts). Changing openings leaves the difficulty alone.
 
+**Step 5, finishing (v0.52.0)**
+- The owner turned down the brighter enemy edges ("I can see the enemies
+  clearly"). My contrast numbers said all ten were weak; the owner's eyes
+  on the real phone said otherwise. The before-and-after picture cost little
+  and saved a change nobody wanted: always show, then build.
+- Look at frame times in order, not just averages: "every sixth frame is
+  twice as long" jumped out of a sorted list of times and named its own
+  cause. A browser paints a canvas when it's first *used*, so splitting work
+  between frames only helps if each piece is used in its own frame.
+- The level-clear screen is free time: paint the next level there.
+- Play every join of a level and photograph it: that's how the Belt's death
+  line turned up on the moon.
+
+#### Level 2's redesign, finished (v0.40.0 → v0.52.0) — retrospective
+- Enemies, bullets and world each took one picture sheet and one or two
+  tries. The boss took most of the time: three redesigns, a new boss traced
+  from a painting, our own version of it, then back to the Siege Crawler
+  improved. What the owner wanted was the boss they knew, better. For a
+  redraw, always include "today's one, improved" among the choices.
+- AI paintings are for inspiration only: never trace them into the game.
+- Fights are best tuned from what the owner feels ("a pain in the ass",
+  "not targeting me") turned into something measurable (how often it can be
+  hurt, blocks lost a minute, whether standing still is hit), then checked.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

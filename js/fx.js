@@ -1,7 +1,7 @@
-import { look } from './look.js?v=0.51.0';
-import { save } from './save.js?v=0.51.0';
-import { rgba, crispOf } from './detail.js?v=0.51.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.51.0';
+import { look } from './look.js?v=0.52.0';
+import { save } from './save.js?v=0.52.0';
+import { rgba, crispOf } from './detail.js?v=0.52.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.52.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -62,7 +62,7 @@ function discSprite(r, color, k) {
   list[r] = c;
   return c;
 }
-const CROWD = 110; // (this many puffs of fire and smoke at once is a crowd)
+const CROWD = 80; // (this many puffs of fire and smoke at once is a crowd)
 // (v0.48.0) The discs blasts, smoke and dust are made of, all in one
 // picture: every size up to SHEET_R sharp pixels in every colour the game's
 // fire, smoke and dust use. They used to be painted one by one the first
@@ -133,7 +133,7 @@ function lightSprite(name, px) {
   while (level < 4 && 32 << level < px) level++;
   return set[level] || (set[level] = softLight(LIGHTS[name], 32 << level));
 }
-const LIGHT_BUDGET = 0.8; // (screens' worth of fading light at most, a little less with Effects: Low; see drawLights)
+const LIGHT_BUDGET = 0.55; // (screens' worth of fading light at most, a little less with Effects: Low; see drawLights)
 // Keep only the items that pass, without making a new list every step.
 function keep(list, test) {
   let n = 0;
@@ -217,7 +217,7 @@ export class Fx {
     const rnd = Math.random;
     // (in the thick of it, a line of flak or a crowd going up, each small
     // blast gets fewer pieces: they'd only cover each other)
-    const Q = this.share * (size < 0.7 && this.blobs.length > CROWD ? 0.6 : 1);
+    const Q = this.share * (size < 0.7 && this.blobs.length > CROWD ? 0.55 : 1);
     this.flash(x, y, R * 4.6, 'hot', 0.95, 0.1 + size * 0.05);
     this.flash(x, y, R * 5.6, 'warm', 0.6, 0.45 + size * 0.25);
     // The fireball: blobs thrown outwards that slow, cool and turn to smoke.
@@ -339,7 +339,7 @@ export class Fx {
       b.vy = b.vy * drag - (b.t > b.fire ? 5 * dt : 0); // (smoke lifts a little)
     }
     keep(this.blobs, (b) => b.t < b.fire + b.smoke);
-    const most = Math.round(140 + 120 * this.q); // (fewer while a phone struggles: the oldest go first)
+    const most = Math.round(110 + 90 * this.q); // (fewer while a phone struggles: the oldest go first)
     if (this.blobs.length > most) this.blobs.splice(0, this.blobs.length - most);
 
     for (const s of this.sparks) {

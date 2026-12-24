@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.51.0';
-import { sfx } from './audio.js?v=0.51.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.51.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.51.0';
-import { METAL, MOLTEN } from './gore.js?v=0.51.0';
-import { GROUND_SPEED } from './terrain.js?v=0.51.0';
-import { drawText } from './font.js?v=0.51.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.52.0';
+import { sfx } from './audio.js?v=0.52.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.52.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.52.0';
+import { METAL, MOLTEN } from './gore.js?v=0.52.0';
+import { GROUND_SPEED } from './terrain.js?v=0.52.0';
+import { drawText } from './font.js?v=0.52.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.51.0';
-import * as NEW from './crawlerart2.js?v=0.51.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.51.0';
-import { look, isNew } from './look.js?v=0.51.0';
+} from './crawlerart.js?v=0.52.0';
+import * as NEW from './crawlerart2.js?v=0.52.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.52.0';
+import { look, isNew } from './look.js?v=0.52.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -690,10 +690,17 @@ export const SIEGE_CRAWLER_TYPE = {
 
   // Its new-look pictures are painted as Rust Moon starts, never mid-game.
   prepare() {
-    if (!isNew()) return;
-    for (let st = 0; st < 3; st++) NEW.crawlerBody(st, look.k, TAKE);
-    gear(look.k); // (its drones, mines, shells, dust and spikes)
-    NEW.movingParts(look.k); // (its legs, core, cannon and shadow)
+    if (isNew()) for (const _ of this.preparing(look.k));
+  },
+  // The same a piece at a time (see ahead.js).
+  *preparing(k) {
+    for (let st = 0; st < 3; st++) {
+      NEW.crawlerBody(st, k, TAKE);
+      yield;
+    }
+    gear(k); // (its drones, mines, shells, dust and spikes)
+    yield;
+    NEW.movingParts(k); // (its legs, core, cannon and shadow)
   },
   // Everything its fight is about to need, handed to the graphics chip a
   // little at a time during the warning and at each stage break (a big

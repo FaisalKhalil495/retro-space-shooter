@@ -3997,6 +3997,105 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Smooth going (v0.52.0, the new look): the slow far layers of levels 1 and
+// 2 are repainted a strip a frame, never more, and the strips fit together
+// exactly; Rust Moon's canyon, bullets, boss and enemies are painted during
+// level 1's clear screen, so nothing is left to paint as it starts; and what
+// the game says when you die names the world you're on.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto(base + '?level=1&look=4');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    window.__ember.frozen = true;
+    window.__ember.play();
+    window.requestAnimationFrame = () => 0; // (the live screen stops: only the drawing below counts)
+    await new Promise((d) => setTimeout(d, 200));
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const [{ useDetail }, { Strips }, M] = await Promise.all(['detail', 'strips', 'model'].map((n) => import(`/js/${n}.js${v}`)));
+    const g = window.__ember.game;
+    const S = 8; // (a whole number of screen pixels for each of the art's: at others, which side a pixel on the line falls is a matter of rounding)
+    const cv = document.createElement('canvas');
+    cv.width = 208 * S;
+    cv.height = 144 * S;
+    const c = useDetail(cv.getContext('2d', { alpha: false }));
+    const idle = { dx: 0, dy: 0, fire: false, special: false, tap: false };
+    let painted = 0;
+    let paint = null;
+    const strip = Strips.prototype.strip;
+    Strips.prototype.strip = function (s, p) { painted++; paint = p; return strip.call(this, s, p); };
+    const frame = () => {
+      g.player.invuln = 1;
+      g.update(1 / 60, idle);
+      painted = 0;
+      c.setTransform(S, 0, 0, S, 0, 0);
+      c.imageSmoothingEnabled = false;
+      g.draw(c, (n) => Math.round(n * S) / S);
+      return painted;
+    };
+    const out = { most: [], misfit: [] };
+    const strips = () => {
+      for (let i = 0; i < 9; i++) frame(); // (part way through the next set)
+      let most = 0;
+      for (let i = 0; i < 40; i++) most = Math.max(most, frame());
+      out.most.push(most);
+      // a set just finished against the same thing painted in one go
+      const slow = (g.bg.b2 || g.bg.c2).slow;
+      while (slow.age !== 5) frame();
+      const whole = document.createElement('canvas');
+      whole.width = slow.W;
+      whole.height = slow.H;
+      const w = whole.getContext('2d', { alpha: false });
+      paint(w, slow.at);
+      let bad = 0;
+      for (const s of slow.next) {
+        const a = s.x.getImageData(0, 0, slow.W, s.pic.height).data;
+        const b = w.getImageData(0, s.y, slow.W, s.pic.height).data;
+        for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) bad++;
+      }
+      out.misfit.push(bad);
+    };
+    strips();
+    // level 1's clear screen: 6 seconds of it
+    g.enemies.length = 0;
+    g.levelClear();
+    for (let i = 0; i < 360; i++) frame();
+    out.clear = g.state;
+    const b0 = M.bakeCount();
+    let made = 0;
+    const make = document.createElement.bind(document);
+    document.createElement = (t, ...a) => { if (t === 'canvas') made++; return make(t, ...a); };
+    g.nextLevel();
+    out.madeAtStart = made; // (a few of the score bar's, the background's own)
+    for (let i = 0; i < 60; i++) frame();
+    document.createElement = make;
+    out.bakes = M.bakeCount() - b0;
+    out.level = g.level.number;
+    strips();
+    // what it says
+    const said = new Set();
+    for (let i = 0; i < 80; i++) {
+      g.state = 'playing';
+      g.lives = 3;
+      g.boss = null;
+      g.killPlayer();
+      said.add(g.quip);
+      g.player.invuln = 0;
+      g.health = 5;
+    }
+    out.belt = [...said].filter((q) => /BELT/.test(q)).length;
+    out.moon = [...said].filter((q) => /MOON/.test(q)).length;
+    return out;
+  });
+  const ok = r.most.join() === '1,1' && r.misfit.join() === '0,0' && r.clear === 'clear' && r.level === 2 && r.bakes === 0 && r.madeAtStart < 25 && r.belt === 0 && r.moon === 1 && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  smooth going in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses
