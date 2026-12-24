@@ -1,17 +1,17 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.48.0';
-import { sfx } from './audio.js?v=0.48.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.48.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.48.0';
-import { METAL, MOLTEN } from './gore.js?v=0.48.0';
-import { GROUND_SPEED } from './terrain.js?v=0.48.0';
-import { drawText } from './font.js?v=0.48.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.49.0';
+import { sfx } from './audio.js?v=0.49.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.49.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.49.0';
+import { METAL, MOLTEN } from './gore.js?v=0.49.0';
+import { GROUND_SPEED } from './terrain.js?v=0.49.0';
+import { drawText } from './font.js?v=0.49.0';
 import {
   CRAWLER, CRAWLER_W, CRAWLER_H, PIVOT, CORE, MORTAR_RACK, FLAK_GUNS, DRONE_BAY, MINE_HATCH, SLIT,
   drawLegs, drawBarrel, drawCore,
-} from './crawlerart.js?v=0.48.0';
-import * as NEW from './crawlerart2.js?v=0.48.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamEdges } from './crawlergear.js?v=0.48.0';
-import { look, isNew } from './look.js?v=0.48.0';
+} from './crawlerart.js?v=0.49.0';
+import * as NEW from './crawlerart2.js?v=0.49.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamHalf } from './crawlergear.js?v=0.49.0';
+import { look, isNew } from './look.js?v=0.49.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
 //
@@ -36,6 +36,22 @@ const BARREL = 18; // barrel length
 const MISSILE_LIGHT = 0.6; // a missile's motor lights this long after launch
 const MISSILE_COMMIT = 58; // how near it stops turning
 const BEAM_TIME = 1.4; // how long its furnace beam burns
+const BEAM_LOCK = 0.65; // its aim holds still this long before the fire comes
+const BEAM_TURN = [0, 0.3, 0.3, 0.36]; // how fast it swings after you, radians a second (by stage)
+// Its aim: an angle from straight left, going up. From a little into the
+// ground to nearly straight up.
+const BEAM_LOW = -0.2;
+const BEAM_HIGH = 1.35;
+const beamAim = (c, x, y) => clamp(Math.atan2(c.y - y, Math.max(1, c.x - x)), BEAM_LOW, BEAM_HIGH);
+// Is any of the box b in the fire coming out of c along ang?
+function inBeam(c, ang, b) {
+  const dx = b.x + b.w / 2 - c.x;
+  const dy = b.y + b.h / 2 - c.y;
+  const cos = Math.cos(ang), sin = Math.sin(ang);
+  const along = -dx * cos - dy * sin;
+  const across = Math.abs(dx * sin - dy * cos);
+  return along > 0 && across < beamHalf(along) + (b.w / 2) * Math.abs(sin) + (b.h / 2) * Math.abs(cos);
+}
 const DRONE_GAP = 15; // between the heights its drones hover at
 const FLAK_R = 7; // how far a flak burst reaches
 const MOVESETS = [
@@ -471,37 +487,50 @@ const ATTACKS = {
     return a.n >= n && a.t > 0.6 + n * 0.3 + 0.8;
   },
 
-  // Furnace beam: it digs in, its plates open and its core draws in fire
-  // (two dotted lines show what the beam will fill: from its core to the
-  // left edge, widening down to the ground), then a torrent of fire pours
-  // along the ground. Get above it. Its core stays open a while after,
-  // overheated: that's your chance (and before, if you dare).
+  // Furnace beam (v0.49.0: aimed; owner: it always fired "at the one
+  // point"): it digs in, its plates open and its core draws in fire. Two
+  // dotted lines show the slice the fire will fill: they follow you, a
+  // little ahead of where you're flying, then lock and flash. Then fire
+  // pours out along them and keeps swinging after you as it burns, slower
+  // than you can fly, so there's always a way out of it. Its core stays
+  // open a while after, overheated: that's your chance.
   furnace(e, a, dt, g) {
-    const warn = e.phase === 3 ? 0.95 : 1.1;
+    const warn = e.phase === 3 ? 1.15 : 1.3;
     const c = core(e);
+    const pc = g.playerCenter();
+    const LEAD = 0.25;
     if (!a.started) {
       a.started = true;
+      a.ang = beamAim(c, pc.x, pc.y);
+      a.turn = 0;
       e.hatchTarget = 1;
       sfx.inhale(warn);
       sfx.charge(warn);
     }
-    e.furnace = { t: a.t, warn, on: a.t >= warn && a.t < warn + BEAM_TIME, power: clamp((a.t - warn) / 0.1, 0, 1) * clamp((warn + BEAM_TIME - a.t) / 0.15, 0, 1) };
-    e.wobble = a.t < warn ? 0.6 : e.furnace.on ? 1 : 0;
-    if (e.furnace.on) {
+    const on = a.t >= warn && a.t < warn + BEAM_TIME;
+    const locked = a.t >= warn - BEAM_LOCK;
+    if (!locked) {
+      const want = beamAim(c, pc.x + e.pvx * LEAD, clamp(pc.y + e.pvy * LEAD, HUD_H, g.terrain.floorY));
+      a.ang += clamp(want - a.ang, -4 * dt, 4 * dt);
+    } else if (!a.locked) {
+      a.locked = true;
+      sfx.tick();
+    } else if (on) {
+      // (it takes a moment to get swinging, and to swing back)
+      const want = clamp((beamAim(c, pc.x, pc.y) - a.ang) * 6, -1, 1) * BEAM_TURN[e.phase];
+      a.turn += clamp(want - a.turn, -1.2 * dt, 1.2 * dt);
+      a.ang = clamp(a.ang + a.turn * dt, BEAM_LOW, BEAM_HIGH);
+    }
+    e.furnace = { t: a.t, warn, on, locked, ang: a.ang, power: clamp((a.t - warn) / 0.1, 0, 1) * clamp((warn + BEAM_TIME - a.t) / 0.15, 0, 1) };
+    e.wobble = a.t < warn ? 0.6 : on ? 1 : 0;
+    if (on) {
       if (!a.fired) {
         a.fired = true;
         sfx.fire(BEAM_TIME);
         sfx.cannon();
       }
       g.shake = Math.max(g.shake, 2);
-      if (g.playerVulnerable() && e.furnace.power > 0.5) {
-        const b = g.playerHitbox();
-        const d = c.x - (b.x + b.w / 2);
-        if (d > 0) {
-          const [top, bottom] = beamEdges(d);
-          if (b.y + b.h > c.y + top && b.y < c.y + bottom) g.hurtPlayer(2, e);
-        }
-      }
+      if (g.playerVulnerable() && e.furnace.power > 0.5 && inBeam(c, a.ang, g.playerHitbox())) g.hurtPlayer(2, e);
     }
     if (a.t > warn + BEAM_TIME + 1.4) {
       e.hatchTarget = 0;

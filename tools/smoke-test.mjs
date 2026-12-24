@@ -2954,7 +2954,9 @@ for (const phone of PHONES) {
 // every round turns up, and never three rounds in a row keep its core shut;
 // the new attacks warn, and a pilot who reacts 0.3 s late can get clear of
 // them from anywhere, while one who does nothing is hit; jumping up never
-// hurts; and nowhere is safe within 25 s of stage 3.
+// hurts; and nowhere is safe within 25 s of stage 3. (v0.49.0) The furnace's
+// fire finds a ship anywhere in front of it, standing still or flying
+// straight on, and can be dodged from anywhere once its lines lock.
 {
   const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
   const errs = [];
@@ -3042,14 +3044,43 @@ for (const phone of PHONES) {
       if (s.stage === 'lock' || s.stage === 'down') return p.x + 9.5 < s.x + 38 ? [p.x + 14 > s.x + 2 ? -1 : 0, 0] : [p.x + 5 < s.x + 74 ? 1 : 0, 0];
       return [0, 0];
     };
-    const climb = (s, p) => [0, s.f && s.f.t < s.f.warn + 1.4 && p.y > 74 ? -1 : 0];
+    // (v0.49.0) the furnace's fire is aimed at you and swings after you:
+    // once its lines lock, this pilot tries flying each way for the rest of
+    // it and takes the one that keeps furthest out.
+    let held = [0, 0], hold = 0;
+    const flee = (s) => {
+      if (!s.f || !s.f.locked || s.f.t > s.f.warn + 1.4) return [0, 0];
+      if (hold-- > 0) return held;
+      hold = 6;
+      const c = g.playerCenter();
+      const cx = s.x + 12, cy = g.terrain.floorY - 24;
+      let best = -1e9;
+      for (const d of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const n = Math.hypot(...d) || 1;
+        let { x, y } = c, ang = s.f.ang, near = 20;
+        for (let t = s.f.t + 0.3; t < s.f.warn + 1.4; t += 0.05) {
+          x = Math.max(9, Math.min(199, x + (d[0] / n) * 4));
+          y = Math.max(15, Math.min(124, y + (d[1] / n) * 4));
+          if (t < s.f.warn) continue;
+          ang += Math.max(-0.018, Math.min(0.018, Math.atan2(cy - y, Math.max(1, cx - x)) - ang));
+          const dx = x - cx, dy = y - cy;
+          const along = -dx * Math.cos(ang) - dy * Math.sin(ang);
+          near = Math.min(near, along > 0 ? Math.abs(dx * Math.sin(ang) - dy * Math.cos(ang)) - 11 - along * 0.08 : 20);
+        }
+        if (near > best) { best = near; held = d; }
+      }
+      return held;
+    };
+    const fires = [];
+    for (const x of [4, 25, 45, 60]) for (const y of [14, 45, 80, 115]) fires.push([x, y]);
     const still = () => [0, 0];
     out.hit.leapDodged = spots.filter(([x, y]) => pilot('leap', 3, x, y, leap, 4.2)).length;
     // (at the very edges there's a gap beside it, on purpose, and jumping up
     // shoves a ship at 160 into the right-hand one)
     out.hit.leapStill = spots.filter(([x, y]) => x >= 30 && x <= 120 && !pilot('leap', 3, x, y, still, 4.2)).length; // (not hit)
-    out.hit.beamDodged = spots.filter(([x]) => x < 100).map(([x]) => pilot('furnace', 3, x, 118, climb, 4)).filter(Boolean).length;
-    out.hit.beamStill = [4, 30, 60, 90].filter((x) => !pilot('furnace', 3, x, 118, still, 4)).length;
+    out.hit.beamDodged = fires.filter(([x, y]) => { hold = 0; return pilot('furnace', 3, x, y, flee, 4); }).length;
+    out.hit.beamStill = fires.filter(([x, y]) => !pilot('furnace', 3, x, y, still, 4)).length;
+    out.hit.beamMoving = [[0, -1], [0, 1], [-1, 0]].filter((d) => fires.some(([x, y]) => !pilot('furnace', 3, x, y, () => d, 4))).length; // (flying straight on is no way out)
     pilot('furnace', 3, 40, 118, still, 4);
     out.beamWarn = +when.toFixed(2);
     pilot('missiles', 2, 40, 60, still, 6);
@@ -3090,7 +3121,7 @@ for (const phone of PHONES) {
   const A = r.alone;
   const ok = oldHp === 210 && A[1].most === 1 && A[2].most === 2 && A[3].most === 2 && Math.min(A[2].gap, A[3].gap) >= 0.99 &&
     A[1].rounds === 3 && A[2].rounds >= 7 && A[3].rounds >= 8 && [1, 2, 3].every((n) => A[n].shut <= 2) &&
-    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 &&
+    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 && r.hit.beamMoving === 0 &&
     r.beamWarn >= 0.9 && r.missileWarn >= 1 && r.missileHit > 0 && r.missiles === 3 && r.missilesLeft === 0 &&
     r.jumpHurt === 0 && r.broke && Object.values(r.safe).every((n) => n > 0) && errs.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler's harder fight ${JSON.stringify({ oldHp, ...r })} ${errs.join(' ')}`);
