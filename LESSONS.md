@@ -890,6 +890,16 @@ rock, pickups reachable) before the first hand-over.
 - Odd-shaped things need odd-shaped hit areas: test what's drawn against
   what hurts, and that walls have no holes.
 
+- Frostring's enemies, first round: four complete sets of nine, all turned
+  down ("They all suck. You don't need to copy the original"). Each kept
+  the old nine shapes in the old little boxes with new paint, so none felt
+  new. For a redesign start from an idea and a bold outline, not from the
+  old sprite; and settle the style with a few enemies per idea before
+  drawing a whole army.
+- `tools/look/sculpt.mjs` (shapes described by distances, lit pixel by
+  pixel) draws far richer creatures and blades than the triangle models at
+  the same size. Too slow for a phone: bake its pictures into a file.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per
