@@ -10,7 +10,7 @@ import {
   drawLegs, drawBarrel, drawCore,
 } from './crawlerart.js?v=0.46.0';
 import * as NEW from './crawlerart2.js?v=0.46.0';
-import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag } from './crawlergear.js?v=0.46.0';
+import { gear, drawDrone, drawMine, drawWave, drawSpike, drawCrack, drawCrackTag, drawMissile, drawFurnace, drawFurnaceCharge, drawLeapShadow, beamEdges } from './crawlergear.js?v=0.46.0';
 import { look, isNew } from './look.js?v=0.46.0';
 
 // THE SIEGE CRAWLER · THE WALKING FORTRESS — boss of Rust Moon.
@@ -33,6 +33,8 @@ const IDLE = [0, 1.1, 0.8, 0.55];
 const HOME_X = VIEW_W - CRAWLER_W - 6;
 const LEFT_LIMIT = [0, 74, 56, 44];
 const BARREL = 18; // barrel length
+const MISSILE_LIGHT = 0.6; // a missile's motor lights this long after launch
+const BEAM_TIME = 1.4; // how long its furnace beam burns
 const DRONE_GAP = 15; // between the heights its drones hover at
 const FLAK_R = 7; // how far a flak burst reaches
 const MOVESETS = [
@@ -373,6 +375,147 @@ const ATTACKS = {
     return false;
   },
 
+  // ---- the harder fight (the new look; owner, after v0.46.0) ----
+  // Homing missiles: the box launcher on its back blinks, then lobs three
+  // missiles up; each lights its motor and curves after you. They turn
+  // slower than you can, so they can be dodged, shot down, or led into the
+  // ground.
+  missiles(e, a, dt, g) {
+    const n = 3;
+    pace(e, dt, g, 0.5);
+    if (a.t < 0.6) {
+      light(e, MORTAR_RACK);
+      return false;
+    }
+    a.n = a.n || 0;
+    if (a.n < n && a.t >= 0.6 + a.n * 0.3) {
+      g.spawnEnemy('siegeMissile', e.x + MORTAR_RACK.x - 3 + (a.n - 1) * 2.5, bodyY(e) + MORTAR_RACK.y - 6, { slot: a.n, byBoss: true });
+      g.burst(e.x + MORTAR_RACK.x, bodyY(e) + MORTAR_RACK.y - 2, 6, 45, [PAL.amberLight, ...SMOKE]);
+      a.n++;
+      sfx.rocket();
+    }
+    return a.n >= n && a.t > 0.6 + n * 0.3 + 0.8;
+  },
+
+  // Furnace beam: it digs in, its plates open and its core draws in fire
+  // (two dotted lines show what the beam will fill: from its core to the
+  // left edge, widening down to the ground), then a torrent of fire pours
+  // along the ground. Get above it. Its core stays open a while after,
+  // overheated: that's your chance (and before, if you dare).
+  furnace(e, a, dt, g) {
+    const warn = e.phase === 3 ? 0.95 : 1.1;
+    const c = core(e);
+    if (!a.started) {
+      a.started = true;
+      e.hatchTarget = 1;
+      sfx.inhale(warn);
+      sfx.charge(warn);
+    }
+    e.furnace = { t: a.t, warn, on: a.t >= warn && a.t < warn + BEAM_TIME, power: clamp((a.t - warn) / 0.1, 0, 1) * clamp((warn + BEAM_TIME - a.t) / 0.15, 0, 1) };
+    e.wobble = a.t < warn ? 0.6 : e.furnace.on ? 1 : 0;
+    if (e.furnace.on) {
+      if (!a.fired) {
+        a.fired = true;
+        sfx.fire(BEAM_TIME);
+        sfx.cannon();
+      }
+      g.shake = Math.max(g.shake, 2);
+      if (g.playerVulnerable() && e.furnace.power > 0.5) {
+        const b = g.playerHitbox();
+        const d = c.x - (b.x + b.w / 2);
+        if (d > 0) {
+          const [top, bottom] = beamEdges(d);
+          if (b.y + b.h > c.y + top && b.y < c.y + bottom) g.hurtPlayer(2, e);
+        }
+      }
+    }
+    if (a.t > warn + BEAM_TIME + 1.4) {
+      e.hatchTarget = 0;
+      e.furnace = null;
+      return true;
+    }
+    return false;
+  },
+
+  // Leap slam (stage 3): it crouches (a dotted column shows its way up),
+  // jumps clean off the top of the screen, and its shadow follows you along
+  // the ground; the shadow locks (red, the column it will fill dotted), and
+  // it crashes down there: 3 blocks if it lands on you, dust waves both
+  // ways. Its legs buckle and its core hangs open for a moment.
+  leap(e, a, dt, g) {
+    const CROUCH = 0.65, UP = 0.35, HUNT = 1.0, LOCK = 0.75, DOWN = 0.2, DAZED = 1.3;
+    const set = (stage) => {
+      a.stage = stage;
+      a.s = 0;
+    };
+    if (!a.stage) {
+      set('crouch');
+      sfx.rumble();
+      sfx.horn();
+    }
+    a.s += dt;
+    a.air = a.stage === 'up' || a.stage === 'down';
+    e.leap = a;
+    if (a.stage === 'crouch') {
+      e.lift = -5 * Math.min(1, a.s / 0.4);
+      e.wobble = 1;
+      if (a.s >= CROUCH) {
+        set('up');
+        sfx.explode(1);
+        g.shake = Math.max(g.shake, 5);
+        g.burst(e.x + 12, g.terrain.floorY - 2, 14, 80, DUST);
+        g.burst(e.x + CRAWLER_W - 12, g.terrain.floorY - 2, 14, 80, DUST);
+        for (const dx of [10, 30, 50, 66]) g.fx.dust(e.x + dx, g.terrain.floorY - 3, 0.7, DUST);
+        g.fx.shock(e.x + CRAWLER_W / 2, g.terrain.floorY - 4, 46, 0.4);
+      }
+    } else if (a.stage === 'up') {
+      // (fire from under its hull as it goes)
+      for (const dx of [12, 32, 52]) g.fx.puff(e.x + dx, bodyY(e) + 40, 0, 260);
+      e.lift = -5 + 165 * (a.s / UP) ** 1.4;
+      if (a.s >= UP) set('hunt');
+    } else if (a.stage === 'hunt') {
+      e.lift = 160;
+      // (never quite to the edge: there's always room beside it)
+      const want = clamp(g.playerCenter().x - CRAWLER_W / 2, 26, HOME_X);
+      const d = want - e.x;
+      e.x += clamp(d, -110 * dt, 110 * dt);
+      if (a.s >= HUNT) {
+        set('lock');
+        sfx.warning();
+        g.warn(e.x + CRAWLER_W / 2, HUD_H + 8, LOCK, 'down');
+      }
+    } else if (a.stage === 'lock') {
+      if (a.s >= LOCK) set('down');
+    } else if (a.stage === 'down') {
+      e.lift = 160 * (1 - Math.min(1, a.s / DOWN));
+      if (a.s >= DOWN) {
+        set('dazed');
+        e.lift = 0;
+        e.hatchTarget = 1;
+        g.shake = Math.max(g.shake, 9);
+        sfx.stomp();
+        sfx.quake();
+        const feet = g.terrain.floorY - 2;
+        for (const dx of [6, 24, 48, 66]) g.burst(e.x + dx, feet, 10, 90, DUST);
+        for (const dx of [2, 18, 36, 54, 70]) g.fx.dust(e.x + dx, feet - 1, 0.9, DUST);
+        g.fx.shock(e.x + CRAWLER_W / 2, feet, 70, 0.45);
+        g.fx.flash(e.x + CRAWLER_W / 2, feet, 60, 'warm', 0.6, 0.18);
+        e.waves.push({ x: e.x + 2, vx: -135 }, { x: e.x + CRAWLER_W - 2, vx: 135 });
+      }
+    } else if (a.stage === 'dazed') {
+      e.lift = -4 * (1 - Math.min(1, Math.max(0, a.s - DAZED + 0.3) / 0.3)); // its legs buckle, then straighten
+      if (a.s >= DAZED) {
+        e.lift = 0;
+        e.hatchTarget = 0;
+        set('back');
+      }
+    } else if (e.x >= HOME_X - 30 || walkTo(e, HOME_X, 55 * SPEED[e.phase], dt)) {
+      e.leap = null;
+      return true;
+    }
+    return false;
+  },
+
   // Stage 3: everything at once — a mortar barrage during a flak wall.
   allguns(e, a, dt, g) {
     if (!a.parts) a.parts = [{ t: 0 }, { t: 0 }];
@@ -436,6 +579,8 @@ export const SIEGE_CRAWLER_TYPE = {
     e.last = null;
     e.idle = 1;
     e.lightT = 0;
+    e.furnace = null;
+    e.leap = null;
   },
 
   update(e, dt, g) {
@@ -575,6 +720,12 @@ export const SIEGE_CRAWLER_TYPE = {
   knockback(e, p) {
     const cx = p.x + p.w / 2;
     let x = null;
+    if (e.attack && e.attack.air) {
+      // (jumping or crashing down: out of the nearer side)
+      x = cx < e.x + e.w / 2 ? e.x - 12 : e.x + e.w - 4;
+      p.x = clamp(x, 2, VIEW_W - p.w - 2);
+      return;
+    }
     if (!(e.attack && e.attack.running)) {
       if (cx < e.x + 10) x = e.x - 12;
       else if (cx > e.x + e.w - 8) x = e.x + e.w - 4;
@@ -585,7 +736,7 @@ export const SIEGE_CRAWLER_TYPE = {
 
   // Health blocks lost by touching it: 3 if it runs you down, 2 otherwise.
   contactDamage(e) {
-    return e.attack && e.attack.running ? 3 : 2;
+    return e.attack && (e.attack.running || (e.attack.air && e.attack.stage === 'down')) ? 3 : 2;
   },
 
   isVulnerable(e) {
@@ -616,6 +767,8 @@ export const SIEGE_CRAWLER_TYPE = {
       e.aimLine = false;
       e.flak = null;
       e.flakFiring = false;
+      e.furnace = null;
+      e.leap = null;
       // Cracks still waiting to burst close up; spikes already standing
       // crumble as normal.
       e.spikes = e.spikes.filter((s) => s.t >= SPIKE_WARN);
@@ -649,7 +802,9 @@ export const SIEGE_CRAWLER_TYPE = {
     const nu = isNew();
     const walk = Math.min(1, e.walk);
     if (nu) {
-      if (e.mode !== 'dying' || e.timer < 3) NEW.drawShadow(ctx, x, g.terrain.floorY);
+      if (e.leap && e.leap.stage !== 'dazed' && e.leap.stage !== 'back') drawLeapShadow(ctx, e, e.leap, Math.max(0, e.lift) / 160, g);
+      else if (e.mode !== 'dying' || e.timer < 3) NEW.drawShadow(ctx, x, g.terrain.floorY);
+      if (e.lift > 140) return; // (it's up above the screen)
       NEW.drawLegs(ctx, x, y, e.step, walk, false, TAKE);
     } else {
       drawLegs(ctx, x, y, e.step, walk, false);
@@ -672,6 +827,11 @@ export const SIEGE_CRAWLER_TYPE = {
       drawCore(ctx, x + CORE.x, y + CORE.y, e.hatch, g.time, e.flash > 0);
       if (!e.turretGone) drawBarrel(ctx, x + PIVOT.x, y + PIVOT.y, e.ang + Math.PI, BARREL, e.recoil);
       drawLegs(ctx, x, y, e.step + 1, walk, true);
+    }
+    if (nu && e.furnace) {
+      const cx = x + CORE.x + 0.5, cy = y + CORE.y + 0.5;
+      if (e.furnace.on) drawFurnace(ctx, cx, cy, e.furnace, g);
+      else if (e.furnace.t < e.furnace.warn) drawFurnaceCharge(ctx, cx, cy, e.furnace, g);
     }
     if (nu) {
       // The "!" over each crack, in front of its hull (they used to be
@@ -919,6 +1079,8 @@ function dying(e, dt, g) {
   e.waves = [];
   e.spikes = [];
   e.flak = null;
+  e.furnace = null;
+  e.leap = null;
   e.aimLine = false;
   e.hatchTarget = 1;
   e.wobble = 2;
@@ -1014,6 +1176,66 @@ export const CRAWLER_MINIONS = {
         ctx.fillStyle = PAL.amberLight;
         fillDisc(ctx, snap(e.x) + 3.5, snap(e.y) + 3.5, 1);
       }
+    },
+  },
+
+  // A homing missile (the harder fight): thrown up out of the launcher, it
+  // hangs, lights its motor and curves after you for a while, then flies
+  // straight on. 2 blocks if it hits you; it bursts on the ground too.
+  siegeMissile: {
+    hp: 2,
+    score: 30,
+    harmless: true, // it hurts by bursting, not by ramming
+    noTarget: true, // (rockets don't chase it)
+    noDrop: true,
+    explodeSize: 0.4,
+    init(e) {
+      e.w = 6;
+      e.h = 6;
+      e.ang = -Math.PI / 2 - 0.12;
+      e.vx = -12;
+      e.vy = -95;
+    },
+    update(e, dt, g) {
+      const cx = e.x + e.w / 2;
+      const cy = e.y + e.h / 2;
+      if (e.t < MISSILE_LIGHT) {
+        e.vy += 150 * dt; // (thrown up, slowing)
+        e.ang += ((Math.PI + 0.1) * -1 - e.ang) * Math.min(1, dt * 3); // tips over towards you
+      } else {
+        const on = e.t - MISSILE_LIGHT;
+        if (!e.lit) {
+          e.lit = true;
+          e.speed = 45;
+          sfx.rocket();
+        }
+        e.speed = Math.min(112, e.speed + 170 * dt);
+        if (on < 2.4) {
+          // Each comes at its own height until it's close, so three never
+          // fly as one.
+          const pc = g.playerCenter();
+          const far = clamp((Math.hypot(pc.x - cx, pc.y - cy) - 25) / 40, 0, 1);
+          const want = Math.atan2(pc.y + [0, -20, 20][e.slot || 0] * far - cy, pc.x - cx);
+          let d = want - e.ang;
+          while (d > Math.PI) d -= Math.PI * 2;
+          while (d < -Math.PI) d += Math.PI * 2;
+          e.ang += clamp(d, -2.3 * dt, 2.3 * dt);
+        }
+        e.vx = Math.cos(e.ang) * e.speed;
+        e.vy = Math.sin(e.ang) * e.speed;
+      }
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      const touch = g.playerVulnerable() && g.touchesPlayer(e.x, e.y, e.w, e.h);
+      if (!touch && cy < g.terrain.floorY - 2 && !(e.t > 0.6 && g.terrain.solid(cx - 1, cy - 1, 2, 2)) && e.t < 6) return;
+      e.dead = true;
+      g.blasts.blast(cx, cy, 0.6);
+      g.burst(cx, cy, 8, 70);
+      sfx.explode(0.5);
+      if (touch) g.hurtPlayer(2, e);
+    },
+    draw(e, ctx, snap, g) {
+      drawMissile(ctx, e, e.t >= MISSILE_LIGHT, g, snap);
     },
   },
 
