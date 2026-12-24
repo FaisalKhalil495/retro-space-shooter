@@ -3027,12 +3027,15 @@ for (const phone of PHONES) {
       out.alone[ph] = { most, gap: +gap.toFixed(2), rounds: names.size, shut: worst };
     }
     // a pilot who sees everything 0.3 s late
+    let shells = new Set();
     const pilot = (name, ph, x, y, think, sec) => {
+      shells = new Set();
       const e = fresh(ph, name, x, y);
       const seen = [];
       for (let i = 0; i < sec * 60; i++) {
         if (!e.attack) e.idle = 99;
-        seen.push({ stage: e.attack && e.attack.stage, x: e.x, f: e.furnace && { ...e.furnace } });
+        seen.push({ stage: e.attack && e.attack.stage, x: e.x, f: e.furnace && { ...e.furnace }, sh: g.enemyShots.filter((q) => q.kind === 'shell').map((q) => ({ x: q.x, y: q.y, vx: q.vx, vy: q.vy })) });
+        g.enemyShots.forEach((q) => q.kind === 'shell' && shells.add(q));
         const [dx, dy] = think(seen[Math.max(0, i - 18)], g.player);
         step({ ...idle, dx, dy });
       }
@@ -3081,6 +3084,35 @@ for (const phone of PHONES) {
     out.hit.beamDodged = fires.filter(([x, y]) => { hold = 0; return pilot('furnace', 3, x, y, flee, 4); }).length;
     out.hit.beamStill = fires.filter(([x, y]) => !pilot('furnace', 3, x, y, still, 4)).length;
     out.hit.beamMoving = [[0, -1], [0, 1], [-1, 0]].filter((d) => fires.some(([x, y]) => !pilot('furnace', 3, x, y, () => d, 4))).length; // (flying straight on is no way out)
+    // The cannon's volley (v0.50.0): 3 / 4 / 4 shells; standing still or
+    // flying straight on is hit but never killed from full health; a pilot
+    // who sees each shell 0.3 s late can dodge them all.
+    const weave = (s) => {
+      if (hold-- > 0) return held;
+      hold = 5;
+      const c = g.playerCenter();
+      let best = -1e9;
+      for (const d of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const n = Math.hypot(...d) || 1;
+        let near = 18;
+        for (const q of s.sh) {
+          for (let u = 0; u < 1.1; u += 0.04) {
+            const x = Math.max(9, Math.min(s.x - 22, c.x + (d[0] / n) * 80 * u));
+            const y = Math.max(15, Math.min(124, c.y + (d[1] / n) * 80 * u));
+            near = Math.min(near, Math.hypot(q.x + q.vx * (u + 0.3) - x, q.y + q.vy * (u + 0.3) - y));
+          }
+        }
+        const score = near - Math.hypot(c.x + d[0] * 8 - 45, c.y + d[1] * 8 - 66) * 0.03; // (it likes the middle)
+        if (score > best) { best = score; held = d; }
+      }
+      return held;
+    };
+    out.volley = [1, 2, 3].map((ph) => { pilot('cannon', ph, 40, 60, still, 5); return shells.size; }).join('/');
+    const under = [1, 3].flatMap((ph) => fires.map(([x, y]) => [ph, x, y]));
+    out.hit.volleyDodged = under.filter(([ph, x, y]) => { hold = 0; return pilot('cannon', ph, x, y, weave, 5); }).length;
+    const lost = under.flatMap(([ph, x, y]) => [[0, 0], [0, -1]].map((d) => pilot('cannon', ph, x, y, () => d, 5)));
+    out.hit.volleyLeast = Math.min(...lost);
+    out.hit.volleyMost = Math.max(...lost);
     pilot('furnace', 3, 40, 118, still, 4);
     out.beamWarn = +when.toFixed(2);
     pilot('missiles', 2, 40, 60, still, 6);
@@ -3121,7 +3153,7 @@ for (const phone of PHONES) {
   const A = r.alone;
   const ok = oldHp === 210 && A[1].most === 1 && A[2].most === 2 && A[3].most === 2 && Math.min(A[2].gap, A[3].gap) >= 0.99 &&
     A[1].rounds === 3 && A[2].rounds >= 7 && A[3].rounds >= 8 && [1, 2, 3].every((n) => A[n].shut <= 2) &&
-    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 && r.hit.beamMoving === 0 &&
+    r.hit.leapDodged === 0 && r.hit.leapStill === 0 && r.hit.beamDodged === 0 && r.hit.beamStill === 0 && r.hit.beamMoving === 0 && r.volley === '3/4/4' && r.hit.volleyDodged === 0 && r.hit.volleyLeast >= 2 && r.hit.volleyMost < 5 &&
     r.beamWarn >= 0.9 && r.missileWarn >= 1 && r.missileHit > 0 && r.missiles === 3 && r.missilesLeft === 0 &&
     r.jumpHurt === 0 && r.broke && Object.values(r.safe).every((n) => n > 0) && errs.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Siege Crawler's harder fight ${JSON.stringify({ oldHp, ...r })} ${errs.join(' ')}`);

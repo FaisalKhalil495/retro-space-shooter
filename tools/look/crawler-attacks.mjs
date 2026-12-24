@@ -76,7 +76,7 @@ const res = await page.evaluate(async () => {
     if (shots[name].length < want.length) console.log('missing', name);
   }
   const T = {
-    cannon: ['1  CANNON SHOT', 'All stages (3 shells in a row in stage 3)', 'Red dotted line locks on to you', 'Heavy shell: 2 blocks'],
+    cannon: ['1  CANNON SHOT', 'All stages: 3 shells in a row, then 4', 'Red dotted line locks on to you', 'Heavy shells, one after another: 2 blocks each'],
     mortars: ['2  MORTAR BARRAGE', 'All stages: 3, 4, then 5 shells', 'Red rings show where they land', 'Burst: 1 block, throws fragments'],
     flak: ['3  FLAK WALL', 'All stages (two lines from stage 2)', 'Flashing line with one gap', 'Bursts right to left: 1 block'],
     mines: ['4  MINES', 'From stage 2: 3 mines, then 5', 'Mines drift out and blink', 'Burst: 2 blocks, throws fragments'],
