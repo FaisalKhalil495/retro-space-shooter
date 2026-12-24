@@ -1,4 +1,5 @@
-// The whole Siege Crawler fight, frame by frame: where its slow moments are.
+// A whole boss fight (LEVEL=2, the Siege Crawler, or LEVEL=3, the Glacier
+// Warden), frame by frame: where its slow moments are.
 // The game is stepped by hand (60 frames a second, seeded dice, an autopilot
 // that never dies and shoots the open core), drawn at a big phone's size.
 //   count: drawing calls, screens' worth of paint and of added light, and
@@ -104,7 +105,7 @@ const r = await page.evaluate(async ({ seed, count, every, from, secs }) => {
     p.invuln = 1; g.health = 5;
     // lines up with the open core, otherwise moves up and down
     const aim = e && e.T.aimPoint ? e.T.aimPoint(e) : null;
-    let want = aim && e.hatch > 0.3 ? aim.y : 60 + Math.sin(i / 50) * 40;
+    let want = aim && (e.hatch === undefined || e.hatch > 0.3) ? aim.y + (e.hatch === undefined ? Math.sin(i / 40) * 6 : 0) : 60 + Math.sin(i / 50) * 40;
     if (from !== undefined) { // (the level: at whatever is nearest)
       const n = g.enemies.filter((q) => !q.dead && q.x < 205 && q.x > p.x + 20).sort((x, y) => x.x - y.x)[0];
       want = n ? n.y + n.h / 2 : p.y + 6;

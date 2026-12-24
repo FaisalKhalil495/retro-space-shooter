@@ -1,16 +1,17 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.55.1';
-import { sfx } from './audio.js?v=0.55.1';
-import { clamp, fillDisc } from './util.js?v=0.55.1';
-import { FINE, snapFine } from './detail.js?v=0.55.1';
-import { METAL, MOLTEN } from './gore.js?v=0.55.1';
-import { ICE_COLORS, slabImage } from './terrain.js?v=0.55.1';
-import { crystalShape, IcePicture } from './ice.js?v=0.55.1';
-import { look, isNew } from './look.js?v=0.55.1';
-import { BOMB_DAMAGE } from './weapons.js?v=0.55.1';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.56.0';
+import { sfx } from './audio.js?v=0.56.0';
+import { clamp, fillDisc } from './util.js?v=0.56.0';
+import { FINE, snapFine } from './detail.js?v=0.56.0';
+import { METAL, MOLTEN } from './gore.js?v=0.56.0';
+import { ICE_COLORS, slabImage } from './terrain.js?v=0.56.0';
+import { crystalShape, IcePicture } from './ice.js?v=0.56.0';
+import { look, isNew } from './look.js?v=0.56.0';
+import { furnace, loadFurnace, furnaceStep, furnaceArt, furnacePictures, drawFurnace, drawThrown } from './furnaceeye.js?v=0.56.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.56.0';
 import {
   WARDEN, WARDEN_W, WARDEN_H, HUB, PLATE_HP, PLATES, NOSE, HOLES, RING_FRAMES, TEETH,
   CORE, PLATE, RING, SECTOR, buildWardenArt, wardenStep, wardenAt, drawWardenCore, drawWardenPlates, toothTips, bladeFrame, BLADE_SIZE,
-} from './wardenart.js?v=0.55.1';
+} from './wardenart.js?v=0.56.0';
 
 // THE GLACIER WARDEN · KEEPER OF THE RING — boss of Frostring.
 //
@@ -366,18 +367,27 @@ export const GLACIER_WARDEN_TYPE = {
   // (Game calls this as Frostring starts: its pictures, and the giant slab
   // of ice it arrives in, are painted then, not as it arrives.)
   prepare() {
-    buildWardenArt();
+    if (isNew()) {
+      loadFurnace(); // (its picture, while you fly through the level)
+      furnaceArt(look.k);
+    } else buildWardenArt();
     blockImage();
   },
   // The same a piece at a time (see ahead.js).
   *preparing() {
-    while (wardenStep()) yield;
+    loadFurnace();
+    while (furnaceStep(look.k)) yield;
     yield;
     blockImage();
   },
+  // Everything its fight is about to need, handed to the graphics chip
+  // during the warning.
+  pictures() {
+    return [blockImage(), ...furnacePictures(look.k)];
+  },
 
   init(e) {
-    buildWardenArt();
+    if (!isNew()) buildWardenArt();
     e.w = WARDEN_W;
     e.h = WARDEN_H;
     e.x = HOME_X;
@@ -461,7 +471,7 @@ export const GLACIER_WARDEN_TYPE = {
         }
         if (e.timer > 3.2) {
           const by = e.y + WARDEN_H / 2 - B.h / 2;
-          for (let i = 0; i < 40; i++) g.burst(B.x + g.rand() * B.w, by + g.rand() * B.h, 2, 90, ICE_COLORS.slice(1));
+          for (let i = 0; i < 40; i++) g.burst(B.x + g.rand() * B.w, by + g.rand() * B.h, 2, 90, ICE_COLORS.slice(1), i % 4 > 0);
           if (isNew()) g.burstCrystal(B.x, by, B.w, B.h);
           sfx.shatter();
           sfx.iceRoar();
@@ -653,7 +663,7 @@ export const GLACIER_WARDEN_TYPE = {
         g.blasts.blast(px, py, 0.6);
         g.gore.chunks(px, py, 3, METAL, 100, false);
       }
-      for (let i = 0; i < 16; i++) g.burst(h.x, h.y, 3, 110, ICE_COLORS.slice(1));
+      for (let i = 0; i < 16; i++) g.burst(h.x, h.y, 3, 110, ICE_COLORS.slice(1), i % 4 > 0);
       sfx.crack();
       sfx.iceRoar();
       g.shake = 8;
@@ -671,6 +681,11 @@ export const GLACIER_WARDEN_TYPE = {
       drawBlock(e, ctx, snap, g);
       return;
     }
+    if (isNew() && furnace.pic) {
+      drawFurnace(e, ctx, x, y, snap, g, rayEnd);
+      return;
+    }
+    if (!WARDEN.ready) buildWardenArt(); // (the new look with its picture not here yet, or the look just switched)
     const stage = e.mode === 'dying' ? 2 : e.phase - 1;
     if (!e.ringGone) {
       ctx.drawImage(WARDEN.bodies[stage], x, y);
@@ -817,7 +832,12 @@ function breakPlate(e, k, g, points = true) {
   const a = plateMid(e, k);
   const px = e.x + HUB.x + Math.cos(a) * 9;
   const py = e.y + HUB.y + Math.sin(a) * 9;
-  g.burst(px, py, 14, 80, ICE_COLORS.slice(1));
+  g.burst(px, py, 14, 80, ICE_COLORS.slice(1), true); // (the new look has its crystals)
+  if (isNew()) {
+    // (crystals tumbling away, the furnace's light flaring out of the gap)
+    g.burstCrystal(px - 5, py - 5, 10, 10);
+    g.fx.flash(px, py, 16, 'warm', 0.7, 0.25);
+  }
   sfx.shatter();
   if (points) {
     g.score += 50;
@@ -932,10 +952,11 @@ function dying(e, dt, g) {
   if (e.timer > 1.6 && !e.ringGone) {
     e.ringGone = true;
     const h = hub(e);
-    g.gore.corpse(WARDEN.ring[0], 0, 2, 64, 64, h.x, h.y, -40, -50, 6, false);
+    if (isNew() && furnace.pic) g.gore.corpse(furnace.wreckRing, 0, 0, furnace.wreckRing.width, furnace.wreckRing.height, h.x, h.y, -40, -50, 6, false);
+    else g.gore.corpse(WARDEN.ring[0], 0, 2, 64, 64, h.x, h.y, -40, -50, 6, false);
     g.blasts.blast(h.x, h.y, 1.4);
     g.gore.chunks(h.x, h.y, 14, METAL, 120, false);
-    for (let i = 0; i < 20; i++) g.burst(h.x, h.y, 3, 120, ICE_COLORS.slice(1));
+    for (let i = 0; i < 20; i++) g.burst(h.x, h.y, 3, 120, ICE_COLORS.slice(1), i % 4 > 0);
     g.shake = 7;
     sfx.explode(1.4);
     sfx.grind(0.6);
@@ -945,7 +966,8 @@ function dying(e, dt, g) {
     const cy = e.y + WARDEN_H / 2;
     g.blasts.blast(cx, cy, 2.5);
     // The burning wreck of its engine body falls away below.
-    g.gore.corpse(WARDEN.bodies[2], 40, 2, 40, 64, cx, cy, -14, 40, 0.8, false);
+    if (isNew() && furnace.pic) g.gore.corpse(furnace.wreckBody, 0, 0, furnace.wreckBody.width, furnace.wreckBody.height, cx, cy, -14, 40, 0.8, false);
+    else g.gore.corpse(WARDEN.bodies[2], 40, 2, 40, 64, cx, cy, -14, 40, 0.8, false);
     g.gore.chunks(cx, cy, 40, METAL, 140, false);
     g.gore.chunks(cx, cy, 16, MOLTEN, 110, false);
     g.flash = 0.3;
@@ -1004,6 +1026,10 @@ export const WARDEN_MINIONS = {
       if (e.t > 6) e.dead = true;
     },
     draw(e, ctx, snap, g) {
+      if (isNew() && furnace.pic) {
+        drawThrown(e, ctx, snap, g);
+        return;
+      }
       // A spinning blade (painted in rotation frames) with a blinking light.
       ctx.drawImage(bladeFrame(e.spinA), snap(e.x) + 4.5 - BLADE_SIZE / 2, snap(e.y) + 4.5 - BLADE_SIZE / 2);
       ctx.fillStyle = Math.floor(g.time * 12) % 2 ? PAL.amber : PAL.cream;

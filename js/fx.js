@@ -1,8 +1,8 @@
-import { look } from './look.js?v=0.55.1';
-import { save } from './save.js?v=0.55.1';
-import { rgba, crispOf } from './detail.js?v=0.55.1';
-import { VIEW_W, VIEW_H } from './config.js?v=0.55.1';
-import { CRYSTAL_BITS } from './ice.js?v=0.55.1';
+import { look } from './look.js?v=0.56.0';
+import { save } from './save.js?v=0.56.0';
+import { rgba, crispOf } from './detail.js?v=0.56.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.56.0';
+import { CRYSTAL_BITS } from './ice.js?v=0.56.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -110,7 +110,7 @@ export function warmFx() {
   for (const name of Object.keys(LIGHTS)) for (let px = 32; px <= 256; px *= 2) pics.push(lightSprite(name, px));
   for (const name of ['hot', 'warm']) pics.push(lightSprite(name, 512));
   // (the bigger discs that aren't on the sheet: up to a large blast's)
-  for (const color of [...FIRE, ...SMOKE]) for (let r = SHEET_R + 4; r <= 40; r += 4) pics.push(discSprite(r, color, look.k));
+  for (const color of [...FIRE, ...SMOKE]) for (let r = SHEET_R + 4; r <= (SMOKE.includes(color) ? 52 : 40); r += 4) pics.push(discSprite(r, color, look.k));
   return pics;
 }
 // A soft round light, kept at several sizes (32 to 512 pixels across):
@@ -421,13 +421,15 @@ export class Fx {
     const put = (x, y, r, color) => {
       if (x + r < 0 || x - r > VIEW_W || y + r < 0 || y - r > VIEW_H) return; // (off the screen)
       let ri = Math.max(1, Math.round(r * k));
+      // (big ones: a size every 4 sharp pixels is plenty; the smallest of
+      // those is on the sheet too)
+      if (ri > SHEET_R) ri = Math.round(ri / 4) * 4;
       const top = ri <= SHEET_R ? SHEET_ROW.get(color) : undefined;
       if (top !== undefined) {
         const n = ri * 2;
         ctx.drawImage(discs1, SHEET_AT[ri], top, n, n, Math.round(x * k - ri) / k, Math.round(y * k - ri) / k, n / k, n / k);
         return;
       }
-      if (ri > SHEET_R) ri = Math.round(ri / 4) * 4; // (big ones: a size every 4 sharp pixels is plenty)
       const s = discSprite(ri, color, k);
       ctx.drawImage(s, Math.round(x * k - ri) / k, Math.round(y * k - ri) / k, (ri * 2) / k, (ri * 2) / k);
     };
@@ -531,7 +533,7 @@ export class Fx {
     }
     // Sparks: bright streaks that cool as they fly.
     ctx.lineCap = 'round';
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 3 && this.sparks.length; pass++) {
       ctx.beginPath();
       for (const s of this.sparks) {
         const q = s.t / s.life;

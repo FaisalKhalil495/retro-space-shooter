@@ -1,10 +1,10 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.55.1';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.55.1';
-import { crispOf } from './detail.js?v=0.55.1';
-import { stamp } from './stamp.js?v=0.55.1';
-import { softLight } from './fx.js?v=0.55.1';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.55.1';
-import { lifeShip } from './models.js?v=0.55.1';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.56.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.56.0';
+import { crispOf } from './detail.js?v=0.56.0';
+import { stamp } from './stamp.js?v=0.56.0';
+import { softLight } from './fx.js?v=0.56.0';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.56.0';
+import { lifeShip } from './models.js?v=0.56.0';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -62,12 +62,29 @@ export function outlinedCentered(ctx, str, cx, y, color, px = 1, edge = K) {
 }
 // Big letters: a dark outline, a deep red side (3D), the face, and a light
 // sweeping across them while `sweep` runs from 0 to 1.
+// Words typed out letter by letter: the whole line is one stamp, and only as
+// much of it is shown as has been typed. (n letters, from x, y)
+function typed(ctx, str, n, x, y, color) {
+  if (n <= 0) return;
+  readScale(ctx);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - 2, y - 3, n < str.length ? textWidth(str.slice(0, n)) + 2.5 : textWidth(str) + 6, 12);
+  ctx.clip();
+  stamp(ctx, M, `typed ${str} ${color}`, x - 2, y - 2, textWidth(str) + 5, 10, (c) => outlined(c, str, 2, 2, color));
+  ctx.restore();
+}
 function bigText(ctx, str, cx, y, px, face, sweep) {
   const w = textWidth(str, px);
-  drawTextCentered(ctx, str, cx + px * 0.5, y + px * 0.5, K, px, 1 + 1.3 / px);
-  drawTextCentered(ctx, str, cx, y, K, px, 1 + 1.1 / px);
-  drawTextCentered(ctx, str, cx + px * 0.34, y + px * 0.34, '#5e1b22', px);
-  drawTextCentered(ctx, str, cx, y, face, px);
+  // (a stamp: four layers of letters, the same every frame)
+  readScale(ctx);
+  stamp(ctx, M, `big ${str} ${px} ${face}`, cx - w / 2 - 4, y - 4, w + 8, px * 6 + 8, (c) => {
+    c.translate(w / 2 + 4 - cx, 4 - y);
+    drawTextCentered(c, str, cx + px * 0.5, y + px * 0.5, K, px, 1 + 1.3 / px);
+    drawTextCentered(c, str, cx, y, K, px, 1 + 1.1 / px);
+    drawTextCentered(c, str, cx + px * 0.34, y + px * 0.34, '#5e1b22', px);
+    drawTextCentered(c, str, cx, y, face, px);
+  });
   if (sweep > 0 && sweep < 1) {
     const left = cx - w / 2 - 12;
     const at = left + (w + 24) * sweep;
@@ -285,8 +302,9 @@ export function drawBossBar(ctx, s) {
   const x = Math.round(VIEW_W / 2 - w / 2);
   const y = VIEW_H - 7.5;
   // the name between two rules (a stamp: it never changes)
-  stamp(ctx, M, 'boss name ' + s.name, 0, y - 10, VIEW_W, 10, (c) => {
-    c.translate(0, 10 - y);
+  const left = x - 2; // (no wider than it needs: clear pixels cost a phone too)
+  stamp(ctx, M, 'boss name ' + s.name, left, y - 10, w + 4, 10, (c) => {
+    c.translate(-left, 10 - y);
     const tw = textWidth(s.name);
     outlinedCentered(c, s.name, VIEW_W / 2, y - 7.5, PAL.amberLight);
     c.fillStyle = 'rgba(227, 168, 87, 0.6)';
@@ -303,10 +321,13 @@ export function drawBossBar(ctx, s) {
       c.fill();
     }
   });
-  glow(ctx, VIEW_W / 2, y + 2, w * 0.6, 7, '#c8553f', 0.18);
-  // the frame: dark, with steel end caps
-  stamp(ctx, M, 'boss frame', x - 5, y - 3, w + 10, 10, (c) => {
-    c.translate(5 - x, 3 - y);
+  // the frame: dark, with steel end caps, on a faint red light (painted into
+  // it: as a light of its own it cost as much as the Warden's whole ring)
+  stamp(ctx, M, 'boss frame', x - 10, y - 5, w + 20, 14, (c) => {
+    c.translate(10 - x, 5 - y);
+    c.globalAlpha = 0.18;
+    c.drawImage(light('#c8553f', w * 1.2 * sc), VIEW_W / 2 - w * 0.6, y - 5, w * 1.2, 14);
+    c.globalAlpha = 1;
     c.fillStyle = K;
     c.beginPath();
     c.roundRect(x - 1, y - 1, w + 2, 6, 1.2);
@@ -332,12 +353,10 @@ export function drawBossBar(ctx, s) {
     ctx.fillRect(x + w * f, y, w * (tr - f), 4);
   }
   if (f > 0) {
-    ctx.fillStyle = '#9e2f2f';
-    ctx.fillRect(x, y, w * f, 4);
-    ctx.fillStyle = '#c8553f';
-    ctx.fillRect(x, y, w * f, 2);
-    ctx.fillStyle = '#f2864e';
-    ctx.fillRect(x, y, w * f, 0.5);
+    for (const [c, h] of [['#9e2f2f', 4], ['#c8553f', 2], ['#f2864e', 0.5]]) {
+      ctx.fillStyle = c;
+      ctx.fillRect(x, y, w * f, h);
+    }
     ctx.fillStyle = '#ffd9a0';
     ctx.fillRect(x + w * f - 0.5, y, 0.5, 4);
     if (s.flash) {
@@ -346,13 +365,17 @@ export function drawBossBar(ctx, s) {
     }
   }
   // notches where it breaks into its next stage
-  for (const at of s.notches || [0.66, 0.33]) {
-    ctx.fillStyle = f > at ? '#fff1cf' : 'rgba(255, 241, 207, 0.35)';
-    ctx.fillRect(x + w * at - 0.25, y - 1.5, 0.5, 1.25);
-    ctx.fillRect(x + w * at - 0.25, y + 4.25, 0.5, 1.25);
-    ctx.fillStyle = K;
-    ctx.fillRect(x + w * at - 0.25, y, 0.5, 4);
-  }
+  const notches = s.notches || [0.66, 0.33];
+  stamp(ctx, M, 'boss notches ' + notches.map((at) => at + (f > at ? '+' : '-')).join(), x, y - 2, w, 8, (c) => {
+    c.translate(-x, 2 - y);
+    for (const at of notches) {
+      c.fillStyle = f > at ? '#fff1cf' : 'rgba(255, 241, 207, 0.35)';
+      c.fillRect(x + w * at - 0.25, y - 1.5, 0.5, 1.25);
+      c.fillRect(x + w * at - 0.25, y + 4.25, 0.5, 1.25);
+      c.fillStyle = K;
+      c.fillRect(x + w * at - 0.25, y, 0.5, 4);
+    }
+  });
 }
 
 // ---------------------------------------------------------------- toast
@@ -425,9 +448,7 @@ export function drawBanner(ctx, number, name, t) {
   ctx.fillRect(VIEW_W / 2 - r - 1, 59.25, 1, 0.75);
   ctx.fillRect(VIEW_W / 2 + r, 59.25, 1, 0.75);
   // the level's name, typed out
-  const shown = name.slice(0, Math.max(0, Math.floor((t - 0.8) * 30)));
-  const full = textWidth(name);
-  outlined(ctx, shown, VIEW_W / 2 - full / 2, 62.5, PAL.cream);
+  typed(ctx, name, Math.floor((t - 0.8) * 30), VIEW_W / 2 - textWidth(name) / 2, 62.5, PAL.cream);
   ctx.restore();
 }
 
@@ -447,31 +468,29 @@ export function drawWarning(ctx, bossName, t, time) {
   ctx.fillStyle = 'rgba(40, 8, 12, 0.62)';
   ctx.fillRect(0, 51, VIEW_W, 32);
   // hazard stripes along both edges, running opposite ways
+  // (one stamp, slid along: they repeat every 6)
   for (const [y0, dir] of [[49, 1], [83, -1]]) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, y0, VIEW_W, 2.5);
-    ctx.clip();
-    ctx.fillStyle = K;
-    ctx.fillRect(0, y0, VIEW_W, 2.5);
-    ctx.fillStyle = '#b5401f';
     const off = ((time * 24 * dir) % 6 + 6) % 6;
-    for (let x = -6 + off; x < VIEW_W + 6; x += 6) {
-      ctx.beginPath();
-      ctx.moveTo(x, y0 + 2.5);
-      ctx.lineTo(x + 2.5, y0);
-      ctx.lineTo(x + 5.5, y0);
-      ctx.lineTo(x + 3, y0 + 2.5);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
+    stamp(ctx, M, 'hazard', off - 6, y0, VIEW_W + 12, 2.5, (c) => {
+      c.fillStyle = K;
+      c.fillRect(0, 0, VIEW_W + 12, 2.5);
+      c.fillStyle = '#b5401f';
+      c.beginPath();
+      for (let x = 0; x < VIEW_W + 12; x += 6) {
+        c.moveTo(x, 2.5);
+        c.lineTo(x + 2.5, 0);
+        c.lineTo(x + 5.5, 0);
+        c.lineTo(x + 3, 2.5);
+      }
+      c.fill();
+    });
   }
   glow(ctx, VIEW_W / 2, 61, 40, 9, '#f2864e', 0.25 + 0.35 * pulse);
   ctx.globalAlpha = a;
   const face = pulse > 0.5 ? '#ffd9a0' : '#e8806a';
   bigText(ctx, 'WARNING', VIEW_W / 2, 55, 2, face, 0);
-  outlinedCentered(ctx, bossName + ' APPROACHES', VIEW_W / 2, 72, PAL.cream);
+  const line = bossName + ' APPROACHES';
+  typed(ctx, line, line.length, VIEW_W / 2 - textWidth(line) / 2, 72, PAL.cream);
   ctx.restore();
 }
 
@@ -508,8 +527,7 @@ export function drawTitleCard(ctx, name, title, t, life = 3.3) {
   ctx.fillRect(x0, y, w * r, 0.3);
   if (r > 0 && r < 1) glow(ctx, x0 + w * r, y, 5, 3, '#ffcf8a', 0.6);
   // the title, typed out
-  const shown = title.slice(0, Math.max(0, Math.floor((t - 0.6) * 34)));
-  outlined(ctx, shown, cx - textWidth(title) / 2, y + 3, PAL.cream);
+  typed(ctx, title, Math.floor((t - 0.6) * 34), cx - textWidth(title) / 2, y + 3, PAL.cream);
   ctx.restore();
 }
 

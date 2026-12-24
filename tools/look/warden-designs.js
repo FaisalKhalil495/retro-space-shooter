@@ -84,7 +84,7 @@ function body(take, stage) {
     for (const X of [54, 55.6]) add(shell(ball(X - 40, ey + 2.4 * s, 5.8, 0.42)), 'dark');
     lamps.push([39, ey, 3, 9, '#ff8a3a', 0.9]);
     // a strip of hazard paint (or, in B, a glowing vent) along each side
-    if (take === 'B') { for (let i = 0; i < 4; i++) add(shell(box(8 + i * 3.4, 12.2 * s - i * 0.45 * s, 4.4, 1.1, 0.55, 1.2, 0.2)), 'hot'); lamps.push([13, 11.5 * s, 5.5, 7, '#ff7a30', 0.8]); } else add(shell(box(15, 12.0 * s, 3.6, 10, 1.7, 1.5, 0.3)), hazard);
+    if (take === 'B') { for (let i = 0; i < 4; i++) add(shell(box(8 + i * 3.4, 12.2 * s - i * 0.45 * s, 4.4, 1.1, 0.55, 1.2, 0.2)), 'hot'); if (stage < 3) lamps.push([13, 11.5 * s, 5.5, 7, '#ff7a30', 0.8]); } else add(shell(box(15, 12.0 * s, 3.6, 10, 1.7, 1.5, 0.3)), hazard);
   }
   // the spine between the engines: pipes and a keel
   add(shell(box(14, 0, 5.6, 13, 1.1, 1.6, 0.4)), 'dark');
@@ -98,7 +98,8 @@ function body(take, stage) {
     // a crest of blades along its back, sharper fins
     for (const s of [1, -1]) {
       if (stage === 1) add(blade(TIP(s), 2.2, 1, 0.9), 'ice');
-      for (let i = 0; i < 3; i++) { const X = 48 + i * 7; add(blade(pts([[X, 23 - i * 0.7], [X + 8.5, 15.5 - i], [X + 5.5, 22 - i * 0.6]].map(([a, b]) => [a, s > 0 ? b : 68 - b])), 1.1, 3, 0.8), 'steel'); }
+      else add(blade(pts([[62, 13], [64, 8.4], [66.4, 10], [68, 6.6], [69, 10.6], [66, 13.4]].map(([a, b]) => [a, s > 0 ? b : 68 - b])), 1.4, 1.2, 0.9), 'ice'); // (broken stumps)
+      for (let i = stage === 3 ? 1 : 0; i < (stage === 1 ? 3 : 2); i++) { const X = 48 + i * 7; add(blade(pts([[X, 23 - i * 0.7], [X + 8.5, 15.5 - i], [X + 5.5, 22 - i * 0.6]].map(([a, b]) => [a, s > 0 ? b : 68 - b])), 1.1, 3, 0.8), 'steel'); }
     }
   } else {
     // drills for fin tips, a chain, ice frozen on
@@ -186,9 +187,12 @@ function socket(take, eye = [-0.8, 0]) {
       if (d < 5.3) return Math.sin(a * 11 + Math.sin(a * 5) * 1.5) > (d - 4) * 0.5 ? 'iris' : 'iris2';
       return d < 5.9 ? 'pupil' : Math.sin(a * 7 + d * 2) > 0.75 ? 'iris' : 'iris2';
     });
+    p[p.length - 1].tag = 'ball';
+    const from = p.length;
     add(lid(1), 'steel');
     add(ring(HX, 0, -2.2, 8.9, 1.35), 'plate');
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; add(blade([[HX + Math.cos(a - 0.2) * 10, Math.sin(a - 0.2) * 10], [HX + Math.cos(a) * 7.2, Math.sin(a) * 7.2], [HX + Math.cos(a + 0.2) * 10, Math.sin(a + 0.2) * 10]], 1.0, -0.6, 0.8), 'steel'); }
+    for (let i = from; i < p.length; i++) p[i].tag = 'lid';
     lamps.push([HX, 0, 4, 16, '#ff7a30', 1]);
   } else {
     add(ring(HX, 0, -1.8, 8.5, 1.6), 'rust');
@@ -302,8 +306,25 @@ export function plates(k, ang, list, see = 0.62) {
 
 const VIEW = { w: W, h: H, k: 4, yaw: 0, tilt: 0, ink: '#080a14', sun: [0.5, 0.62, 0.6], rim: '#dfe6ff', rimAt: [0.8, 0.55, -0.1] };
 export const NAMES = { A: 'SAW CROWN', B: 'FURNACE EYE', C: 'ICE BREAKER' };
-// One layer of one take: 'body1', 'body3', 'ring', 'core'.
+// ---- the chosen one (B, the Furnace Eye) in the pieces the game moves ----
+const eyeAt = (fn) => (x, y) => { const dx = x - HX, dy = y, d = Math.hypot(dx, dy); return fn(dx, dy, d, Math.atan2(dy, dx)); };
+const BALL = ball(HX, 0, -3, 8, 8, 6.6);
+export const PIECES = {
+  // the socket and the bare eyeball
+  socket: () => { const s = socket('B'); s.parts = s.parts.filter((p) => p.tag !== 'lid').map((p) => (p.tag === 'ball' ? { f: BALL, m: eyeAt((dx, dy, d, a) => (Math.sin(a * 7 + d * 2.2) > 0.72 && d > 5 ? 'iris' : 'iris2')) } : p)); return s; },
+  // the iris: calm, angry (its slit narrow, blazing), dead
+  iris0: () => ({ parts: [{ f: BALL, m: eyeAt((dx, dy, d, a) => (Math.abs(dx) < 1.5 * Math.sqrt(Math.max(0, 1 - (dy / 5) ** 2)) ? 'pupil' : Math.hypot(dx - 1.7, dy - 1.9) < 0.75 ? 'glint' : d < 2.6 ? 'white' : d < 5.3 ? (Math.sin(a * 11 + Math.sin(a * 5) * 1.5) > (d - 4) * 0.5 ? 'iris' : 'iris2') : 'pupil')) }], lamps: [] }),
+  iris1: () => ({ parts: [{ f: BALL, m: eyeAt((dx, dy, d, a) => (Math.abs(dx) < 0.75 * Math.sqrt(Math.max(0, 1 - (dy / 5.2) ** 2)) ? 'pupil' : Math.hypot(dx - 1.7, dy - 1.9) < 0.75 ? 'glint' : d < 3.9 ? 'white' : d < 5.3 ? (Math.sin(a * 11 + Math.sin(a * 5) * 1.5) > -0.2 ? 'white' : 'iris') : 'pupil')) }], lamps: [] }),
+  iris2: () => ({ parts: [{ f: BALL, m: eyeAt((dx, dy, d, a) => (Math.abs(dx) < 2.6 * Math.sqrt(Math.max(0, 1 - (dy / 4.6) ** 2)) ? 'pupil' : d < 5.3 ? (Math.sin(a * 11) > 0 ? 'dark' : 'plate') : 'pupil')) }], lamps: [] }),
+  // what's round it: the rim with its claws and the heavy lid, open or shut
+  lid0: () => ({ parts: socket('B').parts.filter((p) => p.tag === 'lid'), lamps: [[HX, 0, 4, 12, '#ff7a30', 0.8]] }),
+  lid1: () => ({ parts: [...socket('B').parts.filter((p) => p.tag === 'lid'), { f: cut(ball(HX, 0, -2.4, 8.9, 8.9, 7.4), (x, y) => (1.1 - y + (x - HX) * 0.1) * 0.7), m: 'steel' }, { f: cut(ball(HX, 0, -2.6, 8.9, 8.9, 7.4), (x, y) => (y + 2.4 - (x - HX) * 0.08) * 0.7), m: 'plate' }], lamps: [[HX, 0, 4, 12, '#ff7a30', 0.6]] }),
+};
+// One layer of one take: 'body1', 'body3', 'ring', 'core'; of the chosen
+// one also 'ring:turn' and the PIECES.
 export function layer(take, what, eye) {
+  const [name, turn] = what.split(':');
+  if (turn !== undefined || PIECES[name]) return sculpt(PIECES[name] ? PIECES[name]() : sawRing(take, +turn), { ...VIEW, mats: MATS[take] });
   const scene = what === 'ring' ? sawRing(take, 0.09) : what === 'core' ? socket(take, eye) : body(take, +what.slice(4));
   return sculpt(scene, { ...VIEW, mats: MATS[take] });
 }

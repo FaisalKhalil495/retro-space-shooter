@@ -1,7 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.55.1';
-import { drawText, textWidth } from './font.js?v=0.55.1';
-import { sfx } from './audio.js?v=0.55.1';
-import { FINE, snapFine } from './detail.js?v=0.55.1';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.56.0';
+import { drawText, textWidth } from './font.js?v=0.56.0';
+import { sfx } from './audio.js?v=0.56.0';
+import { FINE, snapFine, crispOf } from './detail.js?v=0.56.0';
+import { stamp } from './stamp.js?v=0.56.0';
 
 // Comic-book speech bubbles for characters that talk (bosses so far).
 // A bubble sits beside the speaker, follows them around, points its tail at
@@ -124,38 +125,44 @@ export class Speech {
     const y0 = by - pop;
     const W = w + pop * 2;
     const H = h + pop * 2;
-    ctx.fillStyle = ink;
-    if (roar) {
-      // Jagged edge: little pointed spikes all the way round.
-      const spike = (x, y, dx, dy) => {
-        for (let k = 0; k < 3; k++) {
-          const along = (3 - k) * F; // narrower towards the point
-          const off = (k + 1) * F;
-          if (dy) ctx.fillRect(x + k * F / 2, dy < 0 ? y - off : y + off - F, along, F);
-          else ctx.fillRect(dx < 0 ? x - off : x + off - F, y + k * F / 2, F, along);
+    // (a stamp: its jagged edge is over 200 little shapes)
+    const m = crispOf(ctx);
+    stamp(ctx, m, `bubble ${b.style} ${W} ${H}`, x0 - 3, y0 - 3, W + 6, H + 6, (c) => {
+      c.translate(3 - x0, 3 - y0);
+      c.fillStyle = ink;
+      if (roar) {
+        // Jagged edge: little pointed spikes all the way round.
+        const spike = (x, y, dx, dy) => {
+          for (let k = 0; k < 3; k++) {
+            const along = (3 - k) * F; // narrower towards the point
+            const off = (k + 1) * F;
+            if (dy) c.fillRect(x + k * F / 2, dy < 0 ? y - off : y + off - F, along, F);
+            else c.fillRect(dx < 0 ? x - off : x + off - F, y + k * F / 2, F, along);
+          }
+        };
+        for (let x = x0 + 2; x < x0 + W - 2; x += 4) {
+          spike(x, y0 - F, 0, -1);
+          spike(x + 2, y0 + H + F, 0, 1);
         }
-      };
-      for (let x = x0 + 2; x < x0 + W - 2; x += 4) {
-        spike(x, y0 - F, 0, -1);
-        spike(x + 2, y0 + H + F, 0, 1);
+        for (let y = y0 + 2; y < y0 + H - 2; y += 4) {
+          spike(x0 - F, y, -1, 0);
+          spike(x0 + W + F, y + 2, 1, 0);
+        }
+        c.fillRect(x0 - F, y0 - F, W + F * 2, H + F * 2);
+      } else {
+        // Rounded corners.
+        c.fillRect(x0 + F, y0 - F, W - F * 2, H + F * 2);
+        c.fillRect(x0 - F, y0 + F, W + F * 2, H - F * 2);
+        c.fillRect(x0, y0, W, H);
       }
-      for (let y = y0 + 2; y < y0 + H - 2; y += 4) {
-        spike(x0 - F, y, -1, 0);
-        spike(x0 + W + F, y + 2, 1, 0);
+      c.fillStyle = fill;
+      if (roar) c.fillRect(x0, y0, W, H);
+      else {
+        c.fillRect(x0 + F, y0, W - F * 2, H);
+        c.fillRect(x0, y0 + F, W, H - F * 2);
       }
-      ctx.fillRect(x0 - F, y0 - F, W + F * 2, H + F * 2);
-    } else {
-      // Rounded corners.
-      ctx.fillRect(x0 + F, y0 - F, W - F * 2, H + F * 2);
-      ctx.fillRect(x0 - F, y0 + F, W + F * 2, H - F * 2);
-      ctx.fillRect(x0, y0, W, H);
-    }
+    });
     ctx.fillStyle = fill;
-    if (roar) ctx.fillRect(x0, y0, W, H);
-    else {
-      ctx.fillRect(x0 + F, y0, W - F * 2, H);
-      ctx.fillRect(x0, y0 + F, W, H - F * 2);
-    }
     // Restore the tail joint so it looks attached.
     if (level) ctx.fillRect(ax > bx ? tx - F : tx + 1 - F * 2, ty - 1.5, F * 2, 3);
     else ctx.fillRect(tx - 1.5, ty - F, 3, F * 2);
@@ -166,7 +173,10 @@ export class Speech {
       const shown = line.slice(0, Math.max(0, left));
       left -= line.length;
       const lx = bx + Math.round((w - b.lineW[i]) / 2);
-      drawText(ctx, shown, lx, by + 3 + i * LINE_H, roar ? PAL.ink : PAL.redDark);
+      const ly = by + 3 + i * LINE_H;
+      const color = roar ? PAL.ink : PAL.redDark;
+      if (shown === line) stamp(ctx, m, `said ${line} ${color}`, lx - 1, ly - 1, b.lineW[i] + 2, 8, (c) => drawText(c, line, 1, 1, color)); // (all of it said)
+      else drawText(ctx, shown, lx, ly, color);
     });
   }
 }
