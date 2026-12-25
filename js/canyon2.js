@@ -1,7 +1,8 @@
-import { Strips } from './strips.js?v=0.56.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.56.0';
-import { seeded } from './util.js?v=0.56.0';
-import { look } from './look.js?v=0.56.0';
+import { Strips } from './strips.js?v=0.56.1';
+import { VIEW_W, VIEW_H } from './config.js?v=0.56.1';
+import { seeded } from './util.js?v=0.56.1';
+import { look } from './look.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).
@@ -83,10 +84,10 @@ export function rampPix(stops, t, bx, by) {
 // cells are `cell` game pixels (half a pixel for far scenery: chunkier
 // than the sprites, as it sits far behind them).
 export function paintPic(w, h, k, cell, fn) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = Math.round(w * k);
   hi.height = Math.round(h * k);
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = w;
   c.height = h;
   c.hi = hi;
@@ -146,7 +147,7 @@ function skyline(seed, top, amp, flat) {
 export function device(pic, sc) {
   const key = Math.round(sc * 1000);
   if (!pic.dev || pic.devKey !== key) {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = Math.round(pic.width * sc);
     c.height = Math.round(pic.height * sc);
     const x = c.getContext('2d');
@@ -292,10 +293,10 @@ function* canyonLayers(k) {
   // ---- 6 a dust devil, in frames as it spins ----
   const devil = [];
   for (let f = 0; f < 8; f++) {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = 16;
     c.height = 32;
-    c.hi = document.createElement('canvas');
+    c.hi = newPicture();
     c.hi.width = 16 * k;
     c.hi.height = 32 * k;
     const o = c.hi.getContext('2d');

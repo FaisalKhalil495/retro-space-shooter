@@ -1,5 +1,6 @@
-import { PAL } from './config.js?v=0.56.0';
-import { DETAIL, FINE, detailCanvas, pixels, rgba, grit } from './detail.js?v=0.56.0';
+import { PAL } from './config.js?v=0.56.1';
+import { DETAIL, FINE, detailCanvas, pixels, rgba, grit } from './detail.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // THE GLACIER WARDEN, painted by code (the owner's chosen "Saw Crown"
 // design): the Ice Harvesters' flagship. A giant saw ring spins round a hub
@@ -303,7 +304,7 @@ let layer = null;
 // centre at (cx, cy). plates: [{ hp, grow, flash }].
 export function drawWardenPlates(ctx, cx, cy, plates, hubAng) {
   if (!layer) {
-    const canvas = document.createElement('canvas');
+    const canvas = newPicture();
     canvas.width = SIZE2;
     canvas.height = SIZE2;
     const c = canvas.getContext('2d');

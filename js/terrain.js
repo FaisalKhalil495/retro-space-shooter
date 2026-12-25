@@ -1,9 +1,10 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.0';
-import { seeded } from './util.js?v=0.56.0';
-import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.56.0';
-import { look, isNew } from './look.js?v=0.56.0';
-import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.56.0';
-import { crystalShape, IcePicture, CRYSTAL, CRYSTAL_BITS } from './ice.js?v=0.56.0';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.1';
+import { seeded } from './util.js?v=0.56.1';
+import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.56.1';
+import { look, isNew } from './look.js?v=0.56.1';
+import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.56.1';
+import { crystalShape, IcePicture, CRYSTAL, CRYSTAL_BITS } from './ice.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Solid things in the way, for levels that have them:
 //   - Rust Moon (and later the Ember Mines' tunnels): a floor strip along the
@@ -146,10 +147,10 @@ export function duskSpireImage(w, h, seed, k = look.k) {
     const n = parseInt(c.slice(1), 16);
     return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
   });
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = w * k;
   hi.height = h * k;
-  const pic = document.createElement('canvas');
+  const pic = newPicture();
   pic.width = w;
   pic.height = h;
   pic.hi = hi;
@@ -207,10 +208,10 @@ const feet = new Map();
 export function spireFoot(w, k = look.k) {
   const key = w + ':' + k;
   if (feet.has(key)) return feet.get(key);
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = w + FOOT_L + 4;
   c.height = 4;
-  c.hi = document.createElement('canvas');
+  c.hi = newPicture();
   c.hi.width = c.width * k;
   c.hi.height = c.height * k;
   const o = c.hi.getContext('2d');
@@ -734,10 +735,10 @@ function crystalCracks(s, shown, k) {
   if (s.crackKey === key) return s.crackPic;
   const ice = s.ice.pic;
   if (!s.crackPic || s.crackPic.hi.width !== ice.hi.width) {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = ice.width;
     c.height = ice.height;
-    c.hi = document.createElement('canvas');
+    c.hi = newPicture();
     c.hi.width = ice.hi.width;
     c.hi.height = ice.hi.height;
     s.crackPic = c;

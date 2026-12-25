@@ -1,9 +1,10 @@
-import { PAL } from './config.js?v=0.56.0';
-import { Mesh, renderModel } from './model.js?v=0.56.0';
-import { MAT as SHIP_MAT } from './shipmodel.js?v=0.56.0';
-import { CORSAIR_MAT } from './corsair.js?v=0.56.0';
-import { softLight } from './fx.js?v=0.56.0';
-import { drawText } from './font.js?v=0.56.0';
+import { PAL } from './config.js?v=0.56.1';
+import { Mesh, renderModel } from './model.js?v=0.56.1';
+import { MAT as SHIP_MAT } from './shipmodel.js?v=0.56.1';
+import { CORSAIR_MAT } from './corsair.js?v=0.56.1';
+import { softLight } from './fx.js?v=0.56.1';
+import { drawText } from './font.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Pickups, power-ups and special weapons in the new look (finishing level
 // 1's redesign, step 3). The rules stay as they are: power-ups are ROUND
@@ -31,13 +32,13 @@ const LIGHT = [0.42, -0.62, 0.66]; // (x right, y down, z towards you) the sun: 
 // A picture size x size game pixels, painted at fineness k; `paint` gets
 // the sharp canvas's context, scaled so 1 unit = 1 game pixel.
 function picture(k, w, h, paint, sharpen = false) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = Math.round(w * k);
   hi.height = Math.round(h * k);
   const c = hi.getContext('2d');
   paint(c, hi);
   if (sharpen) crisp(hi);
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = w;
   lo.height = h;
   lo.hi = hi;

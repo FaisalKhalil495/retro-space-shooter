@@ -1,9 +1,10 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.56.0';
-import { SPRITES, HI_NAMES } from './sprites.js?v=0.56.0';
-import { WOLF_ART, WOLF_PAL } from './wolfart.js?v=0.56.0';
-import { clamp } from './util.js?v=0.56.0';
-import { sfx } from './audio.js?v=0.56.0';
-import { GROUND_SPEED } from './terrain.js?v=0.56.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.56.1';
+import { SPRITES, HI_NAMES } from './sprites.js?v=0.56.1';
+import { WOLF_ART, WOLF_PAL } from './wolfart.js?v=0.56.1';
+import { clamp } from './util.js?v=0.56.1';
+import { sfx } from './audio.js?v=0.56.1';
+import { GROUND_SPEED } from './terrain.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The Iron Wolves: the invaders' army on the White Front (level 4). Dark
 // gunmetal armour, orange hazard stripes, red eye lamps. Their shapes were
@@ -27,10 +28,10 @@ const CREAM = [0xef, 0xe3, 0xcf]; // PAL.cream: the white flash when hit
 function picture(rows, flash) {
   const W = rows[0].length;
   const H = rows.length;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = W / 2;
   lo.height = H / 2;
   const hd = new ImageData(W, H);
@@ -86,11 +87,11 @@ function crisp(c, n) {
 function frames(size, count, paint, faint = null, alpha = 0.4) {
   const n = size * 2;
   return Array.from({ length: count }, (_, i) => {
-    const hi = document.createElement('canvas');
+    const hi = newPicture();
     hi.width = hi.height = n;
     const c = hi.getContext('2d');
     if (faint) {
-      const f = document.createElement('canvas');
+      const f = newPicture();
       f.width = f.height = n;
       const fc = f.getContext('2d');
       fc.translate(n / 2, n / 2);
@@ -100,14 +101,14 @@ function frames(size, count, paint, faint = null, alpha = 0.4) {
       c.drawImage(f, 0, 0);
       c.globalAlpha = 1;
     }
-    const s = document.createElement('canvas');
+    const s = newPicture();
     s.width = s.height = n;
     const sc = s.getContext('2d');
     sc.translate(n / 2, n / 2);
     paint(sc, i);
     crisp(sc, n);
     c.drawImage(s, 0, 0);
-    const lo = document.createElement('canvas');
+    const lo = newPicture();
     lo.width = lo.height = size;
     lo.hi = hi;
     return lo;

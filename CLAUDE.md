@@ -1588,6 +1588,15 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   What's in the repository is exactly what runs in the browser. This keeps the
   game small and fast and gives full control over the touch controls.
 - No passwords, API keys or secrets in the code, ever.
+- **Every painted picture is made with `newPicture(w, h)`** (`js/picture.js`,
+  v0.56.1), never `document.createElement('canvas')`. Android resets its
+  graphics chip now and then, which wipes every ordinary canvas: the owner's
+  sky, boss and ship vanished in mid-fight while the game played on (both
+  looks had this). Off-screen canvases kept in ordinary memory survive, and
+  the chip no longer holds over a thousand pictures of its own (1,226 -> 20).
+  Only the screen and strips.js's strips stay on the chip. Same speed,
+  measured with a (simulated) graphics chip. Chrome only: on Safari pictures
+  stay ordinary canvases.
 
 ### Playing it on a phone (hosting and updates)
 - The repository is **public** (decided so GitHub Pages works for free).
@@ -1879,6 +1888,8 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   double-detail grids (exactly twice the size and filling the same
   outline box; tests check).
   `js/rockart.js` — asteroids and Rockjaw drawn by code.
+- `js/picture.js` — (v0.56.1) `newPicture(w, h)`: the canvas every painted
+  picture is made on, which survives the graphics chip being reset.
 - `js/font.js` — the lettering: our own smooth letters drawn as lines
   (paths on a 10x10 half-pixel grid), in the old 5x5 space.
 - `js/detail.js` — double detail: `useDetail(ctx)` (the screen draws a
@@ -2004,6 +2015,9 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   handed over before it arrives, spears and blades cover what hurts, its picture
   matches its hit map, the eye follows your ship, all seven attacks and its death
   draw without an error, today's look keeps today's Warden.
+- The smoke test's "graphics chip reset in mid-game" check (v0.56.1): the
+  graphics process is killed in the middle of play, in both looks, and the
+  whole picture must come back (proven to fail on v0.56.0).
 - The smoke test's "smooth going in the new look" check (v0.52.0): on levels
   1 and 2 never more than one background strip is painted a frame and the
   strips fit together exactly; after level 1's clear screen nothing of level
@@ -2082,6 +2096,9 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   SECS=45` (and `LEVEL=1`) plays a stretch of a level instead (v0.52.0).
 - `tools/look/duel.mjs <old folder> <new folder>` (v0.56.0) — two versions in one
   browser taking turns through the Glacier Warden's fight: the clock to trust.
+- `tools/look/gpu-reset.mjs` and `tools/look/gpu-live.mjs` (v0.56.1; run with
+  `xvfb-run -a`) — a reset in mid-fight, and live frame times, in a browser that
+  draws through a (simulated) graphics chip; the other tests' browser has none.
 - `tools/speed-test.mjs` — how fast the game draws on a slow phone (six
   busy scenes, the White Front's added in v0.30.0, processor slowed 4x, frames in 3 s), and two steady numbers
   per scene (v0.23.0): drawing calls a frame and garbage (short-lived

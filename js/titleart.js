@@ -1,6 +1,7 @@
-import { PAL } from './config.js?v=0.56.0';
-import { detailCanvas, rgba } from './detail.js?v=0.56.0';
-import { renderShip } from './shipmodel.js?v=0.56.0';
+import { PAL } from './config.js?v=0.56.1';
+import { detailCanvas, rgba } from './detail.js?v=0.56.1';
+import { renderShip } from './shipmodel.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The title: "EMBER DRIFT" in our own angular, forward-slanted lettering
 // (a metal face lit pale above a dark horizon line and amber below, a
@@ -46,7 +47,7 @@ function surface(W, H) {
 
 // A sharp (not blurred) mask of whatever draw() fills.
 function mask(S, draw) {
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = S.W;
   c.height = S.H;
   const x = c.getContext('2d');
@@ -268,7 +269,7 @@ function loadPainting(src, w, h, dark, done) {
   const img = new Image();
   img.src = src;
   img.decode().then(() => {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
     const x = c.getContext('2d');
@@ -281,8 +282,8 @@ function loadPainting(src, w, h, dark, done) {
     done(c);
   }, () => {}); // (no painting: the badge stays)
 }
-loadPainting('img/title-cover.jpg?v=0.56.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
-loadPainting('img/menu-cover.jpg?v=0.56.0', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
+loadPainting('img/title-cover.jpg?v=0.56.1', 1, 0.36, 0.6, (c) => (cover.canvas = c));
+loadPainting('img/menu-cover.jpg?v=0.56.1', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
 
 // Draws a painting over the whole screen (device pixels), cropped to fit
 // it, keeping your ship in view (on the cover it's on the right, in the
@@ -326,10 +327,10 @@ export function titleLogoStacked() {
   return stacked;
 }
 function loPicture(S, w, h) {
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = w;
   lo.height = h;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = S.W;
   hi.height = S.H;
   hi.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.buf.buffer), S.W, S.H), 0, 0);
@@ -349,10 +350,10 @@ export function titleLogo() {
     const word = (wrd, x0, glint) => logoWord(S, wrd, (u, v) => [x0 + (u - v * 0.25) * sc, sc * 0.4 + v * sc], { depth: Math.round(sc * 1.4), glint });
     word('EMBER', left, (left + we * 0.6) / S.W);
     word('DRIFT', left + we + gap, (left + we + gap + wd * 0.5) / S.W);
-    const lo = document.createElement('canvas');
+    const lo = newPicture();
     lo.width = w;
     lo.height = h;
-    const hi = document.createElement('canvas');
+    const hi = newPicture();
     hi.width = S.W;
     hi.height = S.H;
     hi.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.buf.buffer), S.W, S.H), 0, 0);

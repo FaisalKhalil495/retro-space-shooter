@@ -1,7 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.0';
-import { seeded, fillDisc } from './util.js?v=0.56.0';
-import { FINE, detailCanvas } from './detail.js?v=0.56.0';
-import { GROUND_SPEED } from './terrain.js?v=0.56.0';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.1';
+import { seeded, fillDisc } from './util.js?v=0.56.1';
+import { FINE, detailCanvas } from './detail.js?v=0.56.1';
+import { GROUND_SPEED } from './terrain.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The White Front (level 4): the ice planet below Frostring, where the
 // invaders are fighting their way across the snow. All drawn by code (the
@@ -39,10 +40,10 @@ const mix = (a, b, t) => css(mixRGB(hex(a), hex(b), t));
 
 // A sharp canvas (w x h sharp pixels) and its normal-size stand-in.
 function sharp(w, h) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = w;
   hi.height = h;
-  const canvas = document.createElement('canvas');
+  const canvas = newPicture();
   canvas.width = Math.ceil(w / 2);
   canvas.height = Math.ceil(h / 2);
   canvas.hi = hi;

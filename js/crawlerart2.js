@@ -1,10 +1,11 @@
-import { PAL } from './config.js?v=0.56.0';
-import { seeded, fillDisc } from './util.js?v=0.56.0';
-import { grit } from './detail.js?v=0.56.0';
+import { PAL } from './config.js?v=0.56.1';
+import { seeded, fillDisc } from './util.js?v=0.56.1';
+import { grit } from './detail.js?v=0.56.1';
 import {
   CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
   hullLeft, hullRight, inHull,
-} from './crawlerart.js?v=0.56.0';
+} from './crawlerart.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
 // the very same machine (outline, turret, cannon, core, guns, legs, so it
@@ -114,7 +115,7 @@ function faceTone(pts, x, y, bev, s) {
 // layers on top of each other.
 function painter(w, h, k) {
   const W = w * k, H = h * k;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
   const c = hi.getContext('2d');
@@ -177,7 +178,7 @@ function painter(w, h, k) {
     },
     done(gw, gh) {
       c.putImageData(img, 0, 0);
-      const pic = document.createElement('canvas');
+      const pic = newPicture();
       pic.width = gw;
       pic.height = gh;
       pic.hi = hi;
@@ -661,10 +662,10 @@ const GUN = { left: 2, half: 4, w: 24 };
 // A blank picture w x h game pixels with n sharp pixels each, and its
 // context scaled to game pixels.
 function blank(w, h, n) {
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = w;
   lo.height = h;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = w * n;
   hi.height = h * n;
   lo.hi = hi;

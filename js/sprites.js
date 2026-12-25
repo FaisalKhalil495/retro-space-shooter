@@ -1,4 +1,5 @@
-import { PAL } from './config.js?v=0.56.0';
+import { PAL } from './config.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Pixel art is written as text grids: each character is one pixel and maps
 // to a palette colour ('.' is transparent). Each sprite is drawn once onto
@@ -1130,7 +1131,7 @@ const HI_ART = {
 function build(rows, colorOverride) {
   const w = Math.max(...rows.map((r) => r.length));
   const h = rows.length;
-  const cv = document.createElement('canvas');
+  const cv = newPicture();
   cv.width = w;
   cv.height = h;
   const ctx = cv.getContext('2d');

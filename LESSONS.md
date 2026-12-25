@@ -934,6 +934,18 @@ rock, pickups reachable) before the first hand-over.
 - Look at every new weapon next to the enemies already there: the first saw
   blades passed for frost mines.
 
+**The screen that went black (v0.56.1)**
+- What's painted once must survive the phone wiping it. An Android phone can
+  reset its graphics chip at any moment; ordinary canvases come back blank, and
+  the page isn't told unless it listens. Paint pictures on off-screen canvases
+  with `willReadFrequently: true`, from day one in any new game.
+- Make it happen before fixing it: killing the browser's graphics process gave
+  the owner's exact screen, and showed the first fix I tried didn't work.
+- The test browser had no graphics chip. For anything about how a phone draws,
+  use one that does (tools/look/gpu-live.mjs), or the test proves nothing.
+- A screenshot with the frame counter in it (`&fps`) was worth a page of
+  description: "worst 877 ms" was the reset itself.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

@@ -1,8 +1,9 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.56.0';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.56.0';
-import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.56.0';
-import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.56.0';
-import { crystalShape, IcePicture } from './ice.js?v=0.56.0';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.56.1';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.56.1';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.56.1';
+import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.56.1';
+import { crystalShape, IcePicture } from './ice.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -317,13 +318,13 @@ function icedGuard(k, hits) {
   const ice = baked.get(key);
   const guard = art('rimeGuard', k).frames.get(0).hi;
   const make = () => {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = ice.width;
     c.height = ice.height;
     return c;
   };
   const wrap = (hi) => {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = 16;
     c.height = 14;
     c.hi = hi;
@@ -455,7 +456,7 @@ export function lifeShip(k) {
     // with a dark outline so it reads at this size
     const pic = frame(m, k, 12, 8, 0, [['x', 0.6]], { scale: 0.55, flip: false, look: SHIP_LOOK, dx: 0.2, dy: 0.2 });
     const hi = pic.hi;
-    const ink = document.createElement('canvas');
+    const ink = newPicture();
     ink.width = hi.width;
     ink.height = hi.height;
     const c = ink.getContext('2d');
@@ -463,7 +464,7 @@ export function lifeShip(k) {
     c.globalCompositeOperation = 'source-in';
     c.fillStyle = '#0e1222';
     c.fillRect(0, 0, ink.width, ink.height);
-    const out = document.createElement('canvas');
+    const out = newPicture();
     out.width = hi.width;
     out.height = hi.height;
     const o = out.getContext('2d');

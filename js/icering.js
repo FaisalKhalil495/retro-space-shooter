@@ -1,9 +1,10 @@
-import { Strips } from './strips.js?v=0.56.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.56.0';
-import { seeded } from './util.js?v=0.56.0';
-import { look } from './look.js?v=0.56.0';
-import { bergPicture, splinterArt } from './ice.js?v=0.56.0';
-import { device } from './canyon2.js?v=0.56.0';
+import { Strips } from './strips.js?v=0.56.1';
+import { VIEW_W, VIEW_H } from './config.js?v=0.56.1';
+import { seeded } from './util.js?v=0.56.1';
+import { look } from './look.js?v=0.56.1';
+import { bergPicture, splinterArt } from './ice.js?v=0.56.1';
+import { device } from './canyon2.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Frostring in the new look (level 3's redesign; the owner's pick "A: Ring
 // of Ice" of four concept pictures, tools/look/frost-concepts.js): you fly
@@ -74,10 +75,10 @@ export function ringStep(k) {
 }
 
 function* layers(k) {
-  const sky = document.createElement('canvas');
+  const sky = newPicture();
   sky.width = VIEW_W;
   sky.height = VIEW_H;
-  sky.hi = document.createElement('canvas');
+  sky.hi = newPicture();
   sky.hi.width = VIEW_W * k;
   sky.hi.height = VIEW_H * k;
   const o = sky.hi.getContext('2d', { alpha: false });
@@ -89,7 +90,7 @@ function* layers(k) {
     const band = 12; // (game pixels painted at a time)
     for (let top = y0; top < y1; top += band) {
       const h = Math.min(band, y1 - top) * k;
-      const c = document.createElement('canvas');
+      const c = newPicture();
       c.width = W;
       c.height = h;
       const x2 = c.getContext('2d');
@@ -184,10 +185,10 @@ function* layers(k) {
     const size = 0.7 + t * 9;
     const h = Math.ceil(size * 1.3 + 3);
     const y = Math.round(HZ + 0.5 + t * (VIEW_H - HZ) - h * 0.62);
-    const pic = document.createElement('canvas');
+    const pic = newPicture();
     pic.width = L;
     pic.height = h;
-    pic.hi = document.createElement('canvas');
+    pic.hi = newPicture();
     pic.hi.width = L * k;
     pic.hi.height = h * k;
     const c = pic.hi.getContext('2d');
@@ -214,10 +215,10 @@ function* layers(k) {
     yield;
   }
   // ---- the tug, far off, a berg on its line ----
-  const tug = document.createElement('canvas');
+  const tug = newPicture();
   tug.width = 26;
   tug.height = 8;
-  tug.hi = document.createElement('canvas');
+  tug.hi = newPicture();
   tug.hi.width = 26 * k;
   tug.hi.height = 8 * k;
   const g = tug.hi.getContext('2d');
