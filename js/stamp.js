@@ -9,7 +9,8 @@
 // key names this piece in exactly this state; x, y, w, h is a box all of it
 // fits in; paint(c) paints it the first time, with (0, 0) at the box's
 // top-left corner. The context's globalAlpha and blending apply to the copy.
-import { useDetail } from './detail.js?v=0.56.0';
+import { useDetail } from './detail.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 let sets = new Map(); // screen pixels per unit -> key -> picture
 const MOST = 400; // (a runaway key would fill the memory: start afresh)
@@ -23,7 +24,7 @@ export function stamp(ctx, m, key, x, y, w, h, paint) {
   let pic = set.get(key);
   if (!pic) {
     if (set.size > MOST) set.clear();
-    pic = document.createElement('canvas');
+    pic = newPicture();
     pic.width = Math.ceil(w * m.a) + 2;
     pic.height = Math.ceil(h * m.a) + 2;
     const c = useDetail(pic.getContext('2d'));

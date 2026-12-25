@@ -1,7 +1,8 @@
-import { VIEW_H } from './config.js?v=0.56.0';
-import { save } from './save.js?v=0.56.0';
-import { fillDisc } from './util.js?v=0.56.0';
-import { FINE } from './detail.js?v=0.56.0';
+import { VIEW_H } from './config.js?v=0.56.1';
+import { save } from './save.js?v=0.56.1';
+import { fillDisc } from './util.js?v=0.56.1';
+import { FINE } from './detail.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Blood, gore and debris. Only living creatures bleed: weavers lightly,
 // Rockjaw fully. Machines and the player explode instead (see blasts.js).
@@ -244,7 +245,7 @@ const pieceImages = new Map();
 function pieceImage(rows, colors) {
   let pic = pieceImages.get(rows);
   if (pic) return pic;
-  pic = document.createElement('canvas');
+  pic = newPicture();
   pic.width = Math.max(...rows.map((r) => r.length));
   pic.height = rows.length;
   const c = pic.getContext('2d');

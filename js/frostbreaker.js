@@ -1,12 +1,13 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.56.0';
-import { sfx } from './audio.js?v=0.56.0';
-import { clamp, fillDisc } from './util.js?v=0.56.0';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.56.0';
-import { METAL, MOLTEN } from './gore.js?v=0.56.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.56.0';
-import { GROUND_SPEED } from './terrain.js?v=0.56.0';
-import { burstRing } from './wolves.js?v=0.56.0';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.56.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.56.1';
+import { sfx } from './audio.js?v=0.56.1';
+import { clamp, fillDisc } from './util.js?v=0.56.1';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.56.1';
+import { METAL, MOLTEN } from './gore.js?v=0.56.1';
+import { BOMB_DAMAGE } from './weapons.js?v=0.56.1';
+import { GROUND_SPEED } from './terrain.js?v=0.56.1';
+import { burstRing } from './wolves.js?v=0.56.1';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
@@ -88,10 +89,10 @@ const CREAM_RGB = [0xef, 0xe3, 0xcf];
 function picture(rows, tint) {
   const W = rows[0].length;
   const H = rows.length;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = W / 2;
   lo.height = H / 2;
   const hd = new ImageData(W, H);

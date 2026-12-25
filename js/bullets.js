@@ -1,4 +1,5 @@
-import { PAL } from './config.js?v=0.56.0';
+import { PAL } from './config.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Level 1's bullets and warnings in the new look (finishing level 1's
 // redesign, step 2): every enemy fires its own bullet, a different shape
@@ -33,7 +34,7 @@ function crisp(c, n, m) {
 export function frames(k, size, count, paint, faint = null, alpha = 0.45) {
   const n = Math.round(size * k);
   const layer = (draw, i) => {
-    const s = document.createElement('canvas');
+    const s = newPicture();
     s.width = s.height = n;
     const c = s.getContext('2d');
     c.translate(n / 2, n / 2);
@@ -43,7 +44,7 @@ export function frames(k, size, count, paint, faint = null, alpha = 0.45) {
     return s;
   };
   return Array.from({ length: count }, (_, i) => {
-    const hi = document.createElement('canvas');
+    const hi = newPicture();
     hi.width = hi.height = n;
     const c = hi.getContext('2d');
     if (faint) {
@@ -52,7 +53,7 @@ export function frames(k, size, count, paint, faint = null, alpha = 0.45) {
       c.globalAlpha = 1;
     }
     c.drawImage(layer(paint, i), 0, 0);
-    const lo = document.createElement('canvas');
+    const lo = newPicture();
     lo.width = lo.height = size;
     lo.hi = hi;
     return lo;

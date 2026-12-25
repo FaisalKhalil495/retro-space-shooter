@@ -1,5 +1,6 @@
-import { seeded } from './util.js?v=0.56.0';
-import { rgba } from './detail.js?v=0.56.0';
+import { seeded } from './util.js?v=0.56.1';
+import { rgba } from './detail.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // Broken ice for Frostring in the new look (level 3's redesign; the owner's
 // pick: the Ring of Ice with the Frozen Heart's crystals,
@@ -192,10 +193,10 @@ export class IcePicture {
     this.haze = haze && [hex(haze[0]), haze[1]];
     this.W = Math.round(shape.w * k);
     this.H = Math.round(shape.h * k);
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = shape.w;
     c.height = shape.h;
-    c.hi = document.createElement('canvas');
+    c.hi = newPicture();
     c.hi.width = this.W;
     c.hi.height = this.H;
     this.pic = c;

@@ -6,6 +6,7 @@
 // SPRITES.player.width) is unchanged, and carries its sharper version as
 // `.hi`. useDetail(ctx) makes a drawing context draw the sharper version,
 // in the same place and at the same size, whenever a picture has one.
+import { newPicture } from './picture.js?v=0.56.1';
 export const DETAIL = 2; // pixels per game pixel in the sharper pictures
 
 // The smallest step for things drawn by code (half a game pixel).
@@ -91,10 +92,10 @@ export function rgba(hex) {
 // the sharp one as .hi), and `ctx`, the sharp canvas's context, already
 // scaled so you paint in game pixels (FINE = one sharp pixel).
 export function detailCanvas(w, h) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = Math.ceil(w * DETAIL);
   hi.height = Math.ceil(h * DETAIL);
-  const canvas = document.createElement('canvas');
+  const canvas = newPicture();
   canvas.width = w;
   canvas.height = h;
   canvas.hi = hi;

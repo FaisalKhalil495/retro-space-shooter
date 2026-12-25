@@ -1,6 +1,7 @@
-import { PAL, VIEW_W } from './config.js?v=0.56.0';
-import { look } from './look.js?v=0.56.0';
-import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.56.0';
+import { PAL, VIEW_W } from './config.js?v=0.56.1';
+import { look } from './look.js?v=0.56.1';
+import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // What the Siege Crawler throws at you, in the new look, to match its
 // "Invader" paint (crawlerart2.js): dark gunmetal, deep red panels, red
@@ -44,7 +45,7 @@ const rect = (c, x, y, w, h, col) => {
 };
 // The same picture washed pale (just hit).
 function pale(pic) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = pic.hi.width;
   hi.height = pic.hi.height;
   const c = hi.getContext('2d');
@@ -53,7 +54,7 @@ function pale(pic) {
   c.globalAlpha = 0.75;
   c.fillStyle = PAL.cream;
   c.fillRect(0, 0, hi.width, hi.height);
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = pic.width;
   lo.height = pic.height;
   lo.hi = hi;
@@ -147,7 +148,7 @@ const boltTail = (c, i) => {
 // taller at every column than the slope that hurts.
 function paintWave(k, i) {
   const n = 24 * k;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = hi.height = n;
   const c = hi.getContext('2d');
   const a = ((i % 4) * Math.PI) / 2;
@@ -187,7 +188,7 @@ function paintWave(k, i) {
       c.fillRect(i >= 4 ? n - 1 - m : m, j, 1, 1);
     }
   }
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = lo.height = 24;
   lo.hi = hi;
   return lo;
@@ -197,7 +198,7 @@ function paintWave(k, i) {
 // right. (w x h game pixels, its tip at the top middle)
 export const SPIKE_PIC = { w: 16, h: 26 };
 function paintSpike(k) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = SPIKE_PIC.w * k;
   hi.height = SPIKE_PIC.h * k;
   const c = hi.getContext('2d');
@@ -234,7 +235,7 @@ function paintSpike(k) {
   const d = c.getImageData(0, 0, hi.width, hi.height);
   for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] >= 128 ? 255 : 0;
   c.putImageData(d, 0, 0);
-  const pic = document.createElement('canvas');
+  const pic = newPicture();
   pic.width = SPIKE_PIC.w;
   pic.height = SPIKE_PIC.h;
   pic.hi = hi;
@@ -290,7 +291,7 @@ export const beamHalf = (d) => 6 + d * 0.08;
 // enough to reach any corner of the screen.
 const BEAM = { w: 220, h: 60, mid: 30 };
 function paintBeam(k, f) {
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = BEAM.w * k;
   hi.height = BEAM.h * k;
   const c = hi.getContext('2d');
@@ -317,7 +318,7 @@ function paintBeam(k, f) {
     }
   }
   c.putImageData(img, 0, 0);
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = BEAM.w;
   lo.height = BEAM.h;
   lo.hi = hi;

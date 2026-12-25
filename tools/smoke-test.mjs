@@ -4170,6 +4170,62 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// The graphics chip being reset in the middle of a fight (v0.56.1; the owner:
+// the sky, the boss and the ship vanished while the game played on). The
+// graphics process is killed for real: everything on the screen must come
+// back, and no painted picture may sit on an ordinary canvas (js/picture.js).
+{
+  const own = await chromium.launch(); // (its own browser: this would upset the other checks)
+  const context = await own.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.addInitScript(() => {
+    const make = document.createElement.bind(document);
+    window.__canvases = 0;
+    document.createElement = (t, ...a) => {
+      const e = make(t, ...a);
+      if (t === 'canvas') window.__canvases++; // (the strips; never a painted picture)
+      return e;
+    };
+  });
+  const out = {};
+  for (const [name, q] of [['new look', '?level=3&start=boss&look=4'], ["today's look", '?level=2']]) {
+    await page.goto(base + q);
+    await page.waitForFunction(() => window.__ember && window.__ember.game);
+    await page.evaluate(() => {
+      document.getElementById('screen').addEventListener('contextlost', () => (window.__reset = true));
+      window.__ember.play();
+      const g = window.__ember.game;
+      const up = g.update.bind(g);
+      g.update = (dt, i) => { g.player.invuln = 0; g.health = 5; g.hurtPlayer = () => {}; return up(dt, i); };
+    });
+    await page.waitForTimeout(name === 'new look' ? 8500 : 2500);
+    // how much of the game's screen isn't plain black or its flat margins
+    const seen = () => page.evaluate(() => {
+      const c = document.getElementById('screen');
+      const t = Object.assign(new OffscreenCanvas(90, 40)).getContext('2d');
+      t.drawImage(c, 0, 0, 90, 40);
+      const d = t.getImageData(20, 0, 50, 40).data;
+      const kinds = new Set();
+      let lit = 0;
+      for (let i = 0; i < d.length; i += 4) { lit += d[i] + d[i + 1] + d[i + 2] > 30; kinds.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); }
+      return [lit / (d.length / 4), kinds.size];
+    });
+    const before = await seen();
+    const cdp = await own.newBrowserCDPSession();
+    await cdp.send('Browser.crashGpuProcess').catch(() => {});
+    await page.waitForTimeout(2500);
+    const after = await seen();
+    const n = await page.evaluate(() => [window.__reset, window.__canvases]);
+    out[name] = { before: before.map((v) => +v.toFixed(2)), after: after.map((v) => +v.toFixed(2)), reset: !!n[0], canvases: n[1], ok: !!n[0] && n[1] <= 60 && after[0] > before[0] * 0.85 && after[1] > before[1] * 0.5 };
+  }
+  const ok = Object.values(out).every((o) => o.ok) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the graphics chip reset in mid-game ${JSON.stringify(out)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await own.close();
+}
+
 // The Glacier Warden in the new look (v0.56.0): the Furnace Eye. Its pictures
 // are ready before it arrives, cover what hurts (its spears, its thrown
 // blades) and match its hit map; the eye follows your ship; the whole fight

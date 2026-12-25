@@ -1,4 +1,5 @@
-import { rgba } from './detail.js?v=0.56.0';
+import { rgba } from './detail.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The new look's art pipeline (the look sample, after v0.37.0): small 3D
 // models drawn as pixel art. A model is a list of triangles, each with a
@@ -319,7 +320,7 @@ export function* renderSteps(mesh, view, look) {
       }
     }
   }
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
   const c2 = hi.getContext('2d');
@@ -377,7 +378,7 @@ export function* renderSteps(mesh, view, look) {
   yield;
   c2.putImageData(img, 0, 0);
   const wrap = (sharp) => {
-    const canvas = document.createElement('canvas');
+    const canvas = newPicture();
     canvas.width = view.w;
     canvas.height = view.h;
     canvas.hi = sharp;
@@ -390,7 +391,7 @@ export function* renderSteps(mesh, view, look) {
   }
   // The pale version for the hit blink.
   yield;
-  const fl = document.createElement('canvas');
+  const fl = newPicture();
   fl.width = W;
   fl.height = H;
   const f2 = fl.getContext('2d');

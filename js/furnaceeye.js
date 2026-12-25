@@ -1,8 +1,9 @@
-import { look, isNew } from './look.js?v=0.56.0';
-import { PAL } from './config.js?v=0.56.0';
-import { HUB, NOSE, SECTOR, PLATE_HP, toothTips } from './wardenart.js?v=0.56.0';
-import { HEADINGS, frames, disc, poly } from './bullets.js?v=0.56.0';
-import { FURNACE_K, FURNACE_MAP, FURNACE_SIZE } from './furnacemap.js?v=0.56.0';
+import { look, isNew } from './look.js?v=0.56.1';
+import { PAL } from './config.js?v=0.56.1';
+import { HUB, NOSE, SECTOR, PLATE_HP, toothTips } from './wardenart.js?v=0.56.1';
+import { HEADINGS, frames, disc, poly } from './bullets.js?v=0.56.1';
+import { FURNACE_K, FURNACE_MAP, FURNACE_SIZE } from './furnacemap.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // THE GLACIER WARDEN IN THE NEW LOOK: "the Furnace Eye" (the owner's pick of
 // three takes, tools/look/warden-designs.js; looks only: its fight, its
@@ -24,9 +25,9 @@ let loading = null;
 export function loadFurnace() {
   if (loading) return loading;
   const img = new Image();
-  img.src = 'img/furnace-eye.png?v=0.56.0';
+  img.src = 'img/furnace-eye.png?v=0.56.1';
   loading = img.decode().then(() => {
-    const c = document.createElement('canvas');
+    const c = newPicture();
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
     c.getContext('2d').drawImage(img, 0, 0);
@@ -42,10 +43,10 @@ if (isNew() && /[?&]level=3\b/.test(location.search)) loadFurnace(); // (a test 
 // A piece on its own (for the wreck that flies apart).
 function cutOut(from, name) {
   const [x, y, w, h] = FURNACE_MAP[name];
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = w / FURNACE_K;
   c.height = h / FURNACE_K;
-  c.hi = document.createElement('canvas');
+  c.hi = newPicture();
   c.hi.width = w;
   c.hi.height = h;
   c.hi.getContext('2d').drawImage(from, x, y, w, h, 0, 0, w, h);
@@ -76,7 +77,7 @@ function buildSheet(k) {
     x += f.hi.width + 2;
     row = Math.max(row, f.hi.height);
   }
-  const pic = document.createElement('canvas');
+  const pic = newPicture();
   pic.width = S;
   pic.height = y + row + 2;
   const c = pic.getContext('2d');
@@ -166,7 +167,7 @@ function faces(n, k) {
 // what: 0 whole, 1 cracked, 2 badly cracked, 3 pale, 4.. freezing over
 function wedge(n, F, k, what) {
   const { W, H } = F;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
   const c2 = hi.getContext('2d');
@@ -219,7 +220,7 @@ function wedge(n, F, k, what) {
     }
   }
   c2.putImageData(img, 0, 0);
-  const lo = document.createElement('canvas');
+  const lo = newPicture();
   lo.width = WW;
   lo.height = WH;
   lo.hi = hi;

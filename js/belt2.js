@@ -1,11 +1,12 @@
-import { Strips } from './strips.js?v=0.56.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.56.0';
-import { seeded } from './util.js?v=0.56.0';
-import { rgba } from './detail.js?v=0.56.0';
-import { look } from './look.js?v=0.56.0';
-import { rockMesh, renderModel, hexMix } from './model.js?v=0.56.0';
-import { BELT_LIGHT } from './models.js?v=0.56.0';
-import { softLight } from './fx.js?v=0.56.0';
+import { Strips } from './strips.js?v=0.56.1';
+import { VIEW_W, VIEW_H } from './config.js?v=0.56.1';
+import { seeded } from './util.js?v=0.56.1';
+import { rgba } from './detail.js?v=0.56.1';
+import { look } from './look.js?v=0.56.1';
+import { rockMesh, renderModel, hexMix } from './model.js?v=0.56.1';
+import { BELT_LIGHT } from './models.js?v=0.56.1';
+import { softLight } from './fx.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The Outer Belt in the new look (the look sample, after v0.37.0): seven
 // layers that move at different speeds, so space has depth:
@@ -51,7 +52,7 @@ function makeCloud() {
   const D = 2; // (painted chunkier than the sprites: it sits far behind them)
   const W = VIEW_W * 2 * D;
   const H = VIEW_H * D;
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = W;
   c.height = H;
   const x2 = c.getContext('2d');

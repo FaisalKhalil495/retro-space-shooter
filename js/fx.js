@@ -1,8 +1,9 @@
-import { look } from './look.js?v=0.56.0';
-import { save } from './save.js?v=0.56.0';
-import { rgba, crispOf } from './detail.js?v=0.56.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.56.0';
-import { CRYSTAL_BITS } from './ice.js?v=0.56.0';
+import { look } from './look.js?v=0.56.1';
+import { save } from './save.js?v=0.56.1';
+import { rgba, crispOf } from './detail.js?v=0.56.1';
+import { VIEW_W, VIEW_H } from './config.js?v=0.56.1';
+import { CRYSTAL_BITS } from './ice.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -55,7 +56,7 @@ function discSprite(r, color, k) {
   if (!list) byK.set(color, (list = []));
   let c = list[r];
   if (c) return c;
-  c = document.createElement('canvas');
+  c = newPicture();
   c.width = c.height = r * 2;
   const x = c.getContext('2d');
   x.fillStyle = color;
@@ -84,7 +85,7 @@ const SHEET_ROW = new Map(SHEET_COLORS.map((c, i) => [c, i * (SHEET_R * 2 + 1)])
 let sheet = null;
 function discSheet() {
   if (sheet) return sheet;
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = SHEET_W;
   c.height = SHEET_COLORS.length * (SHEET_R * 2 + 1);
   const x = c.getContext('2d');
@@ -119,7 +120,7 @@ export function warmFx() {
 const lightSprites = {};
 const LIGHT_STOPS = [[0, 1], [0.12, 0.72], [0.3, 0.36], [0.55, 0.12], [0.8, 0.03], [1, 0]];
 export function softLight(hex, S, stops = LIGHT_STOPS, sx = 1, sy = 1) {
-  const c = document.createElement('canvas');
+  const c = newPicture();
   c.width = Math.max(1, Math.round(S * sx));
   c.height = Math.max(1, Math.round(S * sy));
   const x = c.getContext('2d');

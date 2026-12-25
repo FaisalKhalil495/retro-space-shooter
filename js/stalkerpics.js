@@ -1,4 +1,5 @@
-import { STALKER_K, STALKER_CH, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.56.0';
+import { STALKER_K, STALKER_CH, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.56.1';
+import { newPicture } from './picture.js?v=0.56.1';
 
 // The Mesa Titan's pictures (the new look): its pieces, our own pixel art
 // ("the Brute", baked into js/stalkerart.js at 4 pixels a game pixel),
@@ -82,7 +83,7 @@ export function piece(name, k, look = 0) {
   const f = k / B; // (its pixels per baked pixel)
   const W = Math.ceil(G.w / B) * k; // (whole game pixels, so its normal-size picture fits exactly)
   const H = Math.ceil(G.h / B) * k;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
   const ctx = hi.getContext('2d');
@@ -99,7 +100,7 @@ export function piece(name, k, look = 0) {
     }
   }
   ctx.putImageData(img, 0, 0);
-  pic = document.createElement('canvas');
+  pic = newPicture();
   pic.width = W / k;
   pic.height = H / k;
   pic.hi = hi;
@@ -128,7 +129,7 @@ export function turned(name, a, k, look = 0) {
   const oy = Math.floor(Math.min(...ry)) - 1;
   const W = (Math.ceil(Math.max(...rx)) + 1 - ox) * k;
   const H = (Math.ceil(Math.max(...ry)) + 1 - oy) * k;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
   const ctx = hi.getContext('2d');
@@ -146,7 +147,7 @@ export function turned(name, a, k, look = 0) {
     }
   }
   ctx.putImageData(img, 0, 0);
-  pic = document.createElement('canvas');
+  pic = newPicture();
   pic.width = W / k;
   pic.height = H / k;
   pic.hi = hi;
@@ -200,7 +201,7 @@ function shapes(list, k, outline = true) {
   }
   const ox = Math.floor(x0) - 1, oy = Math.floor(y0) - 1;
   const W = (Math.ceil(x1) + 1 - ox) * k, H = (Math.ceil(y1) + 1 - oy) * k;
-  const hi = document.createElement('canvas');
+  const hi = newPicture();
   hi.width = W;
   hi.height = H;
   const ctx = hi.getContext('2d');
@@ -232,7 +233,7 @@ function shapes(list, k, outline = true) {
     }
   }
   ctx.putImageData(img, 0, 0);
-  const pic = document.createElement('canvas');
+  const pic = newPicture();
   pic.width = W / k;
   pic.height = H / k;
   pic.hi = hi;
@@ -343,7 +344,7 @@ export const GEYSER_W = 10;
 export function geyserPic(h, f, k) {
   return kept(['geyser', h, f, k].join('|'), () => {
     const W = GEYSER_W * k, H = h * k;
-    const hi = document.createElement('canvas');
+    const hi = newPicture();
     hi.width = W;
     hi.height = H;
     const ctx = hi.getContext('2d');
@@ -368,7 +369,7 @@ export function geyserPic(h, f, k) {
       }
     }
     ctx.putImageData(img, 0, 0);
-    const pic = document.createElement('canvas');
+    const pic = newPicture();
     pic.width = GEYSER_W;
     pic.height = h;
     pic.hi = hi;
