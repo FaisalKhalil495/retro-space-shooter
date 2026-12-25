@@ -1,10 +1,11 @@
-import { ENEMY_TYPES } from './enemies.js?v=0.56.2';
-import { LEVELS, bossOf } from './levels.js?v=0.56.2';
-import { bulletArt } from './bullets.js?v=0.56.2';
-import { frostBulletSteps } from './frostbullets.js?v=0.56.2';
-import { canyonStep } from './canyon2.js?v=0.56.2';
-import { ringStep } from './icering.js?v=0.56.2';
-import { warm } from './models.js?v=0.56.2';
+import { ENEMY_TYPES } from './enemies.js?v=0.57.0';
+import { LEVELS, bossOf } from './levels.js?v=0.57.0';
+import { bulletArt } from './bullets.js?v=0.57.0';
+import { frostBulletSteps } from './frostbullets.js?v=0.57.0';
+import { canyonStep } from './canyon2.js?v=0.57.0';
+import { ringStep } from './icering.js?v=0.57.0';
+import { frontStep } from './whitefront.js?v=0.57.0';
+import { warm } from './models.js?v=0.57.0';
 
 // The next level's pictures, painted while the level-clear screen is up
 // (v0.52.0, the new look only): starting Rust Moon used to stop the game for
@@ -35,7 +36,14 @@ function* frostring(k) {
   yield;
   while (warm(k, 6, 3)) yield;
 }
-const WORK = { 2: rustMoon, 3: frostring };
+// (level 4 is the same in both looks: v0.57.0, it stopped the game for about
+// a third of a second on a slow phone)
+function* whiteFront() {
+  while (frontStep()) yield;
+  yield;
+  ENEMY_TYPES[LEVELS[3].boss].prepare();
+}
+const WORK = { 2: rustMoon, 3: frostring, 4: whiteFront };
 
 // Does the next bit of work for level `number` (about 12 ms of it), if it has
 // any: call it once a frame. Returns false when there's nothing left to do.

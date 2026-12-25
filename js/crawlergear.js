@@ -1,7 +1,7 @@
-import { PAL, VIEW_W } from './config.js?v=0.56.2';
-import { look } from './look.js?v=0.56.2';
-import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.56.2';
-import { newPicture } from './picture.js?v=0.56.2';
+import { PAL, VIEW_W } from './config.js?v=0.57.0';
+import { look } from './look.js?v=0.57.0';
+import { frames, capsule, disc, oval, poly, HEADINGS, bulletArt } from './bullets.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.57.0';
 
 // What the Siege Crawler throws at you, in the new look, to match its
 // "Invader" paint (crawlerart2.js): dark gunmetal, deep red panels, red

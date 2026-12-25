@@ -1,8 +1,8 @@
-import { Strips } from './strips.js?v=0.56.2';
-import { VIEW_W, VIEW_H } from './config.js?v=0.56.2';
-import { seeded } from './util.js?v=0.56.2';
-import { look } from './look.js?v=0.56.2';
-import { newPicture } from './picture.js?v=0.56.2';
+import { Strips } from './strips.js?v=0.57.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.57.0';
+import { seeded } from './util.js?v=0.57.0';
+import { look } from './look.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.57.0';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).
@@ -144,6 +144,13 @@ function skyline(seed, top, amp, flat) {
 
 // A copy of a picture at a given screen scale (screen pixels per game
 // pixel), made once per scale.
+const copied = new Set(); // (every picture with such a copy)
+// Lets go of the copies (a new level starts: the last one's scenery was up to
+// 25 MB of them). Those still wanted are made again as they're drawn.
+export function forgetDevices() {
+  for (const pic of copied) pic.dev = null;
+  copied.clear();
+}
 export function device(pic, sc) {
   const key = Math.round(sc * 1000);
   if (!pic.dev || pic.devKey !== key) {
@@ -154,6 +161,7 @@ export function device(pic, sc) {
     x.imageSmoothingEnabled = false;
     x.drawImage(pic.hi, 0, 0, c.width, c.height);
     pic.dev = c;
+    copied.add(pic);
     pic.devKey = key;
   }
   return pic.dev;

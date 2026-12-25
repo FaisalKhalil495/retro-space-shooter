@@ -3211,6 +3211,8 @@ for (const phone of PHONES) {
     }
     const make = document.createElement.bind(document);
     document.createElement = (t, ...a) => { if (t === 'canvas') made++; return make(t, ...a); };
+    const { pictureWatch } = await import('/js/picture.js' + v); // (painted pictures: v0.56.1)
+    pictureWatch.made = () => made++;
     const out = { avg: 0, worst: 0, made: 0, bakes: 0, stages: 0 };
     let n = 0, total = 0, at = 0, bakes = 0, left = 0;
     for (let i = 0; i < 60 * 70; i++) {
@@ -3246,6 +3248,7 @@ for (const phone of PHONES) {
     out.made = made - at;
     out.bakes = M.bakeCount() - bakes;
     document.createElement = make;
+    pictureWatch.made = null;
     // its moving parts: the pictures against the same parts drawn by lines
     const paint = (fn) => {
       const p = make('canvas');
@@ -4170,6 +4173,54 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Leaving Frostring (v0.57.0): its clear screen paints all of level 4 ahead
+// (in both looks: going on used to stop a slow phone for a third of a
+// second), its last line stays inside the panel, and the worlds you've left
+// don't stay in memory while the one you're on does.
+{
+  const res = {};
+  const errs = [];
+  for (const look of [4, 0]) {
+    const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + '?level=2&start=60' + (look ? '&look=4' : ''));
+    await page.waitForTimeout(300);
+    res[look] = await page.evaluate(async (look) => {
+      window.__ember.frozen = true;
+      window.__ember.play();
+      window.requestAnimationFrame = () => 0;
+      const v = new URL(document.querySelector('script[type=module]').src).search;
+      const [{ useDetail }, F, M, T] = await Promise.all(['detail', 'whitefront', 'models', 'font'].map((n) => import(`/js/${n}.js${v}`)));
+      const g = window.__ember.game;
+      const S = 4;
+      const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * S, height: 144 * S }).getContext('2d', { alpha: false }));
+      const frames = (n) => { for (let i = 0; i < n; i++) { g.player.invuln = 1; g.health = 5; g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false }); c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingEnabled = false; g.draw(c, (m) => Math.round(m * S) / S); } };
+      const on = () => { g.enemies.length = 0; g.boss = null; g.levelClear(); frames(400); };
+      frames(60);
+      on();
+      g.nextLevel();
+      const out = { level3: g.level.number };
+      frames(30);
+      const held3 = look ? M.modelsHeld() : [];
+      on();
+      out.ahead = !F.frontStep();
+      out.fits = !look || T.textWidth(g.nextLine()) <= 148;
+      g.nextLevel();
+      out.level4 = g.level.number;
+      frames(30);
+      const held4 = look ? M.modelsHeld() : [];
+      out.kept = !look || (held3.includes('drifter_frost') && held3.includes('player') && held4.includes('player'));
+      out.gone = !look || (!held3.some((n) => /_rust|turret|raider/.test(n)) && !held4.some((n) => /_frost|cryoLayer|prism/.test(n)));
+      return out;
+    }, look);
+    await context.close();
+  }
+  const ok = Object.values(res).every((r) => r.level3 === 3 && r.level4 === 4 && r.ahead && r.fits && r.kept && r.gone) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  leaving Frostring for level 4 ${JSON.stringify(res)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // The graphics chip being reset in the middle of a fight (v0.56.1; the owner:
 // the sky, the boss and the ship vanished while the game played on). The
 // graphics process is killed for real: everything on the screen must come
@@ -4640,10 +4691,13 @@ for (const phone of PHONES) {
     let made = 0;
     const make = document.createElement.bind(document);
     document.createElement = (t, ...a) => { if (t === 'canvas') made++; return make(t, ...a); };
+    const { pictureWatch } = await import('/js/picture.js' + v); // (painted pictures: v0.56.1)
+    pictureWatch.made = () => made++;
     g.nextLevel();
     out.madeAtStart = made; // (a few of the score bar's, the background's own)
     for (let i = 0; i < 60; i++) frame();
     document.createElement = make;
+    pictureWatch.made = null;
     out.bakes = M.bakeCount() - b0;
     out.level = g.level.number;
     strips();

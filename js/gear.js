@@ -1,10 +1,10 @@
-import { PAL } from './config.js?v=0.56.2';
-import { Mesh, renderModel } from './model.js?v=0.56.2';
-import { MAT as SHIP_MAT } from './shipmodel.js?v=0.56.2';
-import { CORSAIR_MAT } from './corsair.js?v=0.56.2';
-import { softLight } from './fx.js?v=0.56.2';
-import { drawText } from './font.js?v=0.56.2';
-import { newPicture } from './picture.js?v=0.56.2';
+import { PAL } from './config.js?v=0.57.0';
+import { Mesh, renderModel } from './model.js?v=0.57.0';
+import { MAT as SHIP_MAT } from './shipmodel.js?v=0.57.0';
+import { CORSAIR_MAT } from './corsair.js?v=0.57.0';
+import { softLight } from './fx.js?v=0.57.0';
+import { drawText } from './font.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.57.0';
 
 // Pickups, power-ups and special weapons in the new look (finishing level
 // 1's redesign, step 3). The rules stay as they are: power-ups are ROUND

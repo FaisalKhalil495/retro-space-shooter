@@ -1,9 +1,9 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.56.2';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.56.2';
-import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.56.2';
-import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.56.2';
-import { crystalShape, IcePicture } from './ice.js?v=0.56.2';
-import { newPicture } from './picture.js?v=0.56.2';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.57.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.57.0';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.57.0';
+import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.57.0';
+import { crystalShape, IcePicture } from './ice.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.57.0';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards
@@ -491,6 +491,28 @@ const WARM_ORDER = {
   boss3: ['player', 'carrier', '!carrier', 'frostMine', '!player'],
 };
 const queues = new Map();
+// Lets go of the enemies (and their wrecks) of every level but this one
+// (v0.57.0): playing on from level 1 kept them all, 37 MB of them by level 4,
+// and a phone short of memory is what gets its graphics chip reset. They're
+// painted again if you go back.
+export function forgetModels(level) {
+  const lists = (n) => [...(WARM_ORDER[n] || []), ...(WARM_ORDER['boss' + (n === 2 ? '' : n)] || [])];
+  const keep = new Set([...(level <= 3 ? lists(level) : []), 'player', '!player', 'carrier', '!carrier', 'gravel']); // (every level's)
+  for (const n of [1, 2, 3]) {
+    if (n === level) continue;
+    for (const name of lists(n)) {
+      if (keep.has(name)) continue;
+      for (const [key, set] of baked) {
+        if (name[0] === '!') {
+          if (typeof key === 'string' && key.startsWith('wreck:' + name.slice(1) + '@')) baked.delete(key);
+        } else if (typeof key === 'number') delete set[name];
+      }
+    }
+  }
+  queues.clear(); // (they hold on to the pictures; what's painted already is passed over quickly)
+}
+// (for the tests: the names of the models in memory)
+export const modelsHeld = () => [...baked].flatMap(([key, set]) => (typeof key === 'number' ? Object.keys(set) : [key]));
 export function warm(k, ms, level = 1) {
   const key = k + ':' + level;
   let q = queues.get(key);
