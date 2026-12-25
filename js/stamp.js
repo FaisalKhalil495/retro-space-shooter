@@ -9,8 +9,8 @@
 // key names this piece in exactly this state; x, y, w, h is a box all of it
 // fits in; paint(c) paints it the first time, with (0, 0) at the box's
 // top-left corner. The context's globalAlpha and blending apply to the copy.
-import { useDetail } from './detail.js?v=0.56.2';
-import { newPicture } from './picture.js?v=0.56.2';
+import { useDetail } from './detail.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.57.0';
 
 let sets = new Map(); // screen pixels per unit -> key -> picture
 const MOST = 400; // (a runaway key would fill the memory: start afresh)
@@ -36,4 +36,10 @@ export function stamp(ctx, m, key, x, y, w, h, paint) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(pic, Math.round(m.e + x * m.a) - 1, Math.round(m.f + y * m.a) - 1);
   ctx.setTransform(m.a, 0, 0, m.a, m.e, m.f);
+}
+
+// Lets go of them all (called as a level is cleared: its cards and names
+// aren't kept; what's still on the screen is painted again).
+export function forgetStamps() {
+  sets = new Map();
 }

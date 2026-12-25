@@ -948,6 +948,17 @@ rock, pickups reachable) before the first hand-over.
 - A screenshot with the frame counter in it (`&fps`) was worth a page of
   description: "worst 877 ms" was the reset itself.
 
+**Finishing level 3 (v0.57.0)**
+- Changing how something is made can blind the checks that count it: after the
+  black-screen fix two checks and a tool counted "0 pictures painted mid-play"
+  because they watched the old way. When a number turns suspiciously good,
+  suspect the measuring first.
+- Play the join OUT of a level too: the longest freeze was on the way into the
+  next one.
+- Measure memory over a whole playthrough, not one level: what each level leaves
+  behind adds up.
+- Look at every screen with the longest text it can hold.
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

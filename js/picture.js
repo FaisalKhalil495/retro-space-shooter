@@ -27,7 +27,12 @@ class Picture extends (chrome ? OffscreenCanvas : Object) {
   }
 }
 
+// (for the tests: set `made` to be told each time a picture is made, so they
+// can catch one being painted in the middle of a fight)
+export const pictureWatch = { made: null };
+
 export function newPicture(w = 1, h = 1) {
+  if (pictureWatch.made) pictureWatch.made();
   if (chrome) return new Picture(w, h);
   const c = document.createElement('canvas');
   c.width = w;

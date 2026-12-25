@@ -50,14 +50,14 @@ const r = await page.evaluate(async ({ seed, count, every, from, secs }) => {
   const made = {};
   const make = document.createElement.bind(document);
   let mark = '';
-  document.createElement = (t, ...a) => {
-    if (t === 'canvas') {
-      W.made++;
-      const at = (new Error().stack.split('\n').slice(2).map((l) => (l.match(/at (\S+) .*\/(\w+\.js)/) || []).slice(1).join('@')).filter(Boolean).slice(0, 4)).join(' < ');
-      (made[at] = made[at] || { n: 0, first: mark }).n++;
-    }
-    return make(t, ...a);
+  const noteMade = () => {
+    W.made++;
+    const at = (new Error().stack.split('\n').slice(3).map((l) => (l.match(/at (\S+) .*\/(\w+\.js)/) || []).slice(1).join('@')).filter((q) => q && !/newPicture/.test(q)).slice(0, 4)).join(' < ');
+    (made[at] = made[at] || { n: 0, first: mark }).n++;
   };
+  document.createElement = (t, ...a) => { if (t === 'canvas') noteMade(); return make(t, ...a); };
+  const { pictureWatch } = await import('/js/picture.js' + v).catch(() => ({})); // (painted pictures, since v0.56.1)
+  if (pictureWatch) pictureWatch.made = noteMade;
   const seen = new WeakSet();
   let sa = 1;
   const area = (x, y, w, h) => { // (only the part on the screen)

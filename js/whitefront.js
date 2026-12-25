@@ -1,8 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.2';
-import { seeded, fillDisc } from './util.js?v=0.56.2';
-import { FINE, detailCanvas } from './detail.js?v=0.56.2';
-import { GROUND_SPEED } from './terrain.js?v=0.56.2';
-import { newPicture } from './picture.js?v=0.56.2';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.57.0';
+import { seeded, fillDisc } from './util.js?v=0.57.0';
+import { FINE, detailCanvas } from './detail.js?v=0.57.0';
+import { GROUND_SPEED } from './terrain.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.57.0';
 
 // The White Front (level 4): the ice planet below Frostring, where the
 // invaders are fighting their way across the snow. All drawn by code (the
@@ -178,14 +178,14 @@ function paintClouds() {
 // ---------------------------------------------------------------- the far view
 // Three mountain ranges, the glacier (blocks of ice with crevasses) and the
 // defenders' bunkers on it, the frozen lake with its ice spires.
-function paintFar() {
+function* paintFar() {
   const W = FAR_W;
   const { canvas, c } = sharp(W, H);
   const buf = raster(W, H);
   const WHITE = [255, 255, 255];
   // Three ranges, far to near; sunlit faces pale, shaded faces blue with
   // rock showing through.
-  const range = (base, top, step, sd, lit, shade, snow, rock) => {
+  const range = function* (base, top, step, sd, lit, shade, snow, rock) {
     seed = sd;
     const [L, S, N] = [hex(lit), hex(shade), hex(snow)];
     const R = rock && hex(rock);
@@ -214,11 +214,12 @@ function paintFar() {
       }
       if (rnd() < 0.08) buf.put(x, yy + cap + Math.round(rnd() * 6), [236, 244, 250], 0.6, 1, 2 + Math.round(rnd() * 5));
       if (facing && slope > 0.9) buf.put(x, yy, WHITE); // a lit ridge
+      if (x % 64 === 63) yield;
     }
   };
-  range(150, 92, 14, 9, '#c7d6e6', '#93aac4', '#eef3f8', null);
-  range(178, 96, 11, 3, '#b4c8dd', '#6f8db0', '#eef4fa', '#5d7393');
-  range(196, 128, 8, 17, '#a7bfd7', '#5f7fa6', '#e6eff7', '#4f6788');
+  yield* range(150, 92, 14, 9, '#c7d6e6', '#93aac4', '#eef3f8', null);
+  yield* range(178, 96, 11, 3, '#b4c8dd', '#6f8db0', '#eef4fa', '#5d7393');
+  yield* range(196, 128, 8, 17, '#a7bfd7', '#5f7fa6', '#e6eff7', '#4f6788');
   // The glacier: blocks of ice (seracs) with crevasses, strata and snow.
   seed = 23;
   const gTop = new Array(W).fill(170);
@@ -261,8 +262,10 @@ function paintFar() {
       buf.put(x, 216, hex('#e4f0f8'));
     }
     x0 += w;
+    yield;
   }
   buf.paint(c);
+  yield;
   // From here on, few enough pixels to paint on the canvas directly.
   const px = (x, y, col, w = 1, h = 1) => {
     c.fillStyle = col;
@@ -634,20 +637,31 @@ function paintBeam() {
 // tenth of a second on a phone, before play begins).
 let ART = null;
 export function whiteFrontArt() {
-  if (!ART) {
-    const far = paintFar();
-    ART = {
-      sky: paintSky(),
-      clouds: paintClouds(),
-      far: far.canvas,
-      guns: far.guns,
-      lights: far.lights,
-      ground: paintGround(),
-      ships: [1.3, 0.95, 0.65].map(paintLander),
-      beam: paintBeam(),
-    };
-  }
+  while (frontStep());
   return ART;
+}
+// Paints the next part only (false once it's all done): see ahead.js.
+let work = null;
+export function frontStep() {
+  if (ART) return false;
+  if (!work) work = paintAll();
+  const r = work.next();
+  if (r.done) {
+    ART = r.value;
+    work = null;
+  }
+  return !ART;
+}
+function* paintAll() {
+  const far = yield* paintFar();
+  yield;
+  const sky = paintSky();
+  yield;
+  const clouds = paintClouds();
+  yield;
+  const ground = paintGround();
+  yield;
+  return { sky, clouds, far: far.canvas, guns: far.guns, lights: far.lights, ground, ships: [1.3, 0.95, 0.65].map(paintLander), beam: paintBeam() };
 }
 
 // Round puffs of smoke (and flak flashes), painted once per colour and size
