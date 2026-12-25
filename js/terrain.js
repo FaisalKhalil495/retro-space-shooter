@@ -1,10 +1,10 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.1';
-import { seeded } from './util.js?v=0.56.1';
-import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.56.1';
-import { look, isNew } from './look.js?v=0.56.1';
-import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.56.1';
-import { crystalShape, IcePicture, CRYSTAL, CRYSTAL_BITS } from './ice.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.2';
+import { seeded } from './util.js?v=0.56.2';
+import { DETAIL, FINE, detailCanvas, pixels, grit } from './detail.js?v=0.56.2';
+import { look, isNew } from './look.js?v=0.56.2';
+import { DUSK, paintPic, rampPix, mix } from './canyon2.js?v=0.56.2';
+import { crystalShape, IcePicture, CRYSTAL, CRYSTAL_BITS } from './ice.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // Solid things in the way, for levels that have them:
 //   - Rust Moon (and later the Ember Mines' tunnels): a floor strip along the

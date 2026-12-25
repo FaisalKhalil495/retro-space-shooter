@@ -1,8 +1,8 @@
-import { Strips } from './strips.js?v=0.56.1';
-import { VIEW_W, VIEW_H } from './config.js?v=0.56.1';
-import { seeded } from './util.js?v=0.56.1';
-import { look } from './look.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { Strips } from './strips.js?v=0.56.2';
+import { VIEW_W, VIEW_H } from './config.js?v=0.56.2';
+import { seeded } from './util.js?v=0.56.2';
+import { look } from './look.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).

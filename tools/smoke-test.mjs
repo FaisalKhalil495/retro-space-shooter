@@ -4297,7 +4297,7 @@ for (const phone of PHONES) {
     const up = e.sight.y;
     g.player.y = 125;
     for (let n = 0; n < 40; n++) { g.time += 1 / 60; g.draw(c, (q) => q); }
-    out.follows = up < -0.3 && e.sight.y > 0.3;
+    out.follows = up < -0.3 && e.sight.y > 0.3 && e.sight.y <= 0.75 && e.sight.x === undefined; // (a glance up and down: always in the middle sideways)
     // every attack of every stage, then its death
     const did = new Set();
     for (const [stage, hp] of [[1, 160], [2, 80], [3, 0]]) {

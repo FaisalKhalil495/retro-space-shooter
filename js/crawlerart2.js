@@ -1,11 +1,11 @@
-import { PAL } from './config.js?v=0.56.1';
-import { seeded, fillDisc } from './util.js?v=0.56.1';
-import { grit } from './detail.js?v=0.56.1';
+import { PAL } from './config.js?v=0.56.2';
+import { seeded, fillDisc } from './util.js?v=0.56.2';
+import { grit } from './detail.js?v=0.56.2';
 import {
   CRAWLER_W, CRAWLER_H, CORE, FLAK_GUNS, DRONE_BAY, MINE_HATCH, HOLES,
   hullLeft, hullRight, inHull,
-} from './crawlerart.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+} from './crawlerart.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // THE SIEGE CRAWLER IN THE NEW LOOK: today's Siege Crawler (crawlerart.js),
 // the very same machine (outline, turret, cannon, core, guns, legs, so it

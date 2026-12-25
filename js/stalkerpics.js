@@ -1,5 +1,5 @@
-import { STALKER_K, STALKER_CH, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { STALKER_K, STALKER_CH, STALKER_PAL, STALKER_GRID, STALKER_PLACES, STALKER_MARKS, STALKER_ROWS } from './stalkerart.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // The Mesa Titan's pictures (the new look): its pieces, our own pixel art
 // ("the Brute", baked into js/stalkerart.js at 4 pixels a game pixel),

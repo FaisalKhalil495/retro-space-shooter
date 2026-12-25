@@ -1,9 +1,9 @@
-import { look, isNew } from './look.js?v=0.56.1';
-import { PAL } from './config.js?v=0.56.1';
-import { HUB, NOSE, SECTOR, PLATE_HP, toothTips } from './wardenart.js?v=0.56.1';
-import { HEADINGS, frames, disc, poly } from './bullets.js?v=0.56.1';
-import { FURNACE_K, FURNACE_MAP, FURNACE_SIZE } from './furnacemap.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { look, isNew } from './look.js?v=0.56.2';
+import { PAL } from './config.js?v=0.56.2';
+import { HUB, NOSE, SECTOR, PLATE_HP, toothTips } from './wardenart.js?v=0.56.2';
+import { HEADINGS, frames, disc, poly } from './bullets.js?v=0.56.2';
+import { FURNACE_K, FURNACE_MAP, FURNACE_SIZE } from './furnacemap.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // THE GLACIER WARDEN IN THE NEW LOOK: "the Furnace Eye" (the owner's pick of
 // three takes, tools/look/warden-designs.js; looks only: its fight, its
@@ -25,7 +25,7 @@ let loading = null;
 export function loadFurnace() {
   if (loading) return loading;
   const img = new Image();
-  img.src = 'img/furnace-eye.png?v=0.56.1';
+  img.src = 'img/furnace-eye.png?v=0.56.2';
   loading = img.decode().then(() => {
     const c = newPicture();
     c.width = img.naturalWidth;
@@ -399,21 +399,21 @@ export function drawFurnace(e, ctx, x, y, snap, g, rayEnd) {
   if (e.wind > 0) drawBlizzard(e.wind, ctx, snap, g);
 }
 
-// The eye: it follows your ship, its slit narrows and blazes while it's
-// attacking, it blinks now and then, and it goes dark as the Warden dies.
+// The eye: dead in the middle of the ring, glancing up and down after your
+// ship (never sideways: your ship is always to its left, so it sat off
+// centre for the whole fight; the owner, v0.56.1). Its slit narrows and
+// blazes while it's attacking, it blinks now and then, and it goes dark as
+// the Warden dies.
+const GLANCE = 0.75; // (at most, in game pixels)
 function drawEye(e, ctx, x, y, snap, g, dying) {
-  const p = g.playerCenter();
-  const dx = p.x - e.x - HUB.x, dy = p.y - e.y - HUB.y;
-  const d = Math.hypot(dx, dy) || 1;
-  const far = Math.min(1, d / 40) * 2.2;
-  const s = e.sight || (e.sight = { x: -2, y: 0, t: g.time, blink: g.time + 2 });
+  const dy = g.playerCenter().y - e.y - HUB.y;
+  const s = e.sight || (e.sight = { y: 0, t: g.time, blink: g.time + 2 });
   const k = Math.min(1, Math.max(0, g.time - s.t) * 9); // (it turns quickly, not at once)
   s.t = g.time;
-  s.x += ((dx / d) * far - s.x) * k;
-  s.y += ((dy / d) * far - s.y) * k;
+  s.y += (Math.max(-1, Math.min(1, dy / 50)) * GLANCE - s.y) * k;
   const angry = e.glow || e.glint || e.beam || e.beamGuide || e.wind > 0 || e.lightT > 0 || e.mode === 'transition' || e.mode === 'intro';
   const iris = dying ? (e.timer > 0.9 || Math.random() < 0.4 ? 'iris2' : 'iris1') : e.flash > 0 || angry ? 'iris1' : 'iris0';
-  put(ctx, iris, snap(x + s.x), snap(y + s.y));
+  put(ctx, iris, x, snap(y + s.y));
   if (g.time > s.blink + 0.1) s.blink = g.time + 1.6 + Math.random() * 3;
   const shut = (!angry && !dying && g.time > s.blink) || (e.mode === 'transition' && e.timer < 0.25);
   put(ctx, shut ? 'lid1' : 'lid0', x, y);

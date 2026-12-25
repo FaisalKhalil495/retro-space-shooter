@@ -178,7 +178,7 @@ function socket(take, eye = [-0.8, 0]) {
     lamps.push([HX, 0, 3, 15, '#ff8a3a', 1]);
   } else if (take === 'B') {
     const [ex, ey] = [HX + eye[0] * 2.2, eye[1] * 2.2];
-    const lid = (s) => cut(ball(HX, 0, -2.6, 8.9, 8.9, 7.4), box(HX, -s * 4.6, 0, 12, 9.2 - (s > 0 ? 0 : 1.6), 12), (x, y) => (s > 0 ? y - 4.4 + (x - HX) * -0.22 : 1e3) * 0.6);
+    const lid = (s) => cut(ball(HX, 0, -2.6, 8.9, 8.9, 7.4), box(HX, -s * 4.6, 0, 12, 9.2 - (s > 0 ? 0 : 1.6), 12), (x, y) => (s > 0 ? y - 6.2 + (x - HX) * -0.12 : 1e3) * 0.6);
     add(ball(HX, 0, -3, 8, 8, 6.6), (x, y) => {
       const dx = x - ex, dy = y - ey, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
       if (Math.abs(dx) < 1.5 * Math.sqrt(Math.max(0, 1 - (dy / 5) ** 2))) return 'pupil';
