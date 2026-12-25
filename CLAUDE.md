@@ -1486,8 +1486,10 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   redesign, v0.56.0; the owner's pick of three takes of today's shape; **looks
   only**: the fight, health, hit map and outline are today's, checked step by
   step against v0.55.1): black steel, hooked saw teeth hot along the edge, and
-  behind six plates of real crystals a burning slit eye that follows your ship,
-  blinks, and blazes while it attacks. Plates crack with the furnace's light
+  behind six plates of real crystals a burning slit eye, **dead in the middle of
+  the ring** (owner, v0.56.2: it slid 2.2 pixels towards your ship, always to
+  its left; now it only glances up and down by 0.75, and its lid sits higher so
+  the whole slit shows), that blinks, and blazes while it attacks. Plates crack with the furnace's light
   showing through, shatter into tumbling crystals, frost back over from the rim;
   fins lose their ice in stage 2, holes and fire in stage 3; dying, its eye goes
   dark, the ring tears off and the body falls away. Weapons to match: dark
@@ -2013,7 +2015,8 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   its own and shows its own sparks, the Warden's icicles aren't touched.
 - The smoke test's "Glacier Warden in the new look" check (v0.56.0): loaded and
   handed over before it arrives, spears and blades cover what hurts, its picture
-  matches its hit map, the eye follows your ship, all seven attacks and its death
+  matches its hit map, the eye stays in the middle and glances up and down after
+  your ship, all seven attacks and its death
   draw without an error, today's look keeps today's Warden.
 - The smoke test's "graphics chip reset in mid-game" check (v0.56.1): the
   graphics process is killed in the middle of play, in both looks, and the

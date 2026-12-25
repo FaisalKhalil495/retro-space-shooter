@@ -1,9 +1,9 @@
-import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.56.1';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.56.1';
-import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.56.1';
-import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.56.1';
-import { crystalShape, IcePicture } from './ice.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { Mesh, rockMesh, renderModel, turn, V } from './model.js?v=0.56.2';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES, CORSAIR_WING } from './corsair.js?v=0.56.2';
+import { DUST, DUST_LOOK, sailSkiff, dustBat, sandGalleon, kiteGlider, harpoonGun, windmill, cliffTurret, dustSkimmer, mortarCrawler, rustRaider } from './rustmodels.js?v=0.56.2';
+import { FROST, FROST_LOOK, FROST_WRECKS, drillPod, tunnelGrub, iceCutter, rivetDart, coreDrill, sawDisc, rimeGuard, oreHauler, frostMine, prism, gemBit } from './frostmodels.js?v=0.56.2';
+import { crystalShape, IcePicture } from './ice.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // The new look's models (the look sample: your ship and level 1's enemies).
 // Each is built in "game pixels" (one unit = one game pixel), nose towards

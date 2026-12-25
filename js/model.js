@@ -1,5 +1,5 @@
-import { rgba } from './detail.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { rgba } from './detail.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // The new look's art pipeline (the look sample, after v0.37.0): small 3D
 // models drawn as pixel art. A model is a list of triangles, each with a

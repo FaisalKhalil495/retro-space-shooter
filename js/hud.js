@@ -1,10 +1,10 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.56.1';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.56.1';
-import { crispOf } from './detail.js?v=0.56.1';
-import { stamp } from './stamp.js?v=0.56.1';
-import { softLight } from './fx.js?v=0.56.1';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.56.1';
-import { lifeShip } from './models.js?v=0.56.1';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.56.2';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.56.2';
+import { crispOf } from './detail.js?v=0.56.2';
+import { stamp } from './stamp.js?v=0.56.2';
+import { softLight } from './fx.js?v=0.56.2';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.56.2';
+import { lifeShip } from './models.js?v=0.56.2';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:

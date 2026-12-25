@@ -931,6 +931,8 @@ rock, pickups reachable) before the first hand-over.
 - A tool that only ever reaches stage 1 hides the worst moments (stage breaks).
 - "Bigger than the ready-made size" checked before rounding down painted dozens
   of pictures that already existed. Round first, then look it up.
+- An eye that follows a player who's always on one side is simply off centre.
+  Check a "follows you" touch from where the player really is.
 - Look at every new weapon next to the enemies already there: the first saw
   blades passed for frost mines.
 

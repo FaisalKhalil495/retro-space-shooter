@@ -1,8 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.1';
-import { seeded, fillDisc } from './util.js?v=0.56.1';
-import { FINE, detailCanvas } from './detail.js?v=0.56.1';
-import { GROUND_SPEED } from './terrain.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.56.2';
+import { seeded, fillDisc } from './util.js?v=0.56.2';
+import { FINE, detailCanvas } from './detail.js?v=0.56.2';
+import { GROUND_SPEED } from './terrain.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // The White Front (level 4): the ice planet below Frostring, where the
 // invaders are fighting their way across the snow. All drawn by code (the

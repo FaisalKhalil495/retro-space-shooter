@@ -1,13 +1,13 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.56.1';
-import { sfx } from './audio.js?v=0.56.1';
-import { clamp, fillDisc } from './util.js?v=0.56.1';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.56.1';
-import { METAL, MOLTEN } from './gore.js?v=0.56.1';
-import { BOMB_DAMAGE } from './weapons.js?v=0.56.1';
-import { GROUND_SPEED } from './terrain.js?v=0.56.1';
-import { burstRing } from './wolves.js?v=0.56.1';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.56.1';
-import { newPicture } from './picture.js?v=0.56.1';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.56.2';
+import { sfx } from './audio.js?v=0.56.2';
+import { clamp, fillDisc } from './util.js?v=0.56.2';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.56.2';
+import { METAL, MOLTEN } from './gore.js?v=0.56.2';
+import { BOMB_DAMAGE } from './weapons.js?v=0.56.2';
+import { GROUND_SPEED } from './terrain.js?v=0.56.2';
+import { burstRing } from './wolves.js?v=0.56.2';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.56.2';
+import { newPicture } from './picture.js?v=0.56.2';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
