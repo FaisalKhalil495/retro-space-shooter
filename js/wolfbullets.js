@@ -16,7 +16,7 @@ import { HEADINGS, frames, disc, oval, poly } from './bullets.js?v=0.59.0';
 // and, round that, a thin halo of its own colour instead of a glow.
 const K = PAL.ink;
 const E = 0.4; // the dark edge's width
-const H = 1.15; // how far out the halo reaches
+const H = 0.6; // how far out the halo reaches
 const TAU = Math.PI * 2;
 const turned = (i) => (i * TAU) / HEADINGS;
 
@@ -27,8 +27,18 @@ export const WOLF_SPUN = { flak: 4, shard: 6, ice: 6 };
 export const WOLF_FLICKER = { tracer: 2, rail: 2, slag: 2, slug: 1, rocket: 2 };
 
 function painters(k) {
-  const headed = (size, fl, paint, halo, alpha = 0.42) => () => frames(k, size, HEADINGS * fl, (c, j) => { c.rotate(turned(Math.floor(j / fl))); paint(c, j % fl); }, (c, j) => { c.rotate(turned(Math.floor(j / fl))); halo(c, j % fl); }, alpha);
-  const spun = (size, n, paint, halo, alpha = 0.42) => () => frames(k, size, n, paint, halo, alpha);
+  // fit: how much smaller each is drawn than its shapes below, along and
+  // across. (Sizes, tools/look/bullet-sizes.mjs: a little under the other
+  // levels' bullets, as this level has the most of them in the air; never
+  // smaller than the 3-pixel square that hurts.)
+  const headed = (size, fl, fit, paint, halo, alpha = 0.38) => () => {
+    const go = (draw) => (c, j) => { c.rotate(turned(Math.floor(j / fl))); c.scale(...fit); draw(c, j % fl); };
+    return frames(k, size, HEADINGS * fl, go(paint), go(halo), alpha);
+  };
+  const spun = (size, n, fit, paint, halo, alpha = 0.38) => () => {
+    const go = (draw) => (c, j) => { c.scale(...fit); draw(c, j); };
+    return frames(k, size, n, go(paint), go(halo), alpha);
+  };
   // Twin Dart: a slim pointed bolt, white-hot at the nose, cooling to dark
   // red at the back.
   const shell = (c, g, col) => {
@@ -42,7 +52,7 @@ function painters(k) {
     c.fill();
   };
   // Shelf Skiff: a barbed brass dart.
-  const dart = (c, g, col) => poly(c, [5.0 + g * 2, 0, -2.0 - g * 0.9, -2.9 - g * 1.6, -1.1 - g * 0.6, -1.0 - g, -4.4 - g, -0.75 - g, -4.4 - g, 0.75 + g, -1.1 - g * 0.6, 1.0 + g, -2.0 - g * 0.9, 2.9 + g * 1.6], col);
+  const dart = (c, g, col) => poly(c, [5.0 + g * 2, 0, 2.2 + g * 0.6, -1.95 - g, -3.0 - g * 0.9, -2.9 - g * 1.4, -2.2 - g * 0.6, -1.1 - g, -4.6 - g, -0.85 - g, -4.6 - g, 0.85 + g, -2.2 - g * 0.6, 1.1 + g, -3.0 - g * 0.9, 2.9 + g * 1.4, 2.2 + g * 0.6, 1.95 + g], col);
   // The bomb's casing: a curved, torn plate.
   const plate = (c, g, col) => {
     c.fillStyle = col;
@@ -63,7 +73,7 @@ function painters(k) {
     const pts = [];
     [4.8, 3.5, 4.4, 3.7].forEach((r, q) => {
       const a = (q * TAU) / 4;
-      pts.push(Math.cos(a) * (r * m + g * 1.8), Math.sin(a) * (r * m + g * 1.8), Math.cos(a + 0.62) * (2.0 * m + g), Math.sin(a + 0.62) * (2.0 * m + g), Math.cos(a + 0.95) * (2.0 * m + g), Math.sin(a + 0.95) * (2.0 * m + g));
+      pts.push(Math.cos(a) * (r * m + g * 1.8), Math.sin(a) * (r * m + g * 1.8), Math.cos(a + 0.62) * (2.55 * m + g), Math.sin(a + 0.62) * (2.55 * m + g), Math.cos(a + 0.95) * (2.55 * m + g), Math.sin(a + 0.95) * (2.55 * m + g));
     });
     poly(c, pts, col);
   };
@@ -80,10 +90,9 @@ function painters(k) {
   };
   const flame = (c, f, g, col, m = 1) => poly(c, [-5.0, (-1.4 - g) * m, -8.2 - f * 0.8, (-0.9 - g) * m, -10.6 - f * 1.6 - g * 1.6 + (1 - m) * 4, 0, -8.2 - f * 0.8, (0.9 + g) * m, -5.0, (1.4 + g) * m], col);
   return {
-    tracer: headed(24, 2, (c, f) => {
+    tracer: headed(18, 2, [0.7, 0.96], (c, f) => {
       const tail = (g, col, m = 1) => poly(c, [-3.8, (-1.0 - g) * m, -8.0 - f * 1.8 - g * 2, 0, -3.8, (1.0 + g) * m], col);
       tail(E, K);
-      disc(c, 0, 0, 2.2, K);
       shell(c, E, K);
       tail(0, '#ff7a30');
       tail(0, '#ffe0a0', 0.5);
@@ -93,19 +102,17 @@ function painters(k) {
       for (const [x, col] of [[-2.8, '#c22a1e'], [-1.2, '#ee4a2c'], [1.0, '#ff8a48'], [2.6, '#ffd090'], [3.5, '#fffaf0']]) poly(c, [x + 0.7, -2, 7, -2, 7, 2, x - 0.5, 2, x + 0.5, 0], col);
       poly(c, [-3.6, -0.9, 0.4, -1.5, 2.8, -1.1, 0.4, -0.75, -3.6, -0.4], '#ffb49a');
       c.restore();
-    }, (c) => { shell(c, H, WOLF_COLOR.tracer); poly(c, [-3.8, -1.9, -11.4, 0, -3.8, 1.9], WOLF_COLOR.tracer); }),
-    rail: headed(40, 2, (c, f) => {
+    }, (c) => { shell(c, H, WOLF_COLOR.tracer); poly(c, [-3.8, -1.6, -10.0, 0, -3.8, 1.6], WOLF_COLOR.tracer); }),
+    rail: headed(30, 2, [0.76, 0.98], (c, f) => {
       const needle = (g, col, m = 1) => poly(c, [7.4 + g * 2.2, 0, 2.6, (-1.55 - g) * m, -1.6, (-1.7 - g) * m, -10.0 - g * 2, 0, -1.6, (1.7 + g) * m, 2.6, (1.55 + g) * m], col);
       // (light left hanging in its wake, breaking up)
-      for (const [x, l, w] of [[-12.0 - f, 2.2, 0.55], [-15.4 - f * 1.4, 1.5, 0.4]]) { poly(c, [x - l - E, 0, x, -w - E, x + l + E, 0, x, w + E], K); poly(c, [x - l, 0, x, -w, x + l, 0, x, w], '#8ed0f8'); }
+      for (const [x, l, w] of [[-12.4 - f, 1.8, 0.55]]) { poly(c, [x - l - E, 0, x, -w - E, x + l + E, 0, x, w + E], K); poly(c, [x - l, 0, x, -w, x + l, 0, x, w], '#8ed0f8'); }
       needle(E, K);
-      disc(c, 0, 0, 2.2, K);
-      disc(c, 0, 0, 1.85, '#3a8ad0');
       needle(0, '#4a9ada');
       needle(0, '#aee0fc', 0.66);
       needle(0, '#ffffff', 0.34);
-    }, (c) => { poly(c, [10.2, 0, 3, -2.8, -3, -2.8, -17.5, 0, -3, 2.8, 3, 2.8], WOLF_COLOR.rail); }, 0.45),
-    slag: headed(18, 2, (c, f) => {
+    }, (c) => { poly(c, [9.0, 0, 3, -2.4, -2, -2.5, -12.5, 0, -2, 2.5, 3, 2.4], WOLF_COLOR.rail); }, 0.45),
+    slag: headed(14, 2, [0.8, 0.86], (c, f) => {
       // (a lopsided gob, wobbling; two drips left behind it)
       const R = f ? [3.2, 2.7, 2.5, 2.7, 2.9, 3.4, 2.7, 2.4, 2.6] : [2.9, 2.9, 2.7, 2.4, 3.3, 2.8, 2.9, 2.7, 2.5];
       const gob = (g, col, m = 1, dx = 0, dy = 0) => {
@@ -115,7 +122,7 @@ function painters(k) {
         P.forEach(([x, y], i) => { const [u, w] = P[(i + 1) % P.length]; if (!i) c.moveTo((P[P.length - 1][0] + x) / 2, (P[P.length - 1][1] + y) / 2); c.quadraticCurveTo(x, y, (x + u) / 2, (y + w) / 2); });
         c.fill();
       };
-      const drips = [[-4.6 - f * 0.5, 0.9, 1.0], [-6.8 - f * 0.7, -0.4, 0.65]];
+      const drips = [[-4.5 - f * 0.6, 0.7, 0.85]];
       for (const [x, y, q] of drips) disc(c, x, y, q + E, K);
       disc(c, 0, 0, 2.25, K);
       gob(E + 0.1, K);
@@ -127,8 +134,8 @@ function painters(k) {
       // (scraps of crust riding on it)
       poly(c, [-1.9, -0.9, -0.7, -1.9, -0.1, -1.4, -1.2, -0.4], '#3a1512');
       poly(c, [-0.2, 1.1, 1.3, 0.9, 1.0, 1.7, -0.2, 2.0], '#3a1512');
-    }, (c) => { oval(c, 0, 0, 4.1, 3.9, WOLF_COLOR.slag); poly(c, [0, -2.8, -8.0, 0, 0, 2.8], WOLF_COLOR.slag); }),
-    flak: spun(14, 4, (c, i) => {
+    }, (c) => { oval(c, 0, 0, 3.55, 3.4, WOLF_COLOR.slag); }),
+    flak: spun(12, 4, [0.8, 0.8], (c, i) => {
       // (cast iron cut into blocks, fire showing in the cuts, a lit fuse)
       const lit = i % 2;
       const fuse = (w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(1.3, -2.0); c.quadraticCurveTo(2.2, -3.4, 3.3, -3.1); c.stroke(); };
@@ -153,7 +160,7 @@ function painters(k) {
       poly(c, Array.from({ length: 8 }, (_, q) => { const a = (q * TAU) / 8 + i * 0.4, d = (q % 2 ? 0.5 : 1.2) * m + E * 0.6; return [3.5 + Math.cos(a) * d, -3.1 + Math.sin(a) * d]; }).flat(), K);
       poly(c, Array.from({ length: 8 }, (_, q) => { const a = (q * TAU) / 8 + i * 0.4, d = (q % 2 ? 0.5 : 1.2) * m; return [3.5 + Math.cos(a) * d, -3.1 + Math.sin(a) * d]; }).flat(), lit ? '#fff0b0' : '#ff9a30');
     }, (c) => disc(c, 0, 0, 2.8 + H, WOLF_COLOR.flak)),
-    shard: spun(16, 6, (c, i) => {
+    shard: spun(12, 6, [0.8, 0.8], (c, i) => {
       c.rotate((i / 6) * TAU);
       disc(c, 0, 0, 2.25, K);
       c.scale(0.86, 0.86);
@@ -171,7 +178,7 @@ function painters(k) {
       c.restore();
       poly(c, [-2.7, 0.2, -1.9, -1.5, -0.9, -0.9, -1.6, 0.6], '#ffb046'); // (a scrap of its orange paint)
     }, (c, i) => { c.rotate((i / 6) * TAU); c.scale(0.86, 0.86); plate(c, H, WOLF_COLOR.shard); }),
-    slug: headed(18, 1, (c) => {
+    slug: headed(14, 1, [0.72, 0.8], (c) => {
       disc(c, 0, 0, 2.2, K);
       dart(c, E, K);
       dart(c, 0, '#9a5e16');
@@ -179,13 +186,13 @@ function painters(k) {
       dart(c, 0, '#9a5e16');
       c.clip();
       c.fillStyle = '#f0b03c'; c.fillRect(-6, -4, 12, 4); // (its lit side)
-      poly(c, [4.2, -0.25, -1.4, -2.3, -0.9, -1.3, 1.4, -0.3], '#ffe498');
-      c.fillStyle = '#5a3208'; c.fillRect(-3.4, -1, 0.55, 2); c.fillRect(-2.3, -1, 0.55, 2);
+      poly(c, [4.2, -0.25, 1.8, -1.45, -2.4, -2.45, -1.9, -1.5, 1.4, -0.4], '#ffe498');
+      c.fillStyle = '#5a3208'; c.fillRect(-3.8, -1.2, 0.6, 2.4);
       poly(c, [5.2, 0, 2.3, -1.6, 2.7, 0], '#f2f6fa'); // (a steel tip)
       poly(c, [5.2, 0, 2.3, 1.6, 2.7, 0], '#8794a6');
       c.restore();
-    }, (c) => { dart(c, H * 0.9, WOLF_COLOR.slug); poly(c, [-3.8, -1.3, -8.4, 0, -3.8, 1.3], WOLF_COLOR.slug); }),
-    ice: spun(18, 6, (c, i) => {
+    }, (c) => { dart(c, H, WOLF_COLOR.slug); }),
+    ice: spun(14, 6, [0.76, 0.76], (c, i) => {
       c.rotate((i / 6) * (TAU / 4));
       disc(c, 0, 0, 2.3, K);
       crystal(c, E, K);
@@ -195,7 +202,7 @@ function painters(k) {
       crystal(c, 0, '#e8f8ff', 0.44);
       disc(c, 0, 0, 0.7, '#ffffff');
     }, (c, i) => { c.rotate((i / 6) * (TAU / 4)); crystal(c, H * 0.9, WOLF_COLOR.ice); }),
-    rocket: headed(30, 2, (c, f) => {
+    rocket: headed(24, 2, [0.78, 0.86], (c, f) => {
       flame(c, f, E, K);
       body(c, E, K);
       flame(c, f, 0, '#f0641e');

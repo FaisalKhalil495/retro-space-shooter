@@ -57,11 +57,12 @@ const r = await page.evaluate(async () => {
     cell(0, 8, () => enemy(a, id, rest, -w / 2, -h / 2 - 4 + (id === 'crestBomber' ? -1 : 0)));
     a.fillStyle = 'rgba(11,16,32,0.72)'; a.fillRect(X[0], Y + RH - 62, CW[0], 62);
     text(name, X[0] + 10, Y + RH - 36, 24); text(what, X[0] + 10, Y + RH - 11, 20, '#c3ccd6', 'normal');
-    cell(1, 9, () => {
+    const Z = kind === 'rail' || kind === 'rocket' ? 9.5 : 13; // (the same zoom for today's and the new one)
+    cell(1, Z, () => {
       if (!kind) return;
-      if (kind === 'rocket') { a.rotate(-2.0); a.fillStyle = '#05060b'; a.fillRect(-3.5, -1.5, 7, 3); a.fillStyle = '#7f899c'; a.fillRect(-3, -0.75, 5.5, 1.5); a.fillStyle = '#eab25a'; a.fillRect(1.5, -0.75, 1, 1.5); a.fillStyle = '#ffe6bc'; a.fillRect(-5, -0.75, 1.5, 1.5); a.fillStyle = '#f2864e'; a.fillRect(-6.5, -0.5, 1.5, 1); } else { a.scale(1, 1); drawWolfShot(a, { kind, x: 0, y: 0, vx: -1, vy: 0, t: 0 }, snap); }
+      if (kind === 'rocket') { a.rotate(-2.0); a.fillStyle = '#05060b'; a.fillRect(-3.5, -1.5, 7, 3); a.fillStyle = '#7f899c'; a.fillRect(-3, -0.75, 5.5, 1.5); a.fillStyle = '#eab25a'; a.fillRect(1.5, -0.75, 1, 1.5); a.fillStyle = '#ffe6bc'; a.fillRect(-5, -0.75, 1.5, 1.5); a.fillStyle = '#f2864e'; a.fillRect(-6.5, -0.5, 1.5, 1); } else { drawWolfShot(a, { kind, x: 0, y: 0, vx: -1, vy: 0, t: 0 }, snap); }
     });
-    cell(2, kind === 'rail' ? 11 : 14, () => {
+    cell(2, kind ? Z : 12, () => {
       if (!kind) { enemy(a, id, 1 * 3 + 1, -w / 2 - 1, -h / 2); return; }
       const list = kind === 'rail' ? [[Math.PI, 0, 1, -7], [Math.PI - 0.39, 0.06, 2, 5]] : kind === 'rocket' ? [[-Math.PI * 0.62, 0, -6, -1], [Math.PI / 2, 0.06, 5, -1]] : [[Math.PI, 0, -7.4, -2], [Math.PI - 0.4, 0.07, 1.4, 2.6], [Math.PI + 0.4, 0.13, 9.2, -2.4]];
       for (const [an, t, x, y] of list) mid(a, B.wolfShot(k, kind, an, t), x, y);
