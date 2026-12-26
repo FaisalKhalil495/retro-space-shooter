@@ -1035,3 +1035,22 @@ retrospective at the end of every stage.
 complete sets in a scratch tool, critique and fix the weak ones, then show
 them side by side in one picture (with the current look for comparison)
 and a recommendation. One design at a time leads to rounds of rejections.
+
+- **A weapon has to make sense** (owner, about a cannon lying on its own
+  wheel). Before drawing a weapon, read what it really fires in the code,
+  where the shot starts and which way it goes. Then draw it firing, with its
+  real shot, and check: nothing of its own in the way, the shot leaves from
+  the muzzle, what's carried is the size of what comes out. Drawing it firing
+  showed four more mistakes that the still picture hid.
+
+## v0.59.0: the Iron Wolves in the new look
+
+- **Light added to a bright picture washes it out.** The soft lights made for
+  dark space turned every blast in the snow to plain white. In daylight levels
+  they're fainter and smaller.
+- **Count what an enemy really fires.** The Rocket Sled fires five rockets; its
+  launcher had always had four tubes. Pictures that empty, reload and aim make a
+  weapon believable, and cost nothing when every pose is in one ready-made
+  picture.
+- **Film strips caught what a still picture couldn't**: a launch flash that hid
+  the launcher, blasts gone white, a sled tumbling when it should dig in.

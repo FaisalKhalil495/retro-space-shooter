@@ -1,5 +1,5 @@
-import { PAL } from './config.js?v=0.58.0';
-import { HEADINGS, frames, capsule, disc, oval, poly } from './bullets.js?v=0.58.0';
+import { PAL } from './config.js?v=0.59.0';
+import { HEADINGS, frames, capsule, disc, oval, poly } from './bullets.js?v=0.59.0';
 
 // Frostring's bullets and warnings in the new look (level 3's redesign, step
 // 3): the Ice Harvesters are miners, so they throw their tools at you (level

@@ -1,10 +1,12 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.58.0';
-import { SPRITES, HI_NAMES } from './sprites.js?v=0.58.0';
-import { WOLF_ART, WOLF_PAL } from './wolfart.js?v=0.58.0';
-import { clamp } from './util.js?v=0.58.0';
-import { sfx } from './audio.js?v=0.58.0';
-import { GROUND_SPEED } from './terrain.js?v=0.58.0';
-import { newPicture } from './picture.js?v=0.58.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.59.0';
+import { SPRITES, HI_NAMES } from './sprites.js?v=0.59.0';
+import { WOLF_ART, WOLF_PAL } from './wolfart.js?v=0.59.0';
+import { clamp } from './util.js?v=0.59.0';
+import { sfx } from './audio.js?v=0.59.0';
+import { GROUND_SPEED } from './terrain.js?v=0.59.0';
+import { newPicture } from './picture.js?v=0.59.0';
+import { isNew } from './look.js?v=0.59.0';
+import { iron, loadIron, drawIron, drawIronBomb, drawIronCharge, ironLaunch } from './ironwolves.js?v=0.59.0';
 
 // The Iron Wolves: the invaders' army on the White Front (level 4). Dark
 // gunmetal armour, orange hazard stripes, red eye lamps. Their shapes were
@@ -63,9 +65,17 @@ for (const [name, rows] of Object.entries(WOLF_ART)) {
   HI_NAMES.push(name); // (the tests check every sharp picture)
 }
 
+// In the new look (v0.59.0) js/ironwolves.js draws them, once their picture
+// has loaded.
+const fresh = () => isNew() && (!!iron.pic || (loadIron(), false));
+
 // Its picture: shut, or open (lamps lit: about to fire). warn: blink
 // between the two (the warning before a shot).
 function drawWolf(e, ctx, snap, game, open = false, warn = false) {
+  if (fresh()) {
+    drawIron(e, ctx, snap, game);
+    return;
+  }
   const on = open || (warn && Math.floor(game.time * 10) % 2 === 0);
   ctx.drawImage(SPRITES[e.T.sprite + (on ? 'Open' : '') + (e.flash > 0 ? 'Flash' : '')], snap(e.x), snap(e.y));
 }
@@ -560,7 +570,9 @@ export const WOLF_TYPES = {
     },
     draw(e, ctx, snap, game) {
       targetRing(ctx, e.tx, e.ty, Math.floor(e.t * 8) % 2 === 0, snap);
-      drawWolf(e, ctx, snap, game, Math.floor(e.t * 10) % 2 === 0);
+      const hot = Math.floor(e.t * 10) % 2 === 0;
+      if (fresh()) drawIronBomb(e, ctx, snap, game, hot);
+      else drawWolf(e, ctx, snap, game, hot);
     },
   },
 
@@ -639,6 +651,10 @@ export const WOLF_TYPES = {
       }
     },
     draw(e, ctx, snap, game) {
+      if (fresh()) {
+        drawIron(e, ctx, snap, game);
+        return;
+      }
       const on = e.mode === 'warn' && Math.floor(game.time * 10) % 2 === 0;
       const spr = SPRITES['flakStar' + (on ? 'Open' : '') + (e.flash > 0 ? 'Flash' : '')];
       ctx.save();
@@ -767,7 +783,12 @@ export const WOLF_TYPES = {
     draw(e, ctx, snap, game) {
       const warn = e.t >= CHARGE_LIFE - CHARGE_WARN;
       if (warn) burstRing(ctx, cx(e), cy(e) - 1, 7, 7, Math.floor(e.t * 10) % 2 === 0, snap);
-      const spr = SPRITES['wolfCharge' + (warn && Math.floor(e.t * 10) % 2 === 0 ? 'Open' : '') + (e.flash > 0 ? 'Flash' : '')];
+      const hot = warn && Math.floor(e.t * 10) % 2 === 0;
+      if (fresh()) {
+        drawIronCharge(e, ctx, snap, game, hot);
+        return;
+      }
+      const spr = SPRITES['wolfCharge' + (hot ? 'Open' : '') + (e.flash > 0 ? 'Flash' : '')];
       ctx.save();
       ctx.translate(snap(cx(e)), snap(cy(e)));
       ctx.rotate(e.rot);
@@ -826,7 +847,8 @@ export const WOLF_TYPES = {
           const mx = e.x + 7;
           const my = e.y + 1;
           game.spawnEnemy('wolfRocket', mx - 7, my - 7, { mx, my, tx: e.cols[e.k] });
-          game.blasts.blast(mx, my - 1, 0.15);
+          if (fresh()) ironLaunch(mx, my, game.fx);
+          else game.blasts.blast(mx, my - 1, 0.15);
           sfx.rocket();
           e.timer = ROCKET_GAP;
           e.k++;

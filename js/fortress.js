@@ -1,10 +1,10 @@
-import { Strips } from './strips.js?v=0.58.0';
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.58.0';
-import { GROUND_SPEED } from './terrain.js?v=0.58.0';
-import { seeded } from './util.js?v=0.58.0';
-import { look } from './look.js?v=0.58.0';
-import { device } from './canyon2.js?v=0.58.0';
-import { newPicture } from './picture.js?v=0.58.0';
+import { Strips } from './strips.js?v=0.59.0';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.59.0';
+import { GROUND_SPEED } from './terrain.js?v=0.59.0';
+import { seeded } from './util.js?v=0.59.0';
+import { look } from './look.js?v=0.59.0';
+import { device } from './canyon2.js?v=0.59.0';
+import { newPicture } from './picture.js?v=0.59.0';
 
 // The White Front in the new look (level 4's lift, step 1; the owner's pick
 // "B: The Last Fortress" of three concept pictures, tools/look/

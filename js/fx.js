@@ -1,9 +1,9 @@
-import { look } from './look.js?v=0.58.0';
-import { save } from './save.js?v=0.58.0';
-import { rgba, crispOf } from './detail.js?v=0.58.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.58.0';
-import { CRYSTAL_BITS } from './ice.js?v=0.58.0';
-import { newPicture } from './picture.js?v=0.58.0';
+import { look } from './look.js?v=0.59.0';
+import { save } from './save.js?v=0.59.0';
+import { rgba, crispOf } from './detail.js?v=0.59.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.59.0';
+import { CRYSTAL_BITS } from './ice.js?v=0.59.0';
+import { newPicture } from './picture.js?v=0.59.0';
 // Effects: Low (Options): fewer pieces in blasts, less smoke, only the
 // stronger lights. (The game plays exactly the same either way.)
 const low = () => save.settings.effects === 'low';
@@ -29,6 +29,7 @@ const DUST = ['#b9a493', '#8f7a70', '#665558', '#473b42'];
 // smoke from your damaged ship: pale enough to show against space
 const SHIP_SMOKE = ['#a8a2b0', '#7e788a', '#585466', '#3a3848'];
 const ICE = ['#f4fbff', '#cfe6f6', '#9fc4e2', '#6d94bd'];
+const SNOW = ['#ffffff', '#e6eef2', '#c3d2dc', '#a3b6c4']; // (thrown up by the White Front's sleds)
 const CANYON_DUST = ['#6b4a3a', '#9a6a4a', '#c4a68e']; // (Rust Moon's ground: crawler.js DUST)
 export const SHARDS = {
   metal: ['#b3b4d6', '#7775a0', '#4d4b72', '#302e4e'],
@@ -43,6 +44,8 @@ export const SHARDS = {
   haz: ['#f8bc48', '#ccd2de', '#7a8090', '#2c2e3a'],
   rose: ['#ffe4d4', '#f6ac98', '#d67070', '#9a3e54'],
   rust: ['#ea985c', '#b4502e', '#7a2a1a', '#3e1a12'],
+  // (the White Front's Iron Wolves: black iron, a pale edge, hazard paint)
+  iron: ['#ffb654', '#a9b6c6', '#4a566a', '#141822'],
 };
 const LIGHTS = { warm: '#ffb469', hot: '#fff2d6', red: '#ff5c36', cool: '#8fc0ff', amber: '#ffcf7a', pale: '#dfeaff' };
 
@@ -74,7 +77,7 @@ const CROWD = 80; // (this many puffs of fire and smoke at once is a crowd)
 // time each was needed (over 600 during one boss fight, each a small
 // hiccup), and drawing them all from one picture is quicker too.
 const SHEET_R = 24;
-const SHEET_COLORS = [...new Set([...FIRE, ...SMOKE, ...DUST, ...SHIP_SMOKE, ...ICE, ...CANYON_DUST, ...CRYSTAL_BITS])];
+const SHEET_COLORS = [...new Set([...FIRE, ...SMOKE, ...DUST, ...SHIP_SMOKE, ...ICE, ...SNOW, ...CANYON_DUST, ...CRYSTAL_BITS])];
 const SHEET_AT = []; // (where each size starts, from the left)
 let SHEET_W = 0;
 for (let r = 1; r <= SHEET_R; r++) {
@@ -167,6 +170,7 @@ export class Fx {
     this.frame = []; // lights lit for this frame only
     this.later = [];
     this.stop = 0; // a split-second pause on a huge blast
+    this.day = this.day || false; // (is this level in daylight? Game says)
     this.q = this.q || 1; // how much to draw: turned down by itself on a phone that can't keep up
     this.last = 0;
     this.pace = 16;
@@ -265,6 +269,12 @@ export class Fx {
     this.blobs.push({ x, y, vx, vy, r, t: 0, fire, smoke: 0.55 + Math.random() * 0.45, heat: 1, pal: SHIP_SMOKE });
   }
 
+  // A puff of snow thrown up off the ground.
+  snow(x, y, vx, vy, r = 1) {
+    if (this.blobs.length > 200) return;
+    this.blobs.push({ x, y, vx, vy, r, t: 0, fire: 0, smoke: 0.4 + Math.random() * 0.35, pal: SNOW });
+  }
+
   // One spark flying from (x, y).
   spark(x, y, vx, vy, life = 0.3) {
     this.sparks.push({ x, y, vx, vy, t: 0, life, len: 0.03, drag: 2.2 });
@@ -333,8 +343,9 @@ export class Fx {
 
   // A tumbling wreck (or a piece of one). art: { frames, size } from
   // models.js. burn: trails fire and smoke. blast: the explosion it ends in.
-  piece(art, x, y, vx, vy, { life = 0.7, burn = true, blast = 0.4, spin = 14, pull = 60, shards = SHARDS.metal } = {}) {
-    this.pieces.push({ art, x, y, vx, vy, t: 0, life, burn, blast, spin: spin * (Math.random() < 0.5 ? -1 : 1), fr: Math.random() * art.frames.length, pull, shards, puff: 0 });
+  // from: which way up it starts, way: which way it turns (left out: any).
+  piece(art, x, y, vx, vy, { life = 0.7, burn = true, blast = 0.4, spin = 14, pull = 60, shards = SHARDS.metal, from = Math.random() * art.frames.length, way = Math.random() < 0.5 ? -1 : 1 } = {}) {
+    this.pieces.push({ art, x, y, vx, vy, t: 0, life, burn, blast, spin: spin * way, fr: from, pull, shards, puff: 0 });
   }
 
   // ---- every step ----
@@ -397,7 +408,7 @@ export class Fx {
       if (p.burn) {
         p.puff -= dt;
         if (p.puff <= 0) {
-          p.puff = 0.035 / this.q;
+          p.puff = 0.035 / this.q / p.burn; // (burn: true, or a share of it for a thinner trail)
           const rnd = Math.random;
           this.blobs.push({ x: p.x + (rnd() - 0.5) * 3, y: p.y + (rnd() - 0.5) * 3, vx: p.vx * 0.2, vy: p.vy * 0.2, r: 1.4 + rnd() * 1.4, t: 0, fire: 0.1 + rnd() * 0.12, smoke: 0.35 + rnd() * 0.3, heat: 2 });
         }
@@ -517,19 +528,24 @@ export class Fx {
     const budget = Math.max(VIEW_W * VIEW_H * LIGHT_BUDGET * (low() ? 0.6 : 1), most * 1.25);
     const shrink = area > budget ? Math.sqrt(budget / area) : 1;
     const F = this.frame;
+    // (In daylight, the White Front, light added to a pale sky and snow only
+    // washes them out to white, hiding what blew up: it's fainter there, and a
+    // blast lights a smaller patch.)
+    const day = this.day ? 0.55 : 1;
+    const near = this.day ? 0.75 : 1;
     const faint = low() ? 0.4 : 0; // (Low: the faint lights are left out)
     for (let i = 0; i < F.length; i += 5) {
       if (F[i + 4] < faint) continue;
-      ctx.globalAlpha = F[i + 4];
+      ctx.globalAlpha = Math.min(1, F[i + 4] * (this.day ? 0.8 : 1));
       ctx.drawImage(lightSprite(F[i + 3], F[i + 2] * 2 * sc), F[i] - F[i + 2], F[i + 1] - F[i + 2], F[i + 2] * 2, F[i + 2] * 2);
     }
     F.length = 0;
     for (const f of this.flashes) {
       const q = 1 - f.t / f.life;
-      const a = f.power * q * q;
+      const a = f.power * q * q * day;
       if (a < 0.03) continue; // (too faint to see, and the biggest ones cover the screen)
       ctx.globalAlpha = a;
-      const r = f.r * (0.7 + 0.3 * q) * shrink;
+      const r = f.r * (0.7 + 0.3 * q) * shrink * near;
       ctx.drawImage(lightSprite(f.color, r * 2 * sc), f.x - r, f.y - r, r * 2, r * 2);
     }
     // Sparks: bright streaks that cool as they fly.

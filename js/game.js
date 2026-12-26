@@ -1,35 +1,36 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.58.0';
-import { SPRITES } from './sprites.js?v=0.58.0';
-import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.58.0';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.58.0';
-import { Background } from './background.js?v=0.58.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.58.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.58.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.58.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.58.0';
-import { sfx } from './audio.js?v=0.58.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.58.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.58.0';
-import { stamp, forgetStamps } from './stamp.js?v=0.58.0';
-import { paintAhead } from './ahead.js?v=0.58.0';
-import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.58.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.58.0';
-import { Blasts } from './blasts.js?v=0.58.0';
-import { Speech } from './speech.js?v=0.58.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.58.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.58.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.58.0';
-import { look, isNew } from './look.js?v=0.58.0';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.58.0';
-import { forgetDevices } from './canyon2.js?v=0.58.0';
-import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.58.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.58.0';
-import { drawCrawlerShot } from './crawlergear.js?v=0.58.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.58.0';
-import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.58.0';
-import { drawSpear } from './furnaceeye.js?v=0.58.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.58.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.58.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.59.0';
+import { SPRITES } from './sprites.js?v=0.59.0';
+import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.59.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.59.0';
+import { Background } from './background.js?v=0.59.0';
+import { loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.59.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.59.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.59.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.59.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.59.0';
+import { sfx } from './audio.js?v=0.59.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.59.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.59.0';
+import { stamp, forgetStamps } from './stamp.js?v=0.59.0';
+import { paintAhead } from './ahead.js?v=0.59.0';
+import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.59.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.59.0';
+import { Blasts } from './blasts.js?v=0.59.0';
+import { Speech } from './speech.js?v=0.59.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.59.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.59.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.59.0';
+import { look, isNew } from './look.js?v=0.59.0';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.59.0';
+import { forgetDevices } from './canyon2.js?v=0.59.0';
+import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.59.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.59.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.59.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.59.0';
+import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.59.0';
+import { drawSpear } from './furnaceeye.js?v=0.59.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.59.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.59.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -182,6 +183,7 @@ export class Game {
       bank: 0,
     };
     this.fx.reset();
+    this.fx.day = this.level.number === 4; // (the White Front: daylight)
     this.showFirst = []; // (see handOver)
     this.bullets = [];
     this.enemyShots = [];
@@ -231,6 +233,8 @@ export class Game {
       forgetModels(lastLevel);
       forgetDevices();
     }
+    if (this.level.number !== 4) forgetIron(); // (the Iron Wolves' picture)
+    else if (isNew()) loadIron();
     if (this.level.number !== 1) forgetRockjaw(); // (the new look's Rockjaw: big pictures, no longer needed)
     if (isNew()) {
       // (the new look's bullets, glints and "!" tags, and its pickups,
@@ -1037,7 +1041,7 @@ export class Game {
     const vx = e.dvx || 0;
     const vy = e.dvy || 0;
     const R = Math.random;
-    const sh = RUST_NAMES.has(name) ? SHARDS.rust : FROST_NAMES.has(name) ? SHARDS.haz : SHARDS.metal; // (each world's craft: its own shards)
+    const sh = RUST_NAMES.has(name) ? SHARDS.rust : FROST_NAMES.has(name) ? SHARDS.haz : this.level.number === 4 ? SHARDS.iron : SHARDS.metal; // (each world's craft: its own shards)
     if (name === 'prism' || name === 'prismShard') {
       // A Prism snaps in two (its band flies off), or shatters: rose splinters.
       const whole = name === 'prism' && !e.split;
@@ -1094,6 +1098,7 @@ export class Game {
       }
       return;
     }
+    if (this.level.number === 4 && ironDeath(e, size, this)) return; // (the Iron Wolves: each comes apart its own way)
     if (WOODEN.has(name)) {
       // (the Dust Pirates' craft: splinters of plank and burning canvas;
       // fewer on a slow phone or with Effects: Low, like a blast's pieces)

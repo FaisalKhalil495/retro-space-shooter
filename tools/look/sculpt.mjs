@@ -67,15 +67,18 @@ export const pitch = (f, a) => { const c = Math.cos(a), s = Math.sin(a); return 
 // parts: [{ f, m: material name or fn(x, y, z) -> name }]
 // mats: name -> { ramp: [dark .. light], gloss, lamp: colour (it shines) }
 // lamps: [[x, y, z, reach, colour, strength]] light what's round them.
-export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3] }) {
+export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, roll = 0, pivot = [0, 0], mid = pivot }) {
   const W = Math.round(w * k), H = Math.round(h * k);
+  // (roll: the whole thing leant over on the screen, its nose down, about
+  // `pivot`; mid: which place of it sits there. The light stays put.)
+  const cr = Math.cos(roll), sr = Math.sin(roll);
   const L = norm(sun), RD = norm(rimAt);
   const cy = Math.cos(yaw), sy = -Math.sin(yaw), // (its nose turned a little towards us)
     ct = Math.cos(tilt), st = Math.sin(tilt);
   // from the screen into the model: tilted (seen a little from above), then
   // turned (its nose a little towards us)
   const into = (x, y, z) => { const y1 = y * ct + z * st, z1 = z * ct - y * st; return [x * cy + z1 * sy, y1, z1 * cy - x * sy]; };
-  const back = (n) => { const x1 = n[0] * cy - n[2] * sy, z1 = n[0] * sy + n[2] * cy; return [x1, n[1] * ct - z1 * st, n[1] * st + z1 * ct]; };
+  const back = (n) => { const x1 = n[0] * cy - n[2] * sy, z1 = n[0] * sy + n[2] * cy; const y1 = n[1] * ct - z1 * st; return [x1 * cr - y1 * sr, x1 * sr + y1 * cr, n[1] * st + z1 * ct]; };
   const field = (x, y, z) => { let d = 1e9; for (const p of parts) { const v = p.f(x, y, z); if (v < d) d = v; } return d; };
   const which = (x, y, z) => { let d = 1e9, q = 0; for (let i = 0; i < parts.length; i++) { const v = parts[i].f(x, y, z); if (v < d) { d = v; q = i; } } return q; };
   const Z = new Float32Array(W * H).fill(-1e9);
@@ -87,7 +90,8 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
   const lm = lamps.map(([x, y, z, r, c, s = 1]) => [x, y, z, r, hex(c), s]);
   const rc = hex(rim);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const sx = ((i + 0.5) / k - w / 2) / scale, syy = -((j + 0.5) / k - h / 2) / scale;
+    const qx = ((i + 0.5) / k - w / 2) / scale - pivot[0], qy = -((j + 0.5) / k - h / 2) / scale - pivot[1];
+    const sx = qx * cr + qy * sr + mid[0], syy = qy * cr - qx * sr + mid[1];
     const o = into(sx, syy, far);
     let t = 0, hit = false;
     for (let q = 0; q < 90; q++) {
@@ -116,7 +120,7 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
     let c = m.c[Math.max(0, Math.min(N - 1, Math.floor(v * N)))];
     if (m.gloss) { const hz = norm([L[0], L[1], L[2] + 1]); const sp = Math.max(0, n[0] * hz[0] + n[1] * hz[1] + n[2] * hz[2]) ** 24; if (sp > 0.5) c = mix(c, [255, 255, 255], m.gloss); }
     const edge = n[0] * RD[0] + n[1] * RD[1] + n[2] * RD[2];
-    if (edge > 0.62 && n[2] < 0.72) c = mix(c, rc, 0.45);
+    if (edge > rimFrom && n[2] < 0.72) c = mix(c, rc, rimMix);
     for (const [x, y, z, r, col, s] of lm) {
       const dx = x - p[0], dy = y - p[1], dz = z - p[2], d = Math.hypot(dx, dy, dz);
       if (d > r) continue;
