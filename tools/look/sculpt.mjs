@@ -67,7 +67,7 @@ export const pitch = (f, a) => { const c = Math.cos(a), s = Math.sin(a); return 
 // parts: [{ f, m: material name or fn(x, y, z) -> name }]
 // mats: name -> { ramp: [dark .. light], gloss, lamp: colour (it shines) }
 // lamps: [[x, y, z, reach, colour, strength]] light what's round them.
-export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3] }) {
+export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62 }) {
   const W = Math.round(w * k), H = Math.round(h * k);
   const L = norm(sun), RD = norm(rimAt);
   const cy = Math.cos(yaw), sy = -Math.sin(yaw), // (its nose turned a little towards us)
@@ -116,7 +116,7 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
     let c = m.c[Math.max(0, Math.min(N - 1, Math.floor(v * N)))];
     if (m.gloss) { const hz = norm([L[0], L[1], L[2] + 1]); const sp = Math.max(0, n[0] * hz[0] + n[1] * hz[1] + n[2] * hz[2]) ** 24; if (sp > 0.5) c = mix(c, [255, 255, 255], m.gloss); }
     const edge = n[0] * RD[0] + n[1] * RD[1] + n[2] * RD[2];
-    if (edge > 0.62 && n[2] < 0.72) c = mix(c, rc, 0.45);
+    if (edge > rimFrom && n[2] < 0.72) c = mix(c, rc, rimMix);
     for (const [x, y, z, r, col, s] of lm) {
       const dx = x - p[0], dy = y - p[1], dz = z - p[2], d = Math.hypot(dx, dy, dz);
       if (d > r) continue;
