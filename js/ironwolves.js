@@ -1,10 +1,11 @@
-import { look } from './look.js?v=0.59.0';
-import { PAL } from './config.js?v=0.59.0';
-import { IRON_K, IRON_SIZE, IRON_LEANS, SKIFF_AIMS, IRON_MAP } from './ironmap.js?v=0.59.0';
-import { GROUND_SPEED } from './terrain.js?v=0.59.0';
-import { SHARDS } from './fx.js?v=0.59.0';
-import { newPicture } from './picture.js?v=0.59.0';
-import { clamp } from './util.js?v=0.59.0';
+import { look } from './look.js?v=0.60.0';
+import { PAL } from './config.js?v=0.60.0';
+import { IRON_K, IRON_SIZE, IRON_LEANS, SKIFF_AIMS, IRON_MAP } from './ironmap.js?v=0.60.0';
+import { GROUND_SPEED } from './terrain.js?v=0.60.0';
+import { SHARDS } from './fx.js?v=0.60.0';
+import { wolfBullets, forgetWolfBullets } from './wolfbullets.js?v=0.60.0';
+import { newPicture } from './picture.js?v=0.60.0';
+import { clamp } from './util.js?v=0.60.0';
 
 // THE IRON WOLVES IN THE NEW LOOK (level 4's lift, step 2, v0.59.0): black
 // iron with a cold white edge, burning red eyes, orange bands and fire in
@@ -22,7 +23,7 @@ let again = 0; // (not before this time: a download that failed is tried again a
 export function loadIron() {
   if (loading || performance.now() < again) return loading;
   const img = new Image();
-  img.src = 'img/iron-wolves.png?v=0.59.0';
+  img.src = 'img/iron-wolves.png?v=0.60.0';
   const mine = (loading = img.decode().then(() => {
     if (loading !== mine) return; // (another level started meanwhile)
     const [w, live] = IRON_SIZE;
@@ -46,6 +47,7 @@ export function loadIron() {
 export function forgetIron() {
   loading = iron.pic = null;
   iron.bits = {};
+  forgetWolfBullets();
 }
 // One frame of a wreck's piece, on its own (it tumbles about its middle).
 function cutOut(img, [x, y, w, h, x0, y0], size) {
@@ -164,18 +166,46 @@ const POSE = {
 function lean(e, to, dt, most, pace = 9) {
   e.lean = (e.lean || 0) + (clamp(to, -most, most) - (e.lean || 0)) * Math.min(1, dt * pace);
 }
-// The light at its gun as it's about to fire: [x, y in its box, size, colour].
-const HEAT = {
-  wolfDart: [1.5, 4.5, 8, 'amber'],
-  needleWing: [3, 5, 9, 'amber'],
-  wakeHunter: [22, 6, 12, 'warm'],
-  crestBomber: [12.5, 8, 10, 'amber'],
-  wolfHound: [3, 6, 9, 'warm'],
-  flakStar: [7, 7, 14, 'amber'],
-  shelfSkiff: [1, 2.5, 9, 'amber'],
-  snowRoller: [-1, 7, 13, 'amber'],
-  rocketSled: [6.5, 1, 11, 'amber'],
+// Where its "about to fire" flash goes (js/wolfbullets.js): the place in its
+// box, and how far from there to the point it leans about (it moves with it).
+const MUZZLE = {
+  wolfDart: [0.6, 4.5, 6.3, 0],
+  needleWing: [0.4, 5, 7.1, 0],
+  wakeHunter: [17.9, 4.1, -6.4, 1],
+  crestBomber: [12.5, 10.5],
+  wolfHound: [1.4, 6, 5.2, -1],
+  flakStar: [7, 7],
+  shelfSkiff: [0, 2.8, 6.8, 0],
+  snowRoller: [-1, 7],
+  rocketSled: [5.6, -0.6],
 };
+// How far its nose is down just now, as it's drawn (radians).
+function leaning(e, id, i) {
+  if (id === 'shelfSkiff') return -SKIFF_AIMS[i >> 2];
+  if (id === 'flakStar') return ((i % 8) / 8) * (Math.PI / 4);
+  const l = IRON_LEANS[id];
+  return l ? l[Math.floor(i / (IRON_MAP[id].frames.length / l.length))] : 0;
+}
+function warnFlash(e, id, i, ctx, snap, game, lit) {
+  const set = wolfBullets(look.k).warn[id];
+  // (small while its blink is dark; two big ones in turn while it's lit)
+  const f = set[lit ? 1 + (Math.floor(game.time * 5) % 2) : 0];
+  const [mx, my, px = 0, py = 0] = MUZZLE[id];
+  const a = leaning(e, id, i);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const x = snap(e.x + mx + px + (-px * c - py * s));
+  const y = snap(e.y + my + py + (px * s - py * c));
+  if (!a) {
+    ctx.drawImage(f, x - f.width / 2, y - f.height / 2);
+    return;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-a);
+  ctx.drawImage(f, -f.width / 2, -f.height / 2);
+  ctx.restore();
+}
 const FLASHES = { wolfDart: 8, needleWing: 12, wolfHound: 8, flakStar: 18, shelfSkiff: 12 }; // (a flash as the shot leaves)
 
 // A rocket leaving the Sled's launcher: a small flash and a lick of fire
@@ -194,20 +224,15 @@ export function drawIron(e, ctx, snap, game) {
     if (e.shots !== undefined) {
       e.shotAt = e.t;
       const r = FLASHES[id];
-      if (r) fx.flash(e.x + HEAT[id][0], e.y + HEAT[id][1], r, 'hot', 0.75, 0.09);
+      if (r) fx.flash(e.x + MUZZLE[id][0], e.y + MUZZLE[id][1], r, 'hot', 0.75, 0.09);
     }
     e.shots = e.n;
   }
   const lit = e.mode === 'warn' && Math.floor(game.time * 10) % 2 === 0 ? 1 : 0;
   const i = POSE[id](e, game, { dt, lit, fl: Math.floor(e.t * 14 + (e.uid ??= Math.random() * 9)) % 2, shot: e.shotAt === undefined ? 9 : e.t - e.shotAt });
   put(ctx, id, i, snap(e.x), snap(e.y), e.flash > 0);
-  const { engine } = IRON_MAP[id];
-  // (an engine's light hardly shows by day: only a Hunter's as it dashes)
-  if (engine && e.mode === 'dash') fx.glow(e.x + engine[0], e.y + engine[1], 12, 'warm', 0.6 + Math.random() * 0.12);
-  if (e.mode === 'warn') {
-    const [hx, hy, r, color] = HEAT[id];
-    fx.glow(e.x + hx, e.y + hy, r, color, lit ? 0.75 : 0.35);
-  }
+  if (e.mode === 'warn') warnFlash(e, id, i, ctx, snap, game, lit);
+  else if (e.mode === 'dash') warnFlash(e, id, i, ctx, snap, game, true); // (a Hunter's engine roars all through its dash)
   // Snow thrown up behind a sled racing over it.
   if (id === 'shelfSkiff' || id === 'rocketSled' || id === 'snowRoller') {
     if (e.mode === 'enter' || e.mode === 'leave') {

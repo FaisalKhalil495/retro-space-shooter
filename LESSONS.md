@@ -1054,3 +1054,9 @@ and a recommendation. One design at a time leads to rounds of rejections.
   picture.
 - **Film strips caught what a still picture couldn't**: a launch flash that hid
   the launcher, blasts gone white, a sled tumbling when it should dig in.
+- **Measure a bullet's drawn size** (owner: "Review the size of the bullets").
+  Drawn at a big zoom it's easy to make them too big: mine covered 2.4 times
+  today's area and a third more than the other levels'. Compare with
+  `tools/look/bullet-sizes.mjs`, and in a before-and-after picture show both at
+  the SAME zoom (mine zoomed in more on the new ones, which hid the difference
+  from the owner).
