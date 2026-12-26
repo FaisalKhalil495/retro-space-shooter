@@ -1,9 +1,9 @@
-import { look, isNew } from './look.js?v=0.57.0';
-import { PAL } from './config.js?v=0.57.0';
-import { HUB, NOSE, SECTOR, PLATE_HP, toothTips } from './wardenart.js?v=0.57.0';
-import { HEADINGS, frames, disc, poly } from './bullets.js?v=0.57.0';
-import { FURNACE_K, FURNACE_MAP, FURNACE_SIZE } from './furnacemap.js?v=0.57.0';
-import { newPicture } from './picture.js?v=0.57.0';
+import { look, isNew } from './look.js?v=0.58.0';
+import { PAL } from './config.js?v=0.58.0';
+import { HUB, NOSE, SECTOR, PLATE_HP, toothTips } from './wardenart.js?v=0.58.0';
+import { HEADINGS, frames, disc, poly } from './bullets.js?v=0.58.0';
+import { FURNACE_K, FURNACE_MAP, FURNACE_SIZE } from './furnacemap.js?v=0.58.0';
+import { newPicture } from './picture.js?v=0.58.0';
 
 // THE GLACIER WARDEN IN THE NEW LOOK: "the Furnace Eye" (the owner's pick of
 // three takes, tools/look/warden-designs.js; looks only: its fight, its
@@ -25,7 +25,7 @@ let loading = null;
 export function loadFurnace() {
   if (loading) return loading;
   const img = new Image();
-  img.src = 'img/furnace-eye.png?v=0.57.0';
+  img.src = 'img/furnace-eye.png?v=0.58.0';
   loading = img.decode().then(() => {
     const c = newPicture();
     c.width = img.naturalWidth;

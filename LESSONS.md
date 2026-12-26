@@ -948,6 +948,18 @@ rock, pickups reachable) before the first hand-over.
 - A screenshot with the frame counter in it (`&fps`) was worth a page of
   description: "worst 877 ms" was the reset itself.
 
+**Level 4's new battlefield (v0.58.0)**
+- A finer drawing of the same scene doesn't read as new on a phone: the owner saw
+  "exactly the same". To make a place new, change its colours, its sky and its
+  landmarks, and show several that really differ.
+- Look at small far-off shapes for the animal in them: four engine legs, a snout and
+  a red lamp made a landing ship a flying pig (the Siege Crawler's turret was once an
+  elephant).
+- Fill shapes row by row between their edges, not by testing every dot of their box:
+  a third off the painting time. Paint soft things at half the fineness.
+- Before release, draw the background over bright magenta and count what shows
+  through: finds every gap between layers at every screen size.
+
 **Finishing level 3 (v0.57.0)**
 - Changing how something is made can blind the checks that count it: after the
   black-screen fix two checks and a tool counted "0 pictures painted mid-play"
