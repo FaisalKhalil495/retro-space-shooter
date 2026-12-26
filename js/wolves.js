@@ -1,12 +1,13 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.59.0';
-import { SPRITES, HI_NAMES } from './sprites.js?v=0.59.0';
-import { WOLF_ART, WOLF_PAL } from './wolfart.js?v=0.59.0';
-import { clamp } from './util.js?v=0.59.0';
-import { sfx } from './audio.js?v=0.59.0';
-import { GROUND_SPEED } from './terrain.js?v=0.59.0';
-import { newPicture } from './picture.js?v=0.59.0';
-import { isNew } from './look.js?v=0.59.0';
-import { iron, loadIron, drawIron, drawIronBomb, drawIronCharge, ironLaunch } from './ironwolves.js?v=0.59.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.60.0';
+import { SPRITES, HI_NAMES } from './sprites.js?v=0.60.0';
+import { WOLF_ART, WOLF_PAL } from './wolfart.js?v=0.60.0';
+import { clamp } from './util.js?v=0.60.0';
+import { sfx } from './audio.js?v=0.60.0';
+import { GROUND_SPEED } from './terrain.js?v=0.60.0';
+import { newPicture } from './picture.js?v=0.60.0';
+import { look, isNew } from './look.js?v=0.60.0';
+import { wolfShot, wolfAim, wolfRing, wolfColumn } from './wolfbullets.js?v=0.60.0';
+import { iron, loadIron, drawIron, drawIronBomb, drawIronCharge, ironLaunch } from './ironwolves.js?v=0.60.0';
 
 // The Iron Wolves: the invaders' army on the White Front (level 4). Dark
 // gunmetal armour, orange hazard stripes, red eye lamps. Their shapes were
@@ -241,6 +242,13 @@ export const WOLF_SHOT_KINDS = new Set(Object.keys(SHOT));
 
 // Draws one of the Wolves' bullets (Game.draw asks, by its kind).
 export function drawWolfShot(ctx, s, snap) {
+  if (isNew()) {
+    // (the new look, v0.60.0: js/wolfbullets.js; each starts at its own place
+    // in its spin or flicker, so a spread of them doesn't blink as one)
+    const f = wolfShot(look.k, s.kind, Math.atan2(s.vy, s.vx), s.t + (s.turn ??= Math.random()));
+    ctx.drawImage(f, snap(s.x) - f.width / 2, snap(s.y) - f.height / 2);
+    return;
+  }
   const f = SHOT[s.kind];
   let i = 0;
   if (f.length === HEADINGS) i = (Math.round(Math.atan2(s.vy, s.vx) / (Math.PI * 2 / HEADINGS)) + HEADINGS) % HEADINGS;
@@ -273,9 +281,18 @@ const go = (e, mode, timer = 0) => {
 const RING_COS = Array.from({ length: 36 }, (_, i) => Math.cos((i * Math.PI) / 18));
 const RING_SIN = Array.from({ length: 36 }, (_, i) => Math.sin((i * Math.PI) / 18));
 
-// A dotted aim line from its nose along `angle`.
-function aimLine(ctx, e, angle, color) {
+// A dotted aim line from its nose along `angle`: faint while it follows you,
+// blinking once it's locked (locked: how long it has left).
+function aimLine(ctx, e, angle, locked = -1) {
   const [x, y] = nose(e);
+  const on = locked < 0 || Math.floor(locked * 20) % 2 === 0;
+  if (isNew()) {
+    // (never quite gone while it's locked: it blinks red and amber)
+    wolfAim(ctx, x, y, angle, locked >= 0 && !on, locked < 0);
+    return;
+  }
+  if (!on) return;
+  const color = locked < 0 ? 'rgba(168,84,74,0.55)' : PAL.red;
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
@@ -288,6 +305,10 @@ function aimLine(ctx, e, angle, color) {
 }
 // The Crest Bomber's target ring (where its bomb will land), with a cross.
 function targetRing(ctx, x, y, lit, snap) {
+  if (isNew()) {
+    wolfRing(ctx, x, y, 7, 7, lit);
+    return;
+  }
   ctx.fillStyle = lit ? PAL.amberLight : PAL.red;
   ctx.beginPath(); // (the whole ring in one go)
   for (let i = 0; i < 36; i++) {
@@ -316,6 +337,21 @@ const CHARGE_WARN = 0.65; // ...the last of them blinking its warning ring
 const onSnow = (e, game) => {
   e.y = game.terrain.floorY - e.h + 1;
 };
+// A rocket's smoke in the new look: round puffs, thinning out.
+function rocketSmoke(ctx, tr) {
+  for (const [from, to, color] of [[0.25, 0.5, 'rgba(120,128,142,0.28)'], [0, 0.25, 'rgba(92,98,112,0.5)']]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let k = 0; k < tr.length; k += 3) {
+      const age = tr[k + 2];
+      if (age < from || age >= to) continue;
+      const r = 0.6 + age * 2.6;
+      ctx.moveTo(tr[k] + r, tr[k + 1]);
+      ctx.arc(tr[k], tr[k + 1], r, 0, 7);
+    }
+    ctx.fill();
+  }
+}
 // A soft blue shadow on the snow under a ground Wolf.
 function shadow(ctx, e, game, snap) {
   const y = game.terrain.floorY;
@@ -325,6 +361,10 @@ function shadow(ctx, e, game, snap) {
 }
 // A ring of dots with a cross (where something will burst).
 export function burstRing(ctx, x, y, r, ry, lit, snap) {
+  if (isNew()) {
+    wolfRing(ctx, x, y, r, ry, lit);
+    return;
+  }
   ctx.fillStyle = lit ? PAL.amberLight : PAL.red;
   ctx.beginPath(); // (the whole ring in one go)
   for (let i = 0; i < 36; i++) {
@@ -432,8 +472,8 @@ export const WOLF_TYPES = {
       }
     },
     draw(e, ctx, snap, game) {
-      if (e.mode === 'aim' && alive(game)) aimLine(ctx, e, e.ang, 'rgba(168,84,74,0.55)');
-      if (e.mode === 'warn' && Math.floor(e.timer * 20) % 2 === 0) aimLine(ctx, e, e.ang, PAL.red);
+      if (e.mode === 'aim' && alive(game)) aimLine(ctx, e, e.ang);
+      if (e.mode === 'warn') aimLine(ctx, e, e.ang, e.timer);
       drawWolf(e, ctx, snap, game, false, e.mode === 'warn');
     },
   },
@@ -480,7 +520,7 @@ export const WOLF_TYPES = {
       }
     },
     draw(e, ctx, snap, game) {
-      if (e.mode === 'warn' && Math.floor(e.timer * 20) % 2 === 0) aimLine(ctx, e, e.ang, PAL.red);
+      if (e.mode === 'warn') aimLine(ctx, e, e.ang, e.timer);
       drawWolf(e, ctx, snap, game, e.mode === 'dash', e.mode === 'warn');
     },
   },
@@ -938,6 +978,15 @@ export const WOLF_TYPES = {
       const f = Math.min(1, e.t / (e.up + e.down));
       const lit = f > 0.6 && Math.floor(e.t * 12) % 2 === 0;
       const x = snap(e.tx);
+      if (isNew()) {
+        // (the new look: arrows running down it)
+        wolfColumn(ctx, x, HUD_H + 1, e.gy - 3, lit, (e.t * 2.2) % 1, f > 0.6 ? 1 : 0.75);
+        burstRing(ctx, e.tx, e.gy, ROCKET_BURST + 6 * (1 - f), 2 + 2 * (1 - f), lit, snap);
+        rocketSmoke(ctx, e.trail);
+        const p = wolfShot(look.k, 'rocket', Math.atan2(e.vy, e.vx), e.t);
+        ctx.drawImage(p, snap(e.rx) - p.width / 2, snap(e.ry) - p.height / 2);
+        return;
+      }
       ctx.fillStyle = lit ? '#e8a060' : f > 0.6 ? '#c8643f' : 'rgba(200,100,63,0.65)';
       ctx.beginPath();
       for (let y = HUD_H + 1; y < e.gy - 3; y += 3) ctx.rect(x - 0.5, y, 1, 1.5);

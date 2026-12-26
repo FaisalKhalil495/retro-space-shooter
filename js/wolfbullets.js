@@ -1,5 +1,5 @@
-import { PAL } from './config.js?v=0.59.0';
-import { HEADINGS, frames, disc, oval, poly } from './bullets.js?v=0.59.0';
+import { PAL } from './config.js?v=0.60.0';
+import { HEADINGS, frames, disc, oval, poly } from './bullets.js?v=0.60.0';
 
 // The White Front's bullets and warnings in the new look (level 4's lift,
 // step 3): an army's shells, in the shapes and colours each Iron Wolf's
@@ -12,6 +12,8 @@ import { HEADINGS, frames, disc, oval, poly } from './bullets.js?v=0.59.0';
 //   slug    Shelf Skiff   a brass dart, nose first
 //   ice     (the charge)  splinters of blue ice, blown off the ground
 //   rocket  Rocket Sled   red nose, orange band, fins, a long flame
+// js/wolves.js draws them all while the new look is on (Frostbreaker's
+// tracers, ice and target rings too), js/ironwolves.js the flashes.
 // It's daylight here, where added light washes out, so each has a dark edge
 // and, round that, a thin halo of its own colour instead of a glow.
 const K = PAL.ink;
@@ -348,6 +350,17 @@ export function wolfBullets(k) {
   cache.set(k, a);
   return a;
 }
+// Paints them all, a set at a time (a generator: it pauses between sets).
+export function* wolfBulletSteps(k) {
+  const a = wolfBullets(k);
+  for (const list of [a.shots, a.warn]) {
+    for (const name of Object.keys(list)) {
+      void list[name];
+      yield;
+    }
+  }
+}
+export const forgetWolfBullets = () => cache.clear();
 // One bullet's picture: flying at `angle`, `t` seconds old.
 export function wolfShot(k, kind, angle, t) {
   const set = wolfBullets(k).shots[kind];

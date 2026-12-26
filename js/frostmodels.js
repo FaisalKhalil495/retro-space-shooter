@@ -5,8 +5,8 @@
 // drills, saw blades, claws. Built like the others (js/rustmodels.js): one
 // unit = one game pixel, nose towards +x, y up. All keep to warm colours:
 // the world, and the solid crystals you steer round, are blue.
-import { Mesh, turn, V } from './model.js?v=0.59.0';
-import { rod } from './rustmodels.js?v=0.59.0';
+import { Mesh, turn, V } from './model.js?v=0.60.0';
+import { rod } from './rustmodels.js?v=0.60.0';
 
 const TAU = Math.PI * 2;
 const GLOW = ['#cf5136', '#f2864e', '#ffb46a', '#ffd9a0', '#fff1cf'];

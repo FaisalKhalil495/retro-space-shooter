@@ -1,10 +1,10 @@
-import { Strips } from './strips.js?v=0.59.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.59.0';
-import { seeded } from './util.js?v=0.59.0';
-import { look } from './look.js?v=0.59.0';
-import { bergPicture, splinterArt } from './ice.js?v=0.59.0';
-import { device } from './canyon2.js?v=0.59.0';
-import { newPicture } from './picture.js?v=0.59.0';
+import { Strips } from './strips.js?v=0.60.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.60.0';
+import { seeded } from './util.js?v=0.60.0';
+import { look } from './look.js?v=0.60.0';
+import { bergPicture, splinterArt } from './ice.js?v=0.60.0';
+import { device } from './canyon2.js?v=0.60.0';
+import { newPicture } from './picture.js?v=0.60.0';
 
 // Frostring in the new look (level 3's redesign; the owner's pick "A: Ring
 // of Ice" of four concept pictures, tools/look/frost-concepts.js): you fly

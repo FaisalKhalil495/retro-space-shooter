@@ -1,6 +1,6 @@
-import { seeded } from './util.js?v=0.59.0';
-import { rgba } from './detail.js?v=0.59.0';
-import { newPicture } from './picture.js?v=0.59.0';
+import { seeded } from './util.js?v=0.60.0';
+import { rgba } from './detail.js?v=0.60.0';
+import { newPicture } from './picture.js?v=0.60.0';
 
 // Broken ice for Frostring in the new look (level 3's redesign; the owner's
 // pick: the Ring of Ice with the Frozen Heart's crystals,

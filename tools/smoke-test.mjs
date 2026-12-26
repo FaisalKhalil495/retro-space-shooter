@@ -4944,6 +4944,86 @@ for (const phone of PHONES) {
   if (!ok) failures++;
 }
 
+// The Iron Wolves' bullets and warnings in the new look (v0.60.0): every
+// picture covers what hurts and stays a sensible size, all of them are painted
+// as level 4 starts, each Wolf fires its own and shows its own flash.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const run = async (look) => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + `?level=4&look=${look}`);
+    await page.evaluate(() => { window.__ember.frozen = true; window.__ember.play(); window.requestAnimationFrame = () => 0; });
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(async () => {
+      const v = new URL(document.querySelector('script[type=module]').src).search;
+      const [{ useDetail }, B, { pictureWatch }, { isNew }] = await Promise.all(['detail', 'wolfbullets', 'picture', 'look'].map((n) => import(`/js/${n}.js${v}`)));
+      const g = window.__ember.game;
+      const k = 4;
+      const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * k, height: 144 * k }).getContext('2d', { alpha: false }));
+      const draw = () => { c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingEnabled = false; g.draw(c, (m) => Math.round(m * k) / k); };
+      const out = {};
+      let made = 0;
+      const A = B.wolfBullets(k);
+      if (isNew()) {
+        pictureWatch.made = () => made++;
+        for (const list of [A.shots, A.warn]) for (const n of Object.keys(list)) void list[n];
+        pictureWatch.made = null;
+        out.late = made; // (painted already, as the level started)
+        made = 0;
+        out.bare = [];
+        out.area = 0;
+        for (const [name, set] of Object.entries(A.shots)) {
+          set.forEach((pic, i) => {
+            const hi = pic.hi, d = hi.getContext('2d').getImageData(0, 0, hi.width, hi.height).data, m = hi.width / 2;
+            const [y0, y1] = name === 'rocket' ? [-4, 3] : [-1.5, 1.5]; // (a rocket hurts only coming straight down, 3 x 7)
+            let n = 0, solid = 0;
+            for (let q = 3; q < d.length; q += 4) if (d[q] > 250) solid++;
+            if (!i) out.area += solid / k / k / 8;
+            if (name === 'rocket' && i >> 1 !== 4) return;
+            for (let y = m + y0 * k; y < m + y1 * k; y++) for (let x = m - 1.5 * k; x < m + 1.5 * k; x++) if (d[(y * hi.width + x) * 4 + 3] < 250) n++;
+            if (n) out.bare.push(name + i);
+          });
+        }
+        out.area = +out.area.toFixed(1);
+      }
+      const who = new Map();
+      if (isNew()) for (const [q, list] of [['', A.shots], ['!', A.warn]]) for (const [n, set] of Object.entries(list)) set.forEach((p) => who.set(p, q + n));
+      const spare = c.drawImage;
+      let seen = new Set();
+      c.drawImage = (img, ...a) => { if (who.has(img)) seen.add(who.get(img)); return spare(img, ...a); };
+      const step = () => { g.player.invuln = 1; g.health = 5; g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false }); };
+      g.runner.update = () => {};
+      for (let i = 0; i < 150; i++) step();
+      out.each = {};
+      for (const id of ['wolfDart', 'needleWing', 'wakeHunter', 'crestBomber', 'wolfHound', 'flakStar', 'shelfSkiff', 'snowRoller', 'rocketSled']) {
+        g.enemies = [];
+        g.enemyShots = [];
+        g.player.x = 20;
+        g.player.y = 40;
+        seen = new Set();
+        const e = g.spawnEnemy(id, 205, 60, id === 'wolfHound' ? { spitAt: 0.8 } : {});
+        for (let i = 0; i < 560 && e.x > -30; i++) {
+          step();
+          if (i % 2) { pictureWatch.made = () => { if (/wolfbullets/.test(new Error().stack)) made++; }; draw(); pictureWatch.made = null; }
+        }
+        out.each[id] = [...seen].sort().join(' ');
+      }
+      out.made = made;
+      return out;
+    });
+    await page.close();
+    return r;
+  };
+  const [r, today] = await Promise.all([run(4), run(1)]);
+  await context.close();
+  const want = { wolfDart: '!wolfDart tracer', needleWing: '!needleWing rail', wakeHunter: '!wakeHunter', crestBomber: '!crestBomber shard', wolfHound: '!wolfHound slag', flakStar: '!flakStar flak', shelfSkiff: '!shelfSkiff slug', snowRoller: '!snowRoller ice', rocketSled: '!rocketSled rocket' };
+  const ok = r.late === 0 && !r.bare.length && r.area > 20 && r.area < 31 && r.made === 0 && Object.entries(want).every(([id, q]) => r.each[id] === q) && Object.values(today.each).every((q) => !q) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the Iron Wolves' bullets in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses
