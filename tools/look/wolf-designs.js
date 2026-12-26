@@ -126,23 +126,30 @@ export const WOLVES = {
     flame(10.0, 0.2, 0, 1.15, 1.8 + t),
   ], lamps: [[-2.8, 1.3, 2.9, 2.1, '#d8200e', 0.54], [10, 0.2, 0.6, 3.6, '#ff8a34', 1], ...(o ? [[-10.4, -0.4, 2.2, 3.2, '#ffb050', 1]] : [])] }) },
 
-  // Snow Roller: a great toothed drum, shoved along by an armoured engine
-  snowRoller: { name: 'SNOW ROLLER', box: [22, 11], w: 29, h: 17, make: (o, t = 0) => ({ parts: [
-    { f: both(limb([-5.8, -0.9, -5], [-5.8, -0.9, 5], 4.2), box(-5.8, -0.9, 0, 6, 6, 2.8)), m: (x, y, z) => { const a = (Math.atan2(y + 0.9, x + 5.8) / TAU) * 9 + 18 - t; const r = Math.hypot(x + 5.8, y + 0.9); return r < 3.3 && z > 2.5 ? 'dark' : a % 1 < 0.45 ? 'snow' : 'iron'; } },
-    ...Array.from({ length: 9 }, (_, i) => ({ f: shift(spin(blade([[-1.0, 3.6], [-0.7, 5.7], [0.7, 5.3], [1.0, 3.6]], 2.4, 0, 1.2), ((i + t) / 9) * TAU), -5.8, -0.9), m: 'steel' })),
-    { f: ring(-5.8, -0.9, 2.8, 2.5, 0.4), m: 'haz' },
-    { f: limb([-5.8, -0.9, 2.6], [-5.8, -0.9, 3.8], 1.2, 1.0), m: 'steel' },
-    { f: blade([[-6.9, -1.7], [-6.6, 0.0], [0.6, 2.4], [1.6, -0.6]], 0.6, 3.8), m: 'plate' },
-    { f: smin(0.8, box(4.6, -0.5, 0, 4.6, 2.5, 2.5, 0.7), box(3.0, 1.4, 0, 2.6, 1.4, 2.0, 0.6)), m: bands([[4.2, 5.5]]) },
-    { f: blade([[-2.0, 1.5], [0.6, 3.6], [5.6, 4.0], [9.6, 2.2], [9.2, 1.0], [2.0, 1.6]], 1.9), m: bands([[4.2, 5.5]], 'plate') },
-    { f: mirror(blade([[-1.0, 1.5], [2.0, 2.9], [2.3, 2.0], [0.6, 1.4]], 0.4, 2.2)), m: 'eye' },
-    { f: limb([-5.6, 5.3, 0.2], [2.6, 4.6, 0.2], 0.62, 0.95), m: 'iron' },
-    { f: box(-5.8, 5.3, 0.2, 0.7, 0.85, 0.7, 0.2), m: o ? 'hot' : 'steel' },
-    { f: box(3.2, 4.3, 0.2, 1.5, 0.9, 1.1, 0.3), m: 'iron' },
-    ...[-1.4, 0.2, 1.8].map((q) => ({ f: box(6.4 + q * 0.9, -2.0, 2.5, 0.35, 1.0, 0.3), m: 'maw' })),
-    { f: box(9.6, 0.4, 0, 0.9, 1.3, 1.5, 0.3), m: 'dark' },
-    flame(10.8, 0.4, 0, 0.95, 1.6 + t),
-  ], lamps: [[0.8, 2.2, 2.8, 1.8, '#d8200e', 0.5], [6.6, -2, 3, 1.8, '#ff5a2a', 0.6], [10.8, 0.4, 0.6, 3.4, '#ff8a34', 1], ...(o ? [[-5.8, 5.3, 1.4, 3.6, '#ffb050', 1]] : [])] }) },
+  // Snow Roller: a great toothed drum in front and a smaller one behind
+  // (both crusted with snow, both turning), an armoured engine between them
+  snowRoller: { name: 'SNOW ROLLER', box: [22, 11], w: 30, h: 17, make: (o, t = 0) => {
+    const drum = (cx, cy, r, half, n, band) => [
+      { f: both(limb([cx, cy, -half - 3], [cx, cy, half + 3], r), box(cx, cy, 0, r + 2, r + 2, half)), m: (x, y, z) => { const a = (Math.atan2(y - cy, x - cx) / TAU) * n + n * 2 - t; const q = Math.hypot(x - cx, y - cy); return q < r * 0.78 && z > half - 0.3 ? 'dark' : a % 1 < 0.45 ? 'snow' : 'iron'; } },
+      ...Array.from({ length: n }, (_, i) => ({ f: shift(spin(blade([[-0.24 * r, r * 0.86], [-0.17 * r, r * 1.32], [0.17 * r, r * 1.24], [0.24 * r, r * 0.86]], half * 0.86, 0, 1.2), ((i + t) / n) * TAU), cx, cy), m: 'steel' })),
+      { f: ring(cx, cy, half, r * 0.58, band), m: 'haz' },
+      { f: limb([cx, cy, half - 0.2], [cx, cy, half + 0.9], r * 0.27, r * 0.23), m: 'steel' },
+    ];
+    return { yaw: 0.1, parts: [
+      ...drum(-5.9, -0.8, 4.1, 2.8, 9, 0.4),
+      ...drum(8.2, -2.55, 2.75, 2.5, 8, 0.34),
+      { f: blade([[-7.0, -1.6], [-6.7, 0.1], [0.4, 2.4], [1.6, -0.6]], 0.6, 3.8), m: 'plate' },
+      { f: blade([[4.0, 0.9], [5.0, -0.6], [8.8, -3.2], [9.1, -2.0], [6.4, 0.9]], 0.5, 3.5), m: 'plate' },
+      { f: smin(0.8, box(2.4, -0.2, 0, 3.7, 2.1, 2.5, 0.7), box(3.2, 1.6, 0, 3.4, 1.4, 2.0, 0.6)), m: bands([[3.0, 4.2]]) },
+      { f: blade([[-2.2, 1.5], [0.4, 3.6], [5.2, 4.0], [9.8, 2.9], [9.4, 1.4], [2.0, 1.6]], 1.9), m: bands([[3.0, 4.2]], 'plate') },
+      { f: mirror(blade([[-1.2, 1.5], [1.8, 2.9], [2.1, 2.0], [0.4, 1.4]], 0.4, 2.2)), m: 'eye' },
+      { f: limb([-5.6, 5.3, 0.2], [2.4, 4.6, 0.2], 0.62, 0.95), m: 'iron' },
+      { f: box(-5.8, 5.3, 0.2, 0.7, 0.85, 0.7, 0.2), m: o ? 'hot' : 'steel' },
+      { f: box(3.0, 4.3, 0.2, 1.5, 0.9, 1.1, 0.3), m: 'iron' },
+      { f: box(9.8, 1.7, 0, 0.8, 0.9, 1.3, 0.3), m: 'dark' },
+      flame(10.9, 1.7, 0, 0.8, 1.3 + t),
+    ], lamps: [[0.6, 2.2, 2.8, 1.8, '#d8200e', 0.5], [10.9, 1.7, 0.6, 3, '#ff8a34', 1], ...(o ? [[-5.8, 5.3, 1.4, 3.6, '#ffb050', 1]] : [])] };
+  } },
 
   // Rocket Sled: four tubes raised over a low armoured sled
   rocketSled: { name: 'ROCKET SLED', box: [22, 15], w: 28, h: 21, make: (o, t = 0) => {
