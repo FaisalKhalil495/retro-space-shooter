@@ -1035,3 +1035,10 @@ retrospective at the end of every stage.
 complete sets in a scratch tool, critique and fix the weak ones, then show
 them side by side in one picture (with the current look for comparison)
 and a recommendation. One design at a time leads to rounds of rejections.
+
+- **A weapon has to make sense** (owner, about a cannon lying on its own
+  wheel). Before drawing a weapon, read what it really fires in the code,
+  where the shot starts and which way it goes. Then draw it firing, with its
+  real shot, and check: nothing of its own in the way, the shot leaves from
+  the muzzle, what's carried is the size of what comes out. Drawing it firing
+  showed four more mistakes that the still picture hid.
