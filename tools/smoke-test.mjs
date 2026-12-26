@@ -4191,7 +4191,7 @@ for (const phone of PHONES) {
       window.__ember.play();
       window.requestAnimationFrame = () => 0;
       const v = new URL(document.querySelector('script[type=module]').src).search;
-      const [{ useDetail }, F, M, T] = await Promise.all(['detail', 'whitefront', 'models', 'font'].map((n) => import(`/js/${n}.js${v}`)));
+      const [{ useDetail }, F, M, T, N] = await Promise.all(['detail', 'whitefront', 'models', 'font', 'fortress'].map((n) => import(`/js/${n}.js${v}`)));
       const g = window.__ember.game;
       const S = 4;
       const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * S, height: 144 * S }).getContext('2d', { alpha: false }));
@@ -4204,7 +4204,7 @@ for (const phone of PHONES) {
       frames(30);
       const held3 = look ? M.modelsHeld() : [];
       on();
-      out.ahead = !F.frontStep();
+      out.ahead = look ? !N.fortStep(4) : !F.frontStep(); // (the new look has its own battlefield, v0.58.0)
       out.fits = !look || T.textWidth(g.nextLine()) <= 148;
       g.nextLevel();
       out.level4 = g.level.number;
@@ -4720,6 +4720,108 @@ for (const phone of PHONES) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  smooth going in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
   if (!ok) failures++;
   await context.close();
+}
+
+// The White Front's world in the new look (v0.58.0): the Last Fortress. All of
+// it is scenery (the same dice play out exactly the same game with and
+// without it), its layers join up where they repeat, its far strips fit together,
+// nothing of it is painted in the middle of play, and what's far off stays
+// paler than the Iron Wolves.
+{
+  const res = {};
+  const errs = [];
+  // (bare: the new look with no scenery at all)
+  for (const look of ['new', 'bare', 'today']) {
+    const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + '?level=4' + (look === 'today' ? '' : '&look=4'));
+    await page.waitForFunction(() => window.__ember && window.__ember.game);
+    res[look] = await page.evaluate(async (look) => {
+      window.__ember.frozen = true;
+      window.__ember.play();
+      window.requestAnimationFrame = () => 0;
+      const v = new URL(document.querySelector('script[type=module]').src).search;
+      const [{ useDetail }, F, { Strips }, { pictureWatch }, { SPRITES }, { Menu }] = await Promise.all(['detail', 'fortress', 'strips', 'picture', 'sprites', 'menu'].map((n) => import(`/js/${n}.js${v}`)));
+      const g = window.__ember.game;
+      const S = 8;
+      const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * S, height: 144 * S }).getContext('2d', { alpha: false }));
+      let q = 77;
+      g.rand = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+      const draw = () => { c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingEnabled = false; g.draw(c, (m) => Math.round(m * S) / S); };
+      const out = { world: g.bg.f2 ? 'fortress' : g.bg.wf ? 'today' : '?' };
+      if (look === 'bare') g.bg = { update() {}, draw() {}, drawFront() {} };
+      if (look === 'today') return out;
+      let made = 0, strips = 0, most = 0;
+      const strip = Strips.prototype.strip;
+      let paint = null;
+      Strips.prototype.strip = function (s, p) { strips++; paint = p; return strip.call(this, s, p); };
+      // 40 seconds of play, drawn now and then
+      for (let i = 0; i < 2400; i++) {
+        g.player.invuln = 1;
+        g.health = 5;
+        g.update(1 / 60, { dx: 0, dy: Math.sign(Math.sin(i / 40)), fire: i % 90 < 45, special: false, tap: false });
+        if (i % 12) continue;
+        strips = 0;
+        if (i > 1200) { pictureWatch.made = () => { if (/fortress/.test(new Error().stack)) made++; }; }
+        draw();
+        pictureWatch.made = null;
+        if (i > 12) most = Math.max(most, strips);
+      }
+      out.game = [g.score, g.enemies.length, g.enemies.map((e) => Math.round(e.x * 10) + Math.round(e.y * 10)).join()].join('/');
+      if (look === 'bare') return out;
+      out.made = made;
+      out.most = most;
+      // the strips against the same thing painted in one go
+      const slow = g.bg.f2.slow;
+      while (slow.age !== 5) { g.bg.f2.update(1 / 60); draw(); }
+      const w = Object.assign(document.createElement('canvas'), { width: slow.W, height: slow.H }).getContext('2d', { alpha: false });
+      paint(w, slow.at);
+      out.misfit = 0;
+      for (const s of slow.next) {
+        const a = s.x.getImageData(0, 0, slow.W, s.pic.height).data, b = w.getImageData(0, s.y, slow.W, s.pic.height).data;
+        for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) out.misfit++;
+      }
+      // the joins: the last column and the first no less alike than two
+      // columns side by side usually are
+      const A = F.fortArt(4);
+      out.joins = {};
+      for (const n of ['deck', 'city', 'wall', 'field', 'plain', 'snow']) {
+        const p = A[n].hi, d = p.getContext('2d').getImageData(0, 0, p.width, p.height).data;
+        const gap = (x0, x1) => {
+          let t = 0;
+          for (let y = 0; y < p.height; y++) for (let j = 0; j < 4; j++) t += Math.abs(d[(y * p.width + x0) * 4 + j] - d[(y * p.width + x1) * 4 + j]);
+          return t / p.height;
+        };
+        // (two whole dots apart: single dots alternate with the dither)
+        const usual = [];
+        for (let x = 8; x < p.width - 8; x += 13) usual.push(gap(x - (x % 4), x - (x % 4) + 4));
+        usual.sort((a, b) => a - b);
+        // (the wall repeats every 26: its first pier's edge falls on the join)
+        out.joins[n] = gap(p.width - 4, 0) <= Math.max(usual[Math.floor(usual.length * 0.97)], n === 'wall' ? gap(100, 104) * 1.1 : 0) + 1;
+      }
+      // how light things are, on average
+      const light = (p) => {
+        const d = p.getContext('2d').getImageData(0, 0, p.width, p.height).data;
+        let t = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { t += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; n++; }
+        return t / n;
+      };
+      const wolves = ['wolfDart', 'wolfHound', 'shelfSkiff', 'crestBomber'].map((n) => SPRITES[n]).filter(Boolean);
+      out.wolves = wolves.length;
+      const wolf = Math.max(...wolves.map((s) => light(s.hi)));
+      out.paler = Math.round(Math.min(...A.ships.map((s) => light(s.canvas.hi)), light(A.city.hi), light(A.wall.hi), ...Object.values(A.things).map((t) => light(t.pic.hi))) - wolf);
+      // the ending, over the fortress
+      out.end = typeof Menu === 'function';
+      if (out.end) { const m = Object.create(Menu.prototype); m.t = 3; m.info = { score: 10 }; try { c.setTransform(S, 0, 0, S, 0, 0); m.drawEnd(c); } catch (e) { out.end = String(e); } }
+      return out;
+    }, look);
+    await context.close();
+  }
+  const r = res.new;
+  const ok = r.world === 'fortress' && res.today.world === 'today' && r.game === res.bare.game && r.made === 0 && r.most === 1 && r.misfit === 0 && Object.values(r.joins).every(Boolean) && r.wolves === 4 && r.paler > 30 && r.end === true && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the White Front's world in the new look ${JSON.stringify(res)} ${errs.join(' ')}`);
+  if (!ok) failures++;
 }
 
 // Double detail (v0.20.0 on). Sharper pictures are exactly

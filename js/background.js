@@ -1,12 +1,13 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.57.0';
-import { FAR_ROCKS } from './rockart.js?v=0.57.0';
-import { fillDisc, seeded } from './util.js?v=0.57.0';
-import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.57.0';
-import { WhiteFront } from './whitefront.js?v=0.57.0';
-import { isNew } from './look.js?v=0.57.0';
-import { Belt2 } from './belt2.js?v=0.57.0';
-import { Canyon2 } from './canyon2.js?v=0.57.0';
-import { IceRing } from './icering.js?v=0.57.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.58.0';
+import { FAR_ROCKS } from './rockart.js?v=0.58.0';
+import { fillDisc, seeded } from './util.js?v=0.58.0';
+import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.58.0';
+import { WhiteFront } from './whitefront.js?v=0.58.0';
+import { isNew } from './look.js?v=0.58.0';
+import { Belt2 } from './belt2.js?v=0.58.0';
+import { Canyon2 } from './canyon2.js?v=0.58.0';
+import { IceRing } from './icering.js?v=0.58.0';
+import { Fortress } from './fortress.js?v=0.58.0';
 
 // Deep-space backdrop: a slow distant amber sun, a band of dust, distant
 // asteroids and four layers of stars moving at different speeds, which
@@ -221,6 +222,11 @@ export class Background {
   constructor(rand, theme = {}) {
     this.rand = rand;
     this.theme = { space: PAL.space, sun: true, dust: true, farRocks: false, ...theme };
+    if (isNew() && this.theme.whiteFront) {
+      // The new look's White Front: the last fortress (js/fortress.js).
+      this.f2 = new Fortress();
+      return;
+    }
     if (this.theme.whiteFront) {
       // The White Front (level 4): a daylit battlefield, all its own
       // (js/whitefront.js); no stars, sun or space dust.
@@ -301,6 +307,7 @@ export class Background {
     if (this.b2) return this.b2.update(dt);
     if (this.c2) return this.c2.update(dt);
     if (this.r2) return this.r2.update(dt);
+    if (this.f2) return this.f2.update(dt);
     for (let i = 0; i < this.stars.length; i++) {
       const s = this.stars[i];
       s.x -= s.layer.speed * dt;
@@ -350,6 +357,7 @@ export class Background {
     if (this.b2) this.b2.drawFront(ctx, snap);
     if (this.c2) this.c2.drawFront(ctx, snap);
     if (this.r2) this.r2.drawFront(ctx, snap);
+    if (this.f2) this.f2.drawFront(ctx, snap);
   }
 
   draw(ctx, snap) {
@@ -361,6 +369,7 @@ export class Background {
     if (this.b2) return this.b2.draw(ctx, snap);
     if (this.c2) return this.c2.draw(ctx, snap);
     if (this.r2) return this.r2.draw(ctx, snap);
+    if (this.f2) return this.f2.draw(ctx, snap);
     // Space lightens very slightly towards the bottom (Rust Moon has its
     // own dusty sky instead).
     if (this.theme.canyon) ctx.drawImage(makeCanyonSky(), 0, 0);

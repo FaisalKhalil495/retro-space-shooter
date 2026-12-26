@@ -6,7 +6,7 @@
 // SPRITES.player.width) is unchanged, and carries its sharper version as
 // `.hi`. useDetail(ctx) makes a drawing context draw the sharper version,
 // in the same place and at the same size, whenever a picture has one.
-import { newPicture } from './picture.js?v=0.57.0';
+import { newPicture } from './picture.js?v=0.58.0';
 export const DETAIL = 2; // pixels per game pixel in the sharper pictures
 
 // The smallest step for things drawn by code (half a game pixel).

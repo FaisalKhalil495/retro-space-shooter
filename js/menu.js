@@ -1,15 +1,16 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.57.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.57.0';
-import { FINE, detailCanvas } from './detail.js?v=0.57.0';
-import { fillDisc } from './util.js?v=0.57.0';
-import { SPRITES } from './sprites.js?v=0.57.0';
-import { drawOrb } from './powerups.js?v=0.57.0';
-import { drawCapsule } from './weapons.js?v=0.57.0';
-import { LEVELS } from './levels.js?v=0.57.0';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.57.0';
-import { save, TOP, bestScore } from './save.js?v=0.57.0';
-import { isNew } from './look.js?v=0.57.0';
-import { whiteFrontArt } from './whitefront.js?v=0.57.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.58.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.58.0';
+import { FINE, detailCanvas } from './detail.js?v=0.58.0';
+import { fillDisc } from './util.js?v=0.58.0';
+import { SPRITES } from './sprites.js?v=0.58.0';
+import { drawOrb } from './powerups.js?v=0.58.0';
+import { drawCapsule } from './weapons.js?v=0.58.0';
+import { LEVELS } from './levels.js?v=0.58.0';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.58.0';
+import { save, TOP, bestScore } from './save.js?v=0.58.0';
+import { isNew, look } from './look.js?v=0.58.0';
+import { whiteFrontArt } from './whitefront.js?v=0.58.0';
+import { fortArt, drawStill } from './fortress.js?v=0.58.0';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"
@@ -414,10 +415,14 @@ export class Menu {
   drawEnd(ctx) {
     // The White Front at dusk, its snowfield quiet, the invaders' landing
     // ships climbing away.
-    const art = whiteFrontArt();
-    ctx.drawImage(art.sky, 0, 0);
-    ctx.drawImage(art.far, 0, 0);
-    ctx.drawImage(art.ground.canvas, 0, art.ground.top);
+    // (In the new look: the last fortress, still standing.)
+    const art = isNew() ? fortArt(look.k) : whiteFrontArt();
+    if (isNew()) drawStill(ctx, look.k);
+    else {
+      ctx.drawImage(art.sky, 0, 0);
+      ctx.drawImage(art.far, 0, 0);
+      ctx.drawImage(art.ground.canvas, 0, art.ground.top);
+    }
     ctx.fillStyle = 'rgba(11, 15, 28, 0.55)';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ctx.fillRect(0, 59, VIEW_W, 26); // (darker still behind the small lettering)

@@ -9,8 +9,8 @@
 // key names this piece in exactly this state; x, y, w, h is a box all of it
 // fits in; paint(c) paints it the first time, with (0, 0) at the box's
 // top-left corner. The context's globalAlpha and blending apply to the copy.
-import { useDetail } from './detail.js?v=0.57.0';
-import { newPicture } from './picture.js?v=0.57.0';
+import { useDetail } from './detail.js?v=0.58.0';
+import { newPicture } from './picture.js?v=0.58.0';
 
 let sets = new Map(); // screen pixels per unit -> key -> picture
 const MOST = 400; // (a runaway key would fill the memory: start afresh)

@@ -1,11 +1,13 @@
-import { ENEMY_TYPES } from './enemies.js?v=0.57.0';
-import { LEVELS, bossOf } from './levels.js?v=0.57.0';
-import { bulletArt } from './bullets.js?v=0.57.0';
-import { frostBulletSteps } from './frostbullets.js?v=0.57.0';
-import { canyonStep } from './canyon2.js?v=0.57.0';
-import { ringStep } from './icering.js?v=0.57.0';
-import { frontStep } from './whitefront.js?v=0.57.0';
-import { warm } from './models.js?v=0.57.0';
+import { ENEMY_TYPES } from './enemies.js?v=0.58.0';
+import { LEVELS, bossOf } from './levels.js?v=0.58.0';
+import { bulletArt } from './bullets.js?v=0.58.0';
+import { frostBulletSteps } from './frostbullets.js?v=0.58.0';
+import { canyonStep } from './canyon2.js?v=0.58.0';
+import { ringStep } from './icering.js?v=0.58.0';
+import { frontStep } from './whitefront.js?v=0.58.0';
+import { fortStep } from './fortress.js?v=0.58.0';
+import { isNew } from './look.js?v=0.58.0';
+import { warm } from './models.js?v=0.58.0';
 
 // The next level's pictures, painted while the level-clear screen is up
 // (v0.52.0, the new look only): starting Rust Moon used to stop the game for
@@ -36,10 +38,10 @@ function* frostring(k) {
   yield;
   while (warm(k, 6, 3)) yield;
 }
-// (level 4 is the same in both looks: v0.57.0, it stopped the game for about
-// a third of a second on a slow phone)
-function* whiteFront() {
-  while (frontStep()) yield;
+// (level 4 is painted ahead in both looks: v0.57.0, it stopped the game for
+// about a third of a second on a slow phone)
+function* whiteFront(k) {
+  while (isNew() ? fortStep(k) : frontStep()) yield;
   yield;
   ENEMY_TYPES[LEVELS[3].boss].prepare();
 }
