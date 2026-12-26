@@ -1,8 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.58.0';
-import { drawText, textWidth } from './font.js?v=0.58.0';
-import { sfx } from './audio.js?v=0.58.0';
-import { FINE, snapFine, crispOf } from './detail.js?v=0.58.0';
-import { stamp } from './stamp.js?v=0.58.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.59.0';
+import { drawText, textWidth } from './font.js?v=0.59.0';
+import { sfx } from './audio.js?v=0.59.0';
+import { FINE, snapFine, crispOf } from './detail.js?v=0.59.0';
+import { stamp } from './stamp.js?v=0.59.0';
 
 // Comic-book speech bubbles for characters that talk (bosses so far).
 // A bubble sits beside the speaker, follows them around, points its tail at

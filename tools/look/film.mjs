@@ -25,7 +25,7 @@ const urls = await page.evaluate(async (level) => {
   const Z = 5, N = 14, CW = 36, CH = 30;
   const cv = Object.assign(document.createElement('canvas'), { width: 208 * Z, height: 144 * Z });
   const c = useDetail(cv.getContext('2d', { alpha: false }));
-  const list = level === '2' ? ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'raider', 'dustSkimmer', 'cliffTurret', 'mortarCrawler'] : level === '1' ? ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner'] : ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'rimeGuard', 'cryoLayer', 'frostMine', 'prism', 'prismShard'];
+  const list = level === '4' ? ['wolfDart', 'needleWing', 'wakeHunter', 'crestBomber', 'wolfHound', 'flakStar', 'shelfSkiff', 'snowRoller', 'rocketSled'] : level === '2' ? ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'raider', 'dustSkimmer', 'cliffTurret', 'mortarCrawler'] : level === '1' ? ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner'] : ['drifter', 'weaver', 'gunner', 'seeker', 'sniper', 'spinner', 'rimeGuard', 'cryoLayer', 'frostMine', 'prism', 'prismShard'];
   const sheet = () => { const q = Object.assign(document.createElement('canvas'), { width: 110 + N * (CW * Z * 0.72 + 4), height: list.length * (CH * Z * 0.72 + 4) }); const x = q.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, q.width, q.height); return [q, x]; };
   const [live, lx] = sheet(), [die, dx] = sheet();
   const step = (n) => { for (let i = 0; i < n; i++) { g.player.invuln = 1; g.player.flash = 0; g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false }); } };
@@ -39,15 +39,16 @@ const urls = await page.evaluate(async (level) => {
     if (text) { x.fillStyle = '#ffd27a'; x.font = '13px sans-serif'; x.fillText(text, X + 4, Y + h - 5); }
   };
   const clear = () => { g.enemies = []; g.enemyShots = []; g.runner.events = []; g.terrain.slabs = []; g.terrain.spires = []; g.fx.reset(); g.player.x = 30; g.popups = []; g.shake = 0; };
+  step(150); // (your ship has flown in)
   list.forEach((type, row) => {
     for (const x of [lx, dx]) { x.fillStyle = '#efe3cf'; x.font = 'bold 14px sans-serif'; x.fillText(type, 6, row * (CH * Z * 0.72 + 4) + 50); }
     clear();
     const mine = type === 'frostMine';
     const e = g.spawnEnemy(type, mine ? 80 : 150, 70, type === 'prismShard' ? { vy: 55, vx: -14 } : type === 'drifter' ? { shooter: true } : {});
-    if (type === 'weaver') e.spitAt = 1;
+    if (type === 'weaver' || type === 'wolfHound') e.spitAt = 1;
     // (start just before it does something: warns, or lets go of a mine)
-    for (let i = 0; i < 700; i++) { g.player.y = mine ? (i > 60 ? e.y : 20) : Math.max(16, Math.min(120, e.y - 4)); if (mine && i > 60) g.player.x = e.x - 28; if (e.charge || e.fuse > 0 || (type === 'cryoLayer' && e.dropTimer < 0.12 && e.x < 180) || (type === 'rimeGuard' && !e.frozen) || (type === 'prism' && i > 30)) break; step(1); }
-    for (let i = 0; i < N; i++) { shot(lx, row, i, e.x + e.w / 2, e.y + e.h / 2, e.charge ? 'warning' : ''); if (!mine) g.player.y = Math.max(16, Math.min(120, e.y - 4)); step(4); }
+    for (let i = 0; i < 700; i++) { g.player.y = level === '4' ? 40 : mine ? (i > 60 ? e.y : 20) : Math.max(16, Math.min(120, e.y - 4)); if (mine && i > 60) g.player.x = e.x - 28; if (e.charge || e.fuse > 0 || (type === 'cryoLayer' && e.dropTimer < 0.12 && e.x < 180) || (type === 'rimeGuard' && !e.frozen) || (type === 'prism' && i > 30) || (e.mode === 'warn' && e.timer < 0.3)) break; step(1); }
+    for (let i = 0; i < N; i++) { shot(lx, row, i, e.x + e.w / 2, e.y + e.h / 2, e.charge || e.mode === 'warn' ? 'warning' : ''); if (!mine && level !== '4') g.player.y = Math.max(16, Math.min(120, e.y - 4)); step(level === '4' ? 5 : 4); }
     clear();
     const d = g.spawnEnemy(type, 120, 70, type === 'prismShard' ? { vy: 10, vx: -14 } : {});
     if (d.frozen) { d.frozen = false; }

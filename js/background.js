@@ -1,13 +1,13 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.58.0';
-import { FAR_ROCKS } from './rockart.js?v=0.58.0';
-import { fillDisc, seeded } from './util.js?v=0.58.0';
-import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.58.0';
-import { WhiteFront } from './whitefront.js?v=0.58.0';
-import { isNew } from './look.js?v=0.58.0';
-import { Belt2 } from './belt2.js?v=0.58.0';
-import { Canyon2 } from './canyon2.js?v=0.58.0';
-import { IceRing } from './icering.js?v=0.58.0';
-import { Fortress } from './fortress.js?v=0.58.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.59.0';
+import { FAR_ROCKS } from './rockart.js?v=0.59.0';
+import { fillDisc, seeded } from './util.js?v=0.59.0';
+import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.59.0';
+import { WhiteFront } from './whitefront.js?v=0.59.0';
+import { isNew } from './look.js?v=0.59.0';
+import { Belt2 } from './belt2.js?v=0.59.0';
+import { Canyon2 } from './canyon2.js?v=0.59.0';
+import { IceRing } from './icering.js?v=0.59.0';
+import { Fortress } from './fortress.js?v=0.59.0';
 
 // Deep-space backdrop: a slow distant amber sun, a band of dust, distant
 // asteroids and four layers of stars moving at different speeds, which

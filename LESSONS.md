@@ -1042,3 +1042,15 @@ and a recommendation. One design at a time leads to rounds of rejections.
   real shot, and check: nothing of its own in the way, the shot leaves from
   the muzzle, what's carried is the size of what comes out. Drawing it firing
   showed four more mistakes that the still picture hid.
+
+## v0.59.0: the Iron Wolves in the new look
+
+- **Light added to a bright picture washes it out.** The soft lights made for
+  dark space turned every blast in the snow to plain white. In daylight levels
+  they're fainter and smaller.
+- **Count what an enemy really fires.** The Rocket Sled fires five rockets; its
+  launcher had always had four tubes. Pictures that empty, reload and aim make a
+  weapon believable, and cost nothing when every pose is in one ready-made
+  picture.
+- **Film strips caught what a still picture couldn't**: a launch flash that hid
+  the launcher, blasts gone white, a sled tumbling when it should dig in.

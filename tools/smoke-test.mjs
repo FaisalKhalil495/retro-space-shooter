@@ -4824,6 +4824,126 @@ for (const phone of PHONES) {
   if (!ok) failures++;
 }
 
+// The Iron Wolves in the new look (v0.59.0): their picture loads as level 4
+// starts, every frame fits its enemy's box, all nine are drawn from it doing
+// everything they do and break into their own pieces, the Flak Star's barrels
+// point where its shots go, and drawing them never changes the game.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const run = async (look) => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + `?level=4&look=${look}`);
+    await page.evaluate(() => { window.__ember.frozen = true; window.__ember.play(); window.requestAnimationFrame = () => 0; });
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(async () => {
+      const v = new URL(document.querySelector('script[type=module]').src).search;
+      const [{ useDetail }, I, M, { pictureWatch }, { SPRITES }, { Game }] = await Promise.all(['detail', 'ironwolves', 'ironmap', 'picture', 'sprites', 'game'].map((n) => import(`/js/${n}.js${v}`)));
+      const g = window.__ember.game;
+      const S = 8;
+      const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * S, height: 144 * S }).getContext('2d', { alpha: false }));
+      const draw = () => { c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingEnabled = false; g.draw(c, (m) => Math.round(m * S) / S); };
+      const out = { loaded: !!I.iron.pic };
+      if (!out.loaded) { draw(); return out; }
+      // every frame: how much of it is inside its enemy's box, at worst
+      const K = M.IRON_K, pic = I.iron.pic, px = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;
+      out.inside = {};
+      out.sizes = [];
+      for (const [id, m] of Object.entries(M.IRON_MAP)) {
+        const spr = SPRITES[id];
+        if (spr.width !== m.box[0] || spr.height !== m.box[1]) out.sizes.push(id);
+        let worst = 1;
+        for (const [sx, sy, w, h, x0, y0] of m.frames) {
+          let all = 0, within = 0;
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            if (px[((sy + y) * pic.width + sx + x) * 4 + 3] < 200) continue;
+            all++;
+            if (x + x0 >= 0 && x + x0 < m.box[0] * K && y + y0 >= 0 && y + y0 < m.box[1] * K) within++;
+          }
+          worst = Math.min(worst, all ? within / all : 0);
+        }
+        out.inside[id] = +worst.toFixed(2);
+      }
+      // each on its own: what it draws, then how it dies
+      const used = {};
+      const old = [];
+      const spare = c.drawImage;
+      const names = new Map(Object.keys(M.IRON_MAP).flatMap((n) => ['', 'Open', 'Flash', 'OpenFlash'].map((q) => [SPRITES[n + q], n])));
+      const at = new Map(Object.entries(M.IRON_MAP).flatMap(([id, m]) => m.frames.map((f, i) => [f[0] + ',' + f[1], id + ':' + i])));
+      c.drawImage = (img, ...a) => {
+        if (img === pic) { const n = at.get(a[0] + ',' + a[1]); if (n) (used[n.split(':')[0]] ??= new Set()).add(n); else old.push('unknown frame'); }
+        else if (names.has(img)) old.push(names.get(img));
+        return spare(img, ...a);
+      };
+      let made = 0;
+      out.pieces = {};
+      out.aligned = [];
+      const step = () => { g.player.invuln = 1; g.health = 5; g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false }); };
+      g.runner.update = () => {};
+      for (let i = 0; i < 150; i++) step();
+      for (const id of ['wolfDart', 'needleWing', 'wakeHunter', 'crestBomber', 'wolfHound', 'flakStar', 'shelfSkiff', 'snowRoller', 'rocketSled']) {
+        g.enemies = [];
+        g.enemyShots = [];
+        g.player.x = 20;
+        const e = g.spawnEnemy(id, 205, 60, id === 'wolfHound' ? { spitAt: 0.8 } : {});
+        for (let i = 0; i < 640 && !e.dead && e.x > -30; i++) {
+          g.player.y = 60 + Math.sin(i / 50) * 45;
+          const n = e.n;
+          step();
+          if (id === 'flakStar' && e.n > n) {
+            const off = (n * Math.PI) / 8 - (e.rot + (e.slip || 0)), q = Math.PI / 4;
+            out.aligned.push(Math.abs(off - Math.round(off / q) * q));
+          }
+          if (i === 40) g.enemies.forEach((z) => (z.flash = 0.05));
+          if (i % 2) { pictureWatch.made = () => { if (/ironwolves/.test(new Error().stack)) made++; }; draw(); pictureWatch.made = null; }
+        }
+        g.enemies = [];
+        g.enemyShots = [];
+        g.fx.reset();
+        g.deaths = [];
+        const d = g.spawnEnemy(id, 120, 60);
+        step();
+        g.killEnemy(d);
+        out.pieces[id] = g.fx.pieces.length;
+        for (let i = 0; i < 80; i++) { step(); if (i % 4 === 0) draw(); }
+      }
+      c.drawImage = spare;
+      out.frames = Object.fromEntries(Object.entries(used).map(([n, q]) => [n, q.size + '/' + M.IRON_MAP[n].frames.length]));
+      out.old = [...new Set(old)];
+      out.made = made;
+      // the same dice, drawn and not drawn: the same game
+      const play = (seen) => {
+        let q = 4321;
+        const G = new Game({ startAt: 100, level: 4 });
+        G.rand = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+        G.start?.();
+        for (let i = 0; i < 1500; i++) {
+          G.player.invuln = 1;
+          G.health = 5;
+          G.update(1 / 60, { dx: 0, dy: Math.sign(Math.sin(i / 40)), fire: i % 90 < 45, special: false, tap: false });
+          if (seen && i % 3 === 0) { c.setTransform(S, 0, 0, S, 0, 0); G.draw(c, (m) => Math.round(m * S) / S); }
+        }
+        return [G.score, G.enemies.length, G.enemies.map((e) => Math.round(e.x * 10) + '/' + Math.round(e.y * 10)).join()].join('|');
+      };
+      const a = play(true), b = play(false);
+      out.same = a === b;
+      out.game = a.slice(0, 40);
+      new Game({ level: 1 });
+      out.letGo = !I.iron.pic;
+      return out;
+    });
+    await page.close();
+    return r;
+  };
+  const [r, today] = await Promise.all([run(4), run(1)]);
+  await context.close();
+  const ok = r.loaded && !today.loaded && !r.sizes.length && Object.values(r.inside).every((q) => q >= 0.55) && Object.keys(r.frames).length === 11 && !r.old.length && r.made <= 1 &&
+    Object.values(r.pieces).every((n) => n >= 2) && r.aligned.length === 3 && Math.max(...r.aligned) < 0.08 && r.same && r.letGo && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the Iron Wolves in the new look ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

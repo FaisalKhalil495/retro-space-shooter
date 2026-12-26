@@ -8,7 +8,7 @@ const { serve } = await import('../serve.mjs');
 const { sculpt } = await import('./sculpt.mjs');
 const { WOLVES, drawOf } = await import('./wolf-designs.js');
 const K = 4;
-const pics = Object.entries(WOLVES).map(([id, D]) => ({ id, name: D.name, box: D.box, shots: [0, 1].map((o) => { const [a, v] = drawOf(id, o, 0.4); const p = sculpt(a, { ...v, k: K }); return { W: p.W, H: p.H, data: Buffer.from(p.data.buffer).toString('base64') }; }) }));
+const pics = Object.entries(WOLVES).filter(([id]) => !/^wolf(Bomb|Charge)$/.test(id)).map(([id, D]) => ({ id, name: D.name, box: D.box, shots: [0, 1].map((o) => { const [a, v] = drawOf(id, o, 0.4); const p = sculpt(a, { ...v, k: K }); return { W: p.W, H: p.H, data: Buffer.from(p.data.buffer).toString('base64') }; }) }));
 const { server, base } = await serve();
 const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: 915, height: 412 } });

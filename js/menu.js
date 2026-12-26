@@ -1,16 +1,16 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.58.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.58.0';
-import { FINE, detailCanvas } from './detail.js?v=0.58.0';
-import { fillDisc } from './util.js?v=0.58.0';
-import { SPRITES } from './sprites.js?v=0.58.0';
-import { drawOrb } from './powerups.js?v=0.58.0';
-import { drawCapsule } from './weapons.js?v=0.58.0';
-import { LEVELS } from './levels.js?v=0.58.0';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.58.0';
-import { save, TOP, bestScore } from './save.js?v=0.58.0';
-import { isNew, look } from './look.js?v=0.58.0';
-import { whiteFrontArt } from './whitefront.js?v=0.58.0';
-import { fortArt, drawStill } from './fortress.js?v=0.58.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.59.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.59.0';
+import { FINE, detailCanvas } from './detail.js?v=0.59.0';
+import { fillDisc } from './util.js?v=0.59.0';
+import { SPRITES } from './sprites.js?v=0.59.0';
+import { drawOrb } from './powerups.js?v=0.59.0';
+import { drawCapsule } from './weapons.js?v=0.59.0';
+import { LEVELS } from './levels.js?v=0.59.0';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.59.0';
+import { save, TOP, bestScore } from './save.js?v=0.59.0';
+import { isNew, look } from './look.js?v=0.59.0';
+import { whiteFrontArt } from './whitefront.js?v=0.59.0';
+import { fortArt, drawStill } from './fortress.js?v=0.59.0';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"

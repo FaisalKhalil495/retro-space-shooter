@@ -15,10 +15,10 @@ const NOTE = {
   crestBomber: ['drops the bomb hanging in the middle'], wolfHound: ['spits molten metal out of its mouth'], flakStar: ['fires out of all eight barrels'],
   shelfSkiff: ['twin turret guns, above its skis'], snowRoller: ['its claw lets a spiked charge roll'], rocketSled: ['rockets go steeply up from the tubes'],
 };
-const pics = Object.entries(WOLVES).filter(([id]) => !want.length || want.includes(id)).map(([id, D]) => {
+const pics = Object.entries(WOLVES).filter(([id]) => NOTE[id] && (!want.length || want.includes(id))).map(([id, D]) => {
   let place = null;
   const shots = [0, 1, 2].map((o) => {
-    const [a, v] = drawOf(id, o, 0.4, o === 2 ? 0.35 : 0);
+    const [a, v] = drawOf(id, o, 0.4, id === 'shelfSkiff' && o === 2 ? 0.35 : undefined);
     const p = sculpt(a, { ...v, k: K });
     if (!place) { let y1 = 0; if (ground.test(id)) for (let i = 3; i < p.data.length; i += 4) if (p.data[i]) y1 = Math.floor((i >> 2) / p.W) + 1; place = placeOf(id, y1 ? y1 / K : null); }
     return { W: p.W, H: p.H, data: Buffer.from(p.data.buffer).toString('base64') };
