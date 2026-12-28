@@ -67,7 +67,7 @@ export const pitch = (f, a) => { const c = Math.cos(a), s = Math.sin(a); return 
 // parts: [{ f, m: material name or fn(x, y, z) -> name }]
 // mats: name -> { ramp: [dark .. light], gloss, lamp: colour (it shines) }
 // lamps: [[x, y, z, reach, colour, strength]] light what's round them.
-export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, roll = 0, pivot = [0, 0], mid = pivot }) {
+export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, roll = 0, pivot = [0, 0], mid = pivot, tile = 0, crease = 0.9, clip = null }) {
   const W = Math.round(w * k), H = Math.round(h * k);
   // (roll: the whole thing leant over on the screen, its nose down, about
   // `pivot`; mid: which place of it sits there. The light stays put.)
@@ -79,8 +79,11 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
   // turned (its nose a little towards us)
   const into = (x, y, z) => { const y1 = y * ct + z * st, z1 = z * ct - y * st; return [x * cy + z1 * sy, y1, z1 * cy - x * sy]; };
   const back = (n) => { const x1 = n[0] * cy - n[2] * sy, z1 = n[0] * sy + n[2] * cy; const y1 = n[1] * ct - z1 * st; return [x1 * cr - y1 * sr, x1 * sr + y1 * cr, n[1] * st + z1 * ct]; };
-  const field = (x, y, z) => { let d = 1e9; for (const p of parts) { const v = p.f(x, y, z); if (v < d) d = v; } return d; };
-  const which = (x, y, z) => { let d = 1e9, q = 0; for (let i = 0; i < parts.length; i++) { const v = parts[i].f(x, y, z); if (v < d) { d = v; q = i; } } return q; };
+  // (tile: for something with hundreds of parts, only the ones near each
+  // little square of the picture are looked at while drawing it)
+  let near = parts.map((_, i) => i);
+  const field = (x, y, z) => { let d = 1e9; for (let q = 0; q < near.length; q++) { const v = parts[near[q]].f(x, y, z); if (v < d) d = v; } return d; };
+  const which = (x, y, z) => { let d = 1e9, w = 0; for (const i of near) { const v = parts[i].f(x, y, z); if (v < d) { d = v; w = i; } } return w; };
   const Z = new Float32Array(W * H).fill(-1e9);
   const who = new Int16Array(W * H).fill(-1);
   const far = Math.max(w, h) * 0.9 / scale;
@@ -89,7 +92,19 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
   for (const n of Object.keys(mats)) { const m = mats[n]; m.c = m.ramp.map(hex); if (m.lamp) m.l = hex(m.lamp); }
   const lm = lamps.map(([x, y, z, r, c, s = 1]) => [x, y, z, r, hex(c), s]);
   const rc = hex(rim);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+  const all = near;
+  const ray = (i, j) => { const qx = (i / k - w / 2) / scale - pivot[0], qy = -(j / k - h / 2) / scale - pivot[1]; return into(qx * cr + qy * sr + mid[0], qy * cr - qx * sr + mid[1], far); };
+  const cells = [];
+  // (clip: [x0, y0, x1, y1], sharp pixels: only this part of it is worked out)
+  const [cx0, cy0, cx1, cy1] = clip || [0, 0, W, H];
+  if (tile) for (let j = 0; j < H; j += tile) for (let i = 0; i < W; i += tile) {
+    if (i + tile <= cx0 || j + tile <= cy0 || i >= cx1 || j >= cy1) { cells.push([]); continue; }
+    const o = ray(i + tile / 2, j + tile / 2), reach = (tile * 0.71) / k / scale + 1.6;
+    cells.push(all.filter((q) => { for (let t = 0; t < far * 2;) { const d = parts[q].f(o[0] + dir[0] * t, o[1] + dir[1] * t, o[2] + dir[2] * t); if (d < reach) return true; t += Math.max(0.4, (d - reach) * 0.9); } return false; }));
+  }
+  const across = tile ? Math.ceil(W / tile) : 0;
+  for (let j = cy0; j < cy1; j++) for (let i = cx0; i < cx1; i++) {
+    if (tile) { near = cells[Math.floor(j / tile) * across + Math.floor(i / tile)]; if (!near.length) continue; }
     const qx = ((i + 0.5) / k - w / 2) / scale - pivot[0], qy = -((j + 0.5) / k - h / 2) / scale - pivot[1];
     const sx = qx * cr + qy * sr + mid[0], syy = qy * cr - qx * sr + mid[1];
     const o = into(sx, syy, far);
@@ -142,7 +157,7 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
     }
     let c = C[q];
     const lamp = mats[typeof parts[who[q]].m === 'function' ? '' : parts[who[q]].m]?.lamp;
-    if (!lamp) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r = at(i + a, j + b); if (r >= 0 && who[r] >= 0 && Z[r] - Z[q] > 0.9 / Math.max(1, scale)) { c = mix(c, ik, 0.72); break; } }
+    if (!lamp) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r = at(i + a, j + b); if (r >= 0 && who[r] >= 0 && Z[r] - Z[q] > crease / Math.max(1, scale)) { c = mix(c, ik, 0.72); break; } }
     out.set([c[0], c[1], c[2], 255], q * 4);
   }
   return { W, H, data: out };

@@ -5024,6 +5024,138 @@ for (const phone of PHONES) {
   if (!ok) failures++;
 }
 
+// Frostbreaker in the new look (v0.61.0): its picture is here and painted
+// before it arrives, fits today's outline (which is what your shots hit), its
+// cannon and guns point the way their shots go, what it throws covers what
+// hurts, it comes apart, and drawing it never changes the fight.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const run = async (look) => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + `?level=4&start=boss&look=${look}`);
+    await page.evaluate(() => { window.__ember.frozen = true; window.__ember.play(); window.requestAnimationFrame = () => 0; });
+    await page.waitForTimeout(700);
+    const r = await page.evaluate(async () => {
+      const v = new URL(document.querySelector('script[type=module]').src).search;
+      const [{ useDetail }, F, M, B, { pictureWatch }, { Game }] = await Promise.all(['detail', 'flagship', 'frostmap', 'frostbreaker', 'picture', 'game'].map((n) => import(`/js/${n}.js${v}`)));
+      const g = window.__ember.game;
+      const S = 4;
+      const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * S, height: 144 * S }).getContext('2d', { alpha: false }));
+      const draw = (G = g) => { c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingEnabled = false; G.draw(c, (m) => Math.round(m * S) / S); };
+      const out = { ready: F.flagReady(), early: !g.boss, news: 0, olds: 0 };
+      const olds = new Set(B.buildFrostbreakerArt().hull.map((h) => h.hi));
+      const pic = F.flagship.pic;
+      const spare = c.drawImage;
+      let used = new Set();
+      c.drawImage = (img, ...a) => {
+        if (pic && img === pic) { out.news++; used.add(a[0] + ',' + a[1]); }
+        if (olds.has(img) || olds.has(img.hi)) out.olds++;
+        return spare(img, ...a);
+      };
+      const step = (you) => { g.player.invuln = 1; g.health = 5; if (you) [g.player.x, g.player.y] = you; g.update(1 / 60, { dx: 0, dy: 0, fire: false, special: false, tap: false }); };
+      let e;
+      for (let i = 0; i < 2000 && !(e && e.mode === 'fight'); i++) { step([24, 60]); e = g.enemies.find((q) => q.type === 'frostbreaker'); if (i % 4 === 0) draw(); }
+      if (!pic) { draw(); return out; }
+      // its hull against today's outline, a game pixel at a time
+      const K = M.FLAG_K, dots = (p, m) => p.getContext('2d').getImageData(m[0], m[1], m[2], m[3]).data;
+      const A = B.buildFrostbreakerArt();
+      out.fits = [1, 2, 3].map((n) => {
+        const m = M.FLAG_MAP['hull' + n], d = dots(pic, m), h = A.hull[n - 1];
+        const near = new Uint8Array(h.width * h.height);
+        for (let y = 0; y < m[3]; y++) for (let x = 0; x < m[2]; x++) { const X = Math.floor((x + m[4]) / K), Y = Math.floor((y + m[5]) / K); if (d[(y * m[2] + x) * 4 + 3] > 100 && X >= 0 && Y >= 0 && X < h.width && Y < h.height) near[Y * h.width + X]++; }
+        let both = 0, old = 0, nu = 0;
+        h.mask.forEach((q, i) => { const w = near[i] >= 8; old += !!q; nu += w; both += q && w; });
+        return [+(both / old).toFixed(2), +(both / nu).toFixed(2)];
+      });
+      // what it throws: is every sharp pixel of what hurts painted?
+      const sheet = F.flagSheet();
+      const solid = (name, x0, y0, x1, y1) => { const p = sheet.at[name], k = sheet.k; let all = 0, on = 0; const d = dots(sheet.pic, [p.x, p.y, p.W, p.H]); for (let y = y0 + 0.5 / k; y < y1; y += 1 / k) for (let x = x0 + 0.5 / k; x < x1; x += 1 / k) { all++; const i = Math.floor((x - p.x0) * k), j = Math.floor((y - p.y0) * k); if (i >= 0 && j >= 0 && i < p.W && j < p.H && d[(j * p.W + i) * 4 + 3] > 90) on++; } return on / all; };
+      out.steam = Math.min(...[0, 1, 2, 3].map((f) => solid('steam' + f, -F.BLAST_W / 2, -98, F.BLAST_W / 2, -7)));
+      out.shell = 1;
+      for (let h = 0; h < 16; h++) for (let f = 0; f < 3; f++) out.shell = Math.min(out.shell, solid(`drill${h}_${f}`, -1.5, -1.5, 1.5, 1.5));
+      out.cinder = Math.min(solid('cinder4_0', -1.5, -2.5, 1.5, 2.5), solid('cinder4_1', -1.5, -2.5, 1.5, 2.5));
+      out.wall = +Math.min(...[0, 1, 2].map((f) => solid('wall' + f, -12, -15, 2, 0))).toFixed(2);
+      // every attack in its stages; and does each gun point where its shot goes?
+      let made = 0;
+      out.off = { cannon: 0, guns: 0 };
+      const fire = g.fireShot.bind(g);
+      g.fireShot = (x, y, ang, sp, kind, ...a) => {
+        const diff = (q, list) => Math.abs(list[Math.max(0, Math.min(list.length - 1, Math.round((q - list[0]) / (list[1] - list[0]))))] - F.lift(ang));
+        if (kind === 'drill') out.off.cannon = Math.max(out.off.cannon, diff(e.gunUp, M.FLAG_AIMS));
+        if (kind === 'tracer') out.off.guns = Math.max(out.off.guns, diff(e.gunsUp, M.FLAG_TURNS));
+        return fire(x, y, ang, sp, kind, ...a);
+      };
+      out.drawn = {};
+      for (const [stage, name] of [[1, 'drill'], [1, 'search'], [1, 'plough'], [2, 'cinders'], [2, 'ram'], [2, 'drill'], [3, 'steam'], [3, 'search'], [3, 'drill']]) {
+        e.phase = stage;
+        e.blades.forEach((q, k) => { q.hp = stage === 1 && k ? 6 : 0; });
+        e.x = 88;
+        e.vx = 0;
+        e.round = [{ name, t: 0, wait: 0, done: false }];
+        used = new Set();
+        for (let i = 0; i < 420 && e.round; i++) {
+          step([30 + 14 * Math.sin(i / 60), 20 + ((i * 0.6) % 90)]);
+          pictureWatch.made = () => { if (/flagship|frostbreaker/.test(new Error().stack)) made++; };
+          draw();
+          pictureWatch.made = null;
+        }
+        out.drawn[stage + name] = used.size;
+        for (let i = 0; i < 40; i++) { e.idle = 9; step([24, 60]); }
+      }
+      out.made = made;
+      g.fireShot = fire;
+      // it comes apart
+      const flung = [];
+      const piece = g.fx.piece.bind(g.fx);
+      g.fx.piece = (...a) => { flung.push(a[0]); return piece(...a); };
+      const settle = () => { for (let i = 0; i < 600 && e.mode !== 'fight'; i++) { step([24, 60]); if (i % 4 === 0) draw(); } };
+      e.phase = 1; e.blades.forEach((q) => { q.hp = 6; }); e.round = null; e.hp = e.maxHp * 0.6; e.T.onHit(e, g, e.x, e.y); out.flung = [flung.length]; settle();
+      e.hp = e.maxHp * 0.3; e.T.onHit(e, g, e.x, e.y); out.flung.push(flung.length); settle();
+      e.searchOpen = true; e.hp = 1; g.damage(e, 5, e.x + 5, e.y + 5);
+      used = new Set();
+      for (let i = 0; i < 330; i++) { step([24, 60]); draw(); }
+      out.flung.push(flung.length);
+      const W = M.FLAG_MAP.wreck;
+      out.wreck = used.has(W[0] + ',' + W[1]);
+      c.drawImage = spare;
+      // the same dice, drawn and not drawn: the same fight
+      const play = (seen) => {
+        let q = 77;
+        const G = new Game({ startAt: 'boss', level: 4 });
+        G.rand = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+        G.gore.rand = G.rand;
+        let sum = 0;
+        for (let i = 0; i < 2600; i++) {
+          G.player.invuln = 1; G.health = 5;
+          const w = G.boss;
+          if (w && w.mode === 'fight' && (i === 1500 || i === 2000)) { w.hp = w.maxHp * (i === 1500 ? 0.6 : 0.3); w.T.onHit(w, G, w.x, w.y); }
+          G.update(1 / 60, { dx: 0, dy: Math.sign(Math.sin(i / 70)), fire: true, special: false, tap: false });
+          if (seen && i % 5 === 0) draw(G);
+          if (w) sum = (sum * 31 + Math.round(w.x * 100) + w.hp * 7 + G.enemyShots.length) | 0;
+        }
+        return G.score + '/' + sum;
+      };
+      const a = play(true), b = play(false);
+      out.same = a === b;
+      out.game = a;
+      new Game({ level: 1 });
+      out.letGo = !F.flagship.pic;
+      return out;
+    });
+    await page.close();
+    return r;
+  };
+  const [r, today] = await Promise.all([run(4), run(1)]);
+  await context.close();
+  const ok = r.ready && r.early && r.news > 500 && !r.olds && !today.ready && !today.news && today.olds > 0 && r.fits.every(([a, b]) => a >= 0.88 && b >= 0.9) &&
+    r.steam === 1 && r.shell === 1 && r.cinder === 1 && r.wall > 0.8 && r.off.cannon < 0.1 && r.off.guns < 0.16 && r.made <= 1 && Object.values(r.drawn).every((n) => n >= 4) &&
+    r.flung[0] === 4 && r.flung[1] === 5 && r.flung[2] === 6 && r.wreck && r.same && r.letGo && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Frostbreaker in the new look ${JSON.stringify(r)} ${JSON.stringify(today)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses
