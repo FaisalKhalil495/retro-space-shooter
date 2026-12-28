@@ -1,9 +1,9 @@
-import { look, isNew } from './look.js?v=0.61.0';
-import { HUD_H, VIEW_W } from './config.js?v=0.61.0';
-import { FLAG_K, FLAG_SIZE, FLAG_AIMS, FLAG_TURNS, FLAG_PIVOT, FLAG_LAMP, FLAG_MAP, FLAG_LISTS, FLAG_BITS } from './frostmap.js?v=0.61.0';
-import { wolfAim, wolfRing } from './wolfbullets.js?v=0.61.0';
-import { newPicture } from './picture.js?v=0.61.0';
-import { clamp } from './util.js?v=0.61.0';
+import { look, isNew } from './look.js?v=0.62.0';
+import { HUD_H, VIEW_W } from './config.js?v=0.62.0';
+import { FLAG_K, FLAG_SIZE, FLAG_AIMS, FLAG_TURNS, FLAG_PIVOT, FLAG_LAMP, FLAG_TURRETS, FLAG_MAP, FLAG_LISTS, FLAG_BITS } from './frostmap.js?v=0.62.0';
+import { wolfAim, wolfRing } from './wolfbullets.js?v=0.62.0';
+import { newPicture } from './picture.js?v=0.62.0';
+import { clamp } from './util.js?v=0.62.0';
 
 // FROSTBREAKER IN THE NEW LOOK (level 4's lift, step 4, v0.61.0): the owner's
 // own painting sculpted, in its olive and cream. Only how it looks:
@@ -24,7 +24,7 @@ let again = 0; // (a download that failed is tried again a few seconds later)
 export function loadFlagship() {
   if (loading || performance.now() < again) return loading;
   const img = new Image();
-  img.src = 'img/frostbreaker.png?v=0.61.0';
+  img.src = 'img/frostbreaker.png?v=0.62.0';
   const mine = (loading = img.decode().then(() => {
     if (loading !== mine) return; // (another level started meanwhile)
     const [w, h] = FLAG_SIZE;
@@ -75,7 +75,6 @@ const rgb = {};
 const hex = (c) => (rgb[c] ??= [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 const SNOW = ['#8fa8bd', '#b9cad8', '#dfe8ee', '#ffffff'];
 const HEADINGS = 16;
-const STEAM_H = 104; // (from its valves to above the top of the screen)
 const STEAM_LOOP = 40; // (how far up it runs before it repeats)
 const STEAMS = 4;
 export const BLAST_W = 9; // (how wide a jet hurts: frostbreaker.js JET_W; the steam always covers it)
@@ -86,10 +85,11 @@ export const BLAST_W = 9; // (how wide a jet hurts: frostbreaker.js JET_W; the s
 function pictures() {
   const P = [];
   const add = (name, x0, y0, x1, y1, fn) => P.push({ name, x0, y0, w: x1 - x0, h: y1 - y0, fn });
-  // Steam: billows racing up a column, spreading a little as they leave the valve.
+  // Steam: billows racing up a column, spreading a little as they leave the
+  // valve: its foot, and a length above it that repeats.
   for (let f = 0; f < STEAMS; f++) {
     const up = (f * STEAM_LOOP) / STEAMS;
-    add('steam' + f, -7, -STEAM_H, 7, 0, (u, v) => {
+    const billow = (u, v) => {
       const d = -v;
       const run = v + up;
       const lump = noise(u * 0.4, run * 0.3, STEAM_LOOP * 0.3) - 0.3;
@@ -98,7 +98,9 @@ function pictures() {
       if (Math.abs(c) > 1) return null;
       const q = 0.75 - c * 0.42 - Math.abs(c) * 0.5 + (noise(u * 0.75, run * 0.15, STEAM_LOOP * 0.15) - 0.5) * 0.75;
       return [q > 0.62 ? '#ffffff' : q > 0.38 ? '#eaf1f5' : q > 0.14 ? '#c6d5e0' : '#9db3c4', Math.abs(c) > 0.85 ? 0.75 : 0.96];
-    });
+    };
+    add('steam' + f, -7, -STEAM_LOOP, 7, 0, billow);
+    add('steamUp' + f, -7, -STEAM_LOOP, 7, 0, (u, v) => billow(u, v - STEAM_LOOP));
   }
   // The wall of snow its plough pushes: a wave breaking ahead of it.
   // (placed by its nose, at the snow)
@@ -181,6 +183,77 @@ function pictures() {
       });
     }
   }
+  // A broadside's shell: a fat brass round with a steel tip.
+  for (let i = 0; i < HEADINGS * 2; i++) {
+    const c = Math.cos((i / HEADINGS / 2) * TAU);
+    const n = Math.sin((i / HEADINGS / 2) * TAU);
+    add('brass' + i, -5, -5, 5, 5, (u, v) => {
+      const d = u * c + v * n;
+      const w = v * c - u * n;
+      const half = d > 3.6 || d < -3 ? 0 : d > 0.8 ? 1.8 * Math.sqrt((3.6 - d) / 2.8) : 1.8;
+      const lit = -(w * c) * 0.8 + w * n * 0.4; // (from above)
+      if (Math.abs(w) < half) return d > 1 ? (lit > 0 ? '#ffffff' : '#a9b4be') : d > 0.3 ? '#5a2614' : d < -2.2 ? '#ffe9a8' : lit > 0.45 ? '#ffdf9a' : lit > -0.6 ? '#e8a23e' : '#a85f1e';
+      const edge = d > 4.1 || d < -3.45 ? 0 : d > 0.8 ? 1.8 * Math.sqrt(Math.max(0, (4.05 - d) / 3.2)) : 1.8;
+      return edge && Math.abs(w) - 0.45 < edge ? '#1a1014' : null;
+    });
+  }
+  // A drill torpedo: its nose out of the snow (left, right), the broken snow
+  // it leaves, the ice and snow it throws up, and the arrows where it will rise.
+  for (let f = 0; f < 3; f++) {
+    for (const way of [-1, 1]) {
+      add(`nose${way}_${f}`, -9, -6, 9, 2, (u, v) => {
+        const d = (u * way + 1) / 9; // (0 where it leaves the snow, 1 its tip)
+        const w = 2.7 * Math.min(1, (1 - d) * 1.5);
+        const a = v + 1.6;
+        if (d < 0 || d > 1.04) return null;
+        if (Math.abs(a) < w && d < 1) return d > 0.72 ? '#ffe9a8' : ((((u * way + a * 0.8) * 0.6 + f / 3) % 1) + 1) % 1 < 0.4 ? '#c98242' : a < -0.4 ? '#dbe2e6' : '#56616b';
+        return Math.abs(a) < w + 0.4 ? '#0a0b10' : null;
+      });
+    }
+    add('heap' + f, -8, -11, 8, 1.5, (u, v) => {
+      const top = 8.5 * (1 - Math.abs(u / 7) ** 1.5) * (0.6 + noise(u * 0.8 + f * 6, 3) * 0.7);
+      const h = 1 - v;
+      if (h < top) return SNOW[clamp(3 - Math.floor(((top - h) / 8 + u * 0.04 + (noise(u * 1.1 + f * 4, v * 0.9) - 0.5) * 0.9) * 3.4 + 0.4), 0, 3)];
+      return h < 12 && hash(Math.floor(u * 2) + f * 17, Math.floor(v * 2)) > 0.965 ? SNOW[3] : null;
+    });
+  }
+  for (let q = 0; q < 4; q++) {
+    add('furrow' + q, -3.5, -5, 3.5, 2.5, (u, v) => {
+      const h = 1.5 - v;
+      const top = (4.2 * (0.62 + noise(u * 0.9 + q * 7, 5) * 0.6)) * Math.min(1, (3.6 - Math.abs(u)) * 1.6);
+      if (h > top || h < -0.7) return null;
+      if (Math.abs(h - top * 0.42 - (noise(u * 0.7 + q * 7, 9) - 0.5) * 2) < 0.42) return '#33506e';
+      return SNOW[clamp(3 - Math.floor(((top - h) / 5 + (noise(u * 1.2 + q * 3, v * 1.2) - 0.5) * 0.9 + 0.1) * 3), 0, 3)];
+    });
+  }
+  const SPIKES = [[-11, -0.42, 16, 2.6], [10, 0.42, 17, 2.8], [-6, -0.24, 23, 3.2], [6, 0.22, 21, 3.2], [0, -0.04, 18, 3]];
+  add('spikes', -20, -25, 20, 1, (u, v) => {
+    let c = null;
+    for (const [dx, lean, len, w] of SPIKES) {
+      const h = 1 - v;
+      const a = u - dx - lean * h;
+      const t = h / len;
+      const half = w * (1 - t);
+      if (t > 1 || Math.abs(a) > half + 0.3) continue;
+      c = Math.abs(a) > half ? c || '#1c3450' : a < -half * 0.35 ? '#f4fbff' : a < half * 0.3 ? '#b9dbee' : '#6fa3c8';
+    }
+    return c;
+  });
+  for (let f = 0; f < 2; f++) {
+    add('plume' + f, -7, -128, 7, 1, (u, v) => {
+      const d = -v;
+      const w = Math.max(3, 5.4 - d * 0.03) + (noise(u * 0.6 + f * 5, v * 0.4 + f * 9) - 0.35) * 1.8;
+      const c = Math.abs(u) / w;
+      if (c > 1) return null;
+      const q = c * 0.9 + u * 0.05 + (noise(u * 1.1 + f * 3, v * 0.35) - 0.5) * 0.9;
+      return [q < 0.35 ? '#ffffff' : q < 0.7 ? '#e2ebf1' : '#b9cbd9', 0.95];
+    });
+  }
+  ['#e8442c', '#ffd27a'].forEach((col, i) => add('up' + i, -1.9, -2.9, 1.9, 0, (u, v) => {
+    const w = 1.35 + v * 0.5;
+    const c = Math.abs(u);
+    return c < w ? col : c < w + 0.4 ? ['#2a0c08', 0.65] : null;
+  }));
   // Where a cinder will fall: an arrow, plain and lit.
   ['#e8702c', '#ffd27a'].forEach((col, i) => add('arrow' + i, -1.75, 0, 1.75, 2.75, (u, v) => {
     const w = 1.3 - v * 0.58;
@@ -278,11 +351,16 @@ export const flagPictures = () => (flagship.pic ? [flagship.pic, ready().pic] : 
 export const flagSheet = () => ready();
 
 // Draws a picture of the sheet, the point it's placed by at (x, y).
-function stick(ctx, name, x, y) {
+// (low: sunk this far down, what's below its foot cut off; off: this much of
+// its top left out)
+function stick(ctx, name, x, y, low = 0, off = 0) {
   const s = ready();
   const p = s.at[name];
   const k = s.k;
-  ctx.drawImage(s.pic, p.x, p.y, p.W, p.H, Math.round((x + p.x0) * k) / k, Math.round((y + p.y0) * k) / k, p.W / k, p.H / k);
+  const cut = Math.round(off * k);
+  const H = p.H - Math.round(low * k) - cut;
+  if (H <= 0) return;
+  ctx.drawImage(s.pic, p.x, p.y + cut, p.W, H, Math.round((x + p.x0) * k) / k, Math.round((y + p.y0 + low + off) * k) / k, p.W / k, H / k);
 }
 // Draws a piece of the ship, the ship's corner at (x, y).
 function put(ctx, m, x, y) {
@@ -307,6 +385,10 @@ function putPale(ctx, m, x, y) {
 export const lift = (ang) => Math.atan2(-Math.sin(ang), -Math.cos(ang));
 const towards = (a, b, step) => a + clamp(b - a, -step, step);
 const nearest = (list, a) => clamp(Math.round((a - list[0]) / (list[1] - list[0])), 0, list.length - 1);
+// Where a broadside's four guns fire from, and the way each of them points: its
+// foredeck turret, the searchlight's guns, and the two turrets behind.
+export const BROADSIDE_AT = [-0.02, 0.66, 1.34, 2.02];
+export const BROADSIDE_MUZZLES = [FLAG_TURRETS[0], FLAG_LAMP, FLAG_TURRETS[1], FLAG_TURRETS[2]].map(([bx, by], i) => [bx - Math.cos(BROADSIDE_AT[i]) * 5.4, by - Math.sin(BROADSIDE_AT[i]) * 5.4]);
 const HOLES = [[23.5, 15], [41, 19], [50.5, 15], [76.5, 19.5], [88.5, 15], [106.5, 20], [63.5, 14]]; // (where they are on the picture; the first 3 from stage 2)
 const STACKS = [[97.5, 5], [102, 4]];
 
@@ -322,7 +404,7 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
   throwing(e, fx, dt, stage, fy);
   if (e.drift) stick(ctx, 'drift', snap(e.drift.x) - 1, fy);
   stick(ctx, 'shadow', x, fy);
-  if (e.beamA && e.beamA.on) drawBeam(ctx, x + FLAG_LAMP[0], y + FLAG_LAMP[1], e.beamA.ang);
+  if (e.beamA && e.beamA.on) drawBeam(ctx, x + FLAG_LAMP[0], y + FLAG_LAMP[1], e.beamA.ang, e.beamA.hot);
   if (e.glowStacks) stick(ctx, 'haloStacks', x + 100, y + 4);
   const roar = e.charging || e.shudder === 1;
   if (e.charging) stick(ctx, 'jet' + (flick % 3), x + 115, y + 23);
@@ -335,6 +417,7 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
     if (e.jets || e.steamGuide) put(ctx, FLAG_MAP.valves, x, y);
     if (e.overheat) put(ctx, FLAG_MAP.hot, x, y);
   }
+  if (e.bay && stage > 1) put(ctx, FLAG_LISTS['bay' + stage][e.bay < 0.4 ? 0 : e.bay < 0.85 ? 1 : 2], x, y);
   const hot = e.coreOpen ? 1 : 0;
   if (hot) {
     put(ctx, FLAG_MAP['core' + stage], x, y);
@@ -344,6 +427,7 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
   // Its cannon swings round to where it aims, and settles again afterwards.
   if (e.gunUp === undefined) e.gunUp = 0;
   if (e.aim) e.gunUp = towards(e.gunUp, lift(e.aim.ang), dt * 9);
+  else if (e.tip) e.gunUp = towards(e.gunUp, e.tip, dt * 6);
   else if (!hot) e.gunUp = towards(e.gunUp, 0, dt * 2);
   const i = nearest(FLAG_AIMS, e.gunUp);
   const back = e.recoil > 0 ? Math.round((e.recoil / 0.25) * 6) / 4 : 0; // (it kicks back into its housing)
@@ -367,9 +451,24 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
     put(ctx, FLAG_LISTS.near[q], x, y);
   }
 
+  // A broadside: its deck turrets, up out of the hull, each pointing where its
+  // shells go (and kicking back as they leave).
+  if (e.turrets > 0) {
+    const [ax, ay] = FLAG_TURRETS[0];
+    const sink = Math.round((1 - e.turrets) * 7 * FLAG_K);
+    FLAG_TURRETS.forEach(([tx, ty], n) => {
+      const l = BROADSIDE_AT[n ? n + 1 : 0];
+      const m = FLAG_LISTS.turret[nearest(FLAG_TURNS, l)];
+      const h = m[3] - sink;
+      if (h <= 0) return;
+      const kick = e.kick > 0 ? 0.75 : 0;
+      ctx.drawImage(flagship.pic, m[0], m[1], m[2], h, x + tx - ax + m[4] / FLAG_K + Math.cos(l) * kick, y + ty - ay + (m[5] + sink) / FLAG_K + Math.sin(l) * kick, m[2] / FLAG_K, h / FLAG_K);
+    });
+  }
+
   // Fire in its holes, and out of its stacks while they're hot.
   if (e.overheat) for (const [hx, hy] of HOLES) stick(ctx, 'haloHole', x + hx, y + hy);
-  else if (stage > 1) for (let n = 0; n < (stage === 2 ? 3 : 7); n++) stick(ctx, (stage === 2 ? 'small' : 'mid') + ((flick + n * 3) % 4), x + HOLES[n][0], y + HOLES[n][1] + 0.5);
+  else if (stage > 1) for (let n = 0; n < (stage === 2 ? 3 : 7); n++) if (!(e.bay && (n === 3 || n === 4))) stick(ctx, (stage === 2 ? 'small' : 'mid') + ((flick + n * 3) % 4), x + HOLES[n][0], y + HOLES[n][1] + 0.5);
   if (e.glowStacks) for (let n = 0; n < 2; n++) stick(ctx, 'tall' + ((flick + n * 2) % 4), x + STACKS[n][0], y + STACKS[n][1]);
 
   // What's open to your shots glows, and a ring blinks round it.
@@ -379,7 +478,10 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
 
   if (e.wall) stick(ctx, 'wall' + (flick % 3), x, fy);
   // The steam: dotted lines first, up both sides of each column, then the jets.
-  if (e.steamGuide && Math.floor(t * 14) % 2 === 0) {
+  if (e.lane) drawFlagLane(ctx, e.lane, t);
+  if (e.jetLean !== undefined) {
+    if (e.jets || e.steamGuide) drawFlagSteam(e, ctx, x, y, jets, t);
+  } else if (e.steamGuide && Math.floor(t * 14) % 2 === 0) {
     for (const [grow, col] of [[0.25, 'rgba(20, 28, 40, 0.7)'], [0, '#ffffff']]) {
       ctx.fillStyle = col;
       ctx.beginPath();
@@ -387,7 +489,7 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
       ctx.fill();
     }
   }
-  if (e.jets) for (const jx of jets) stick(ctx, 'steam' + (Math.floor(t * 16) % STEAMS), x + jx, y + 15.5);
+  if (e.jets && e.jetLean === undefined) for (const jx of jets) column(ctx, x + jx, y + 15.5, 0, t);
 
   // Its aim line, from its muzzle.
   if (e.aim) {
@@ -395,6 +497,89 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
     const c = Math.cos(e.aim.ang);
     const s = Math.sin(e.aim.ang);
     wolfAim(ctx, x + FLAG_PIVOT[0] + c * 4, y + FLAG_PIVOT[1] + s * 4, e.aim.ang, e.aim.lit && off, !e.aim.lit && off);
+  }
+}
+
+// A jet of steam from (x, y), leaning over by `lean` (0: straight up).
+function column(ctx, x, y, lean, t) {
+  const f = Math.floor(t * 16) % STEAMS;
+  if (!lean) {
+    for (let i = 2; i > 0; i--) stick(ctx, 'steamUp' + f, x, y - i * STEAM_LOOP);
+    stick(ctx, 'steam' + f, x, y);
+    return;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-lean);
+  for (let i = 4; i > 0; i--) stick(ctx, 'steamUp' + f, 0, -i * STEAM_LOOP);
+  stick(ctx, 'steam' + f, 0, 0);
+  ctx.restore();
+}
+// Its swinging jets: first dotted lines straight up and where each will stop,
+// arrows between them the way they'll swing; then the steam.
+export function drawFlagSteam(e, ctx, x, y, jets, t) {
+  const oy = y + 15.5;
+  if (e.jets) {
+    for (const jx of jets) column(ctx, x + jx, oy, e.jetLean, t);
+    return;
+  }
+  const off = Math.floor(t * 14) % 2;
+  const way = Math.sign(e.jetTo);
+  const lead = way > 0 ? jets[0] : jets[jets.length - 1]; // (the jet that swings furthest)
+  for (const [grow, col] of [[0.3, 'rgba(20, 28, 40, 0.7)'], [0, off ? '#ffffff' : '#ff9a5a']]) {
+    ctx.fillStyle = col;
+    for (const jx of jets) {
+      for (const l of jx === lead ? [0, e.jetTo] : [0]) {
+        ctx.save();
+        ctx.translate(x + jx, oy);
+        ctx.rotate(-l);
+        ctx.beginPath();
+        const side = l ? (way * -BLAST_W) / 2 : -0.4; // (one line where they stop: beyond it you're safe)
+        for (let d = 8; d < 190; d += 5) ctx.rect(side - grow, -d - grow, 0.75 + grow * 2, 2.4 + grow * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    {
+      // (an arc of arrowheads: the way they'll swing)
+      const jx = lead;
+      ctx.beginPath();
+      for (let q = 1; q < 6; q++) {
+        const l = (e.jetTo * q) / 6;
+        const px = x + jx - Math.sin(l) * 46;
+        const py = oy - Math.cos(l) * 46;
+        const c = Math.cos(l);
+        const n = Math.sin(l);
+        const put3 = (a, b) => [px - way * a * c - b * n, py + way * a * n - b * c];
+        const g2 = grow * 1.4;
+        ctx.moveTo(...put3(2.2 + g2, 0));
+        ctx.lineTo(...put3(-1.4 - g2, 2 + g2));
+        ctx.lineTo(...put3(-1.4 - g2, -2 - g2));
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+  }
+}
+// The gap in a broadside's next wall: two white dashed lines to be between
+// (they blink just before it's fired).
+export function drawFlagLane(ctx, L, t) {
+  const off = L.soon && Math.floor(t * 16) % 2;
+  const edge = Math.min(200, L.out - 8); // (just behind the wall on its way out)
+  for (const [grow, col] of [[0.35, 'rgba(20, 32, 46, 0.75)'], [0, off ? '#ffd27a' : '#ffffff']]) {
+    ctx.fillStyle = col;
+    for (const [gap, from, to] of [[L.gap, 15, edge], [L.last, Math.max(15, edge), 200]]) {
+      if (gap === undefined) continue; // (none before the first wall, nor after the last)
+      for (const side of [-L.half, L.half]) {
+        ctx.save();
+        ctx.translate(L.x, L.y);
+        ctx.rotate(gap + side);
+        ctx.beginPath();
+        for (let d = 15; d < to; d += 5) if (d >= from) ctx.rect(-d - grow, -0.45 - grow, 2.5 + grow * 2, 0.9 + grow * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 }
 
@@ -421,12 +606,12 @@ function throwing(e, fx, dt, stage, fy) {
 }
 
 // The searchlight's beam: three shafts of pale light, one inside another.
-function drawBeam(ctx, x, y, ang) {
+function drawBeam(ctx, x, y, ang, hot) {
   const c = Math.cos(ang);
   const s = Math.sin(ang);
   const L = 250;
   for (const [w0, w1, a] of [[1.7, 19, 0.17], [1.2, 12, 0.2], [0.6, 5, 0.3]]) {
-    ctx.fillStyle = `rgba(255, 242, 200, ${a})`;
+    ctx.fillStyle = hot ? `rgba(255, 190, 96, ${a * 1.25})` : `rgba(255, 242, 200, ${a})`; // (amber once it has you)
     ctx.beginPath();
     ctx.moveTo(x - s * w0, y + c * w0);
     ctx.lineTo(x + c * L - s * w1, y + s * L + c * w1);
@@ -486,6 +671,44 @@ const SCRAP = ['#c4ca8c', '#879250', '#76808c', '#22262f'];
 const heading = (vx, vy) => (Math.round(Math.atan2(vy, vx) / (TAU / HEADINGS)) + HEADINGS) % HEADINGS;
 export function drawFlagDrill(ctx, s) {
   stick(ctx, `drill${heading(s.vx, s.vy)}_${Math.floor(s.t * 24) % 3}`, s.x, s.y);
+}
+export function drawFlagShell(ctx, s) {
+  const n = HEADINGS * 2;
+  stick(ctx, 'brass' + ((Math.round(Math.atan2(s.vy, s.vx) / (TAU / n)) + n) % n), s.x, s.y);
+}
+// A drill torpedo tunnelling, about to rise, and bursting up.
+export function drawFlagMole(e, ctx, snap, g) {
+  const fy = g.terrain.floorY;
+  const x = snap(e.cx);
+  for (const q of e.trail) stick(ctx, 'furrow' + q.r, q.x, fy);
+  if (e.mode === 'rise') {
+    const t = e.timer;
+    const sink = t > 0.36 ? (t - 0.36) * 70 : 0; // (the ice falls back into the snow)
+    if (t < 0.5) {
+      ctx.globalAlpha = t > 0.4 ? (0.5 - t) * 10 : 1;
+      const top = Math.max(0, 128 - (fy - e.cy)); // (only as high as the drill has got)
+      stick(ctx, 'plume' + (Math.floor(t * 20) % 2), x, fy, 0, top);
+      ctx.globalAlpha = 1;
+    }
+    stick(ctx, 'spikes', x, fy, sink);
+    stick(ctx, 'heap' + (Math.floor(t * 12) % 3), x - 7, fy, sink * 0.5);
+    stick(ctx, 'heap' + (Math.floor(t * 12 + 1) % 3), x + 7, fy, sink * 0.5);
+    if (e.cy > -10) stick(ctx, 'drill12_' + (Math.floor(e.t * 24) % 3), x, e.cy);
+    return;
+  }
+  const locked = e.mode === 'lock';
+  const lit = locked && Math.floor(e.t * 16) % 2 === 0;
+  const tx = snap(e.tx);
+  const run = (e.t * (locked ? 40 : 18)) % 5;
+  ctx.globalAlpha = locked ? 1 : 0.85;
+  for (let y = fy - 6 - run; y > HUD_H + 3; y -= 5) stick(ctx, lit ? 'up1' : 'up0', tx, y);
+  ctx.globalAlpha = 1;
+  wolfRing(ctx, tx, fy, locked ? 9 : 11, locked ? 3 : 3.7, lit);
+  const way = e.v < 0 ? -1 : 1;
+  const f = Math.floor(e.t * 18) % 3;
+  if (!locked) stick(ctx, `nose${way}_${f}`, x + way * 4, fy);
+  stick(ctx, 'heap' + f, x - way * 2 + (locked ? (Math.random() - 0.5) * 0.75 : 0), fy);
+  if (Math.random() < 0.7 * g.fx.share) g.fx.snow(e.cx - way * 2, fy - 3, -way * (10 + Math.random() * 40), -20 - Math.random() * 40, 0.7 + Math.random());
 }
 export function drawFlagCinder(e, ctx, snap) {
   const f = Math.min(1, e.t / (e.up + e.fall));

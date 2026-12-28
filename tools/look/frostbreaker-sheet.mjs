@@ -1,7 +1,7 @@
 // Frostbreaker as it's really drawn (new look), from the real fight:
 //   node tools/look/frostbreaker-sheet.mjs <out.png> [scene ...]
 // each scene a row of moments; LOOK=1 draws today's instead. Scenes: arrive,
-// drill, volley, search, plough, cinders, ram, steam, break2, break3, death.
+// torpedo, escort, broadside, hunt, fans, drill, volley, search, plough, cinders, ram, steam, break2, break3, death.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('/opt/node22/lib/node_modules/playwright');
 const { serve } = await import('../serve.mjs');
@@ -13,6 +13,11 @@ const LIST = {
   plough: { stage: 1, blades: [0, 6], round: ['plough'], at: [0.3, 0.55, 0.7, 1.0], you: [30, 80] },
   cinders: { stage: 2, round: ['cinders'], at: [0.6, 1.2, 1.8, 2.5], you: [50, 70] },
   ram: { stage: 2, round: ['ram'], at: [0.8, 1.3, 1.7, 2.2], you: [50, 40] },
+  torpedo: { stage: 1, blades: [6, 6], round: ['torpedo'], at: [0.45, 0.9, 1.7, 2.35, 2.6], you: [30, 60] },
+  escort: { stage: 2, round: ['escort'], at: [0.3, 0.95, 1.6, 2.2, 3.4], you: [24, 70] },
+  broadside: { stage: 3, round: ['broadside'], at: [0.3, 1.2, 1.75, 2.05, 2.7], you: [30, 64] },
+  hunt: { stage: 2, round: ['search'], at: [0.5, 1.4, 1.9, 2.6], you: [40, 60] },
+  fans: { stage: 1, blades: [6, 6], round: ['plough'], at: [0.5, 0.75, 1.1, 1.5], you: [30, 60] },
   steam: { stage: 3, round: ['steam'], at: [0.5, 1.3, 2.4, 3.6], you: [40, 60] },
   break2: { stage: 1, blades: [6, 6], hit: 0.6, at: [0.05, 0.25, 0.5, 1.0], you: [40, 60] },
   break3: { stage: 2, hit: 0.3, at: [0.05, 0.25, 0.5, 1.0], you: [40, 60] },

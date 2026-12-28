@@ -85,6 +85,7 @@ const worn = (main, second, seams = [], rows = [], own = burns) => (x, y) => {
 export const HOLES = [[300, 200, 24, 17], [520, 250, 28, 21], [640, 196, 22, 15], [960, 252, 30, 21], [1110, 196, 24, 18], [1330, 262, 25, 18], [800, 186, 22, 15]];
 export const PIVOT = [gx(12.6), gy(20)]; // the drill cannon turns about here: its shells start within half a pixel of it
 export const LAMP_AT = [gx(59), gy(9.5)]; // the searchlight and its two guns turn about here
+export const BROADSIDE = [[600, 172, 8, 1], [1010, 120, 7, 0.95], [1168, 142, 8, 0.95]]; // (its three deck turrets: x, y, z, size)
 export const STACKS = [[gx(97.5), gy(5.5)], [gx(102), gy(4.5)]];
 
 // stage 1-3; blades: which guard plates are still on; aim: where the cannon
@@ -92,7 +93,7 @@ export const STACKS = [[gx(97.5), gy(5.5)], [gx(102), gy(4.5)]];
 // stacks: red-hot; light: undefined (shut), or where the searchlight points
 // (0 ahead, PI / 2 straight up); hot: overheated; valves: steam blowing;
 // thrust: its engines at full power; wreck: burnt out.
-export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, core = false, stacks = false, light, guns, turn, hot = false, valves = false, thrust = false, wreck = false } = {}) {
+export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, core = false, stacks = false, light, guns, turn, hot = false, valves = false, thrust = false, wreck = false, bay = 0, broad } = {}) {
   const parts = [], lamps = [];
   // (g: which part of it this is: what moves or breaks off has its own name,
   // so bake-frostbreaker.mjs can paint it by itself)
@@ -102,6 +103,9 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
   const holes = stage === 1 ? [] : HOLES.slice(0, stage === 2 ? 3 : 7);
   burns = holes;
   const bites = holes.map(([a, b, rx, ry], i) => { const f = ball2(a, b, 10, rx / S, ry / S, 5); return (x, y, z) => f(x, y, z) * 0.6 + (noise(x * 1.5 + i * 9, y * 1.5) - 0.5) * 1.3; });
+  // (bay: its hangar door, 0 shut to 1 lowered; broad: its deck guns are up,
+  // pointing this way)
+  if (bay) { const door = inside(map(R(932, 204, 1136, 330))); bites.push((x, y, z) => Math.max(door(x, y), 5 - z)); }
   const shell = (f) => (bites.length ? cut(f, ...bites) : f);
 
   // ---- masts and aerials
@@ -152,13 +156,24 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     add(rod([a + 12, b + 6], [a - 16, b + 2], 4.4, 0.36), 'dark'); add(rod([a + 12, b + 11], [a - 14, b + 8], 5.2, 0.36), 'dark');
   }
 
+  if (bay) {
+    // the hangar: dark inside, ribs and a row of red lamps, its door let down as a ramp
+    add(slab(R(926, 200, 1142, 334), 5.6, 1, 0.1), 'black');
+    for (const a of [960, 1000, 1040, 1080, 1114]) add(slab(R(a - 3, 206, a + 3, 328), 6.2, 0.6, 0.1), 'dark');
+    for (const a of [952, 990, 1028, 1066, 1104]) { add(ball2(a, 212, 8.6, 0.5), 'red'); lit(a, 214, 10, 4.5, '#ff3a24', 0.7); }
+    for (const [a, b, c, d] of [[926, 198, 1142, 198], [926, 198, 926, 334], [1142, 198, 1142, 334]]) add(rod([a, b], [c, d], 11.4, 0.6), 'iron');
+    const y1 = 334 + 30 * bay, y0 = 204 + 126 * bay;
+    add(slab([[930, y0], [1138, y0], [1138 + 12 * bay, y1], [930 - 12 * bay, y1]], bay < 1 ? 11 + bay : 13.5, 1.2, 0.3), worn('cream', 'cream2', [[1000, y0, 996, y1], [1070, y0, 1074, y1]]));
+    for (const a of [930, 1138]) add(rod([a, 262], [a + (a < 1000 ? -8 : 8), y1 - 6], 12.6, 0.3), 'steel');
+  }
+
   // ---- vents in the olive hull: fans and louvres, warm inside
   const louvre = (x0, y0, x1, y1, n, up) => {
     add(slab(R(x0 - 5, y0 - 5, x1 + 5, y1 + 5), 9.8, 1.6, 0.25), 'iron');
     add(slab(R(x0, y0, x1, y1), 9.95, 1, 0.05), stage === 3 ? 'fire' : 'black');
     for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; add(up ? rod([x0 + (x1 - x0) * u, y0], [x0 + (x1 - x0) * u - 3, y1], 10.2, 0.3) : rod([x0, y0 + (y1 - y0) * u], [x1, y0 + (y1 - y0) * u + 2], 10.2, 0.27), 'iron'); }
   };
-  louvre(926, 196, 1000, 226, 7, true); louvre(1066, 192, 1118, 226, 4, false); louvre(1212, 200, 1252, 232, 4, false);
+  if (!bay) { louvre(926, 196, 1000, 226, 7, true); louvre(1066, 192, 1118, 226, 4, false); } louvre(1212, 200, 1252, 232, 4, false);
 
   // ---- the side engines: steel cylinders in copper bands, a steam valve on top of each
   for (const [x0, x1, y0, y1, n] of [[700, 905, 226, 304, 3], [1147, 1282, 248, 314, 2]]) {
@@ -266,6 +281,17 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     [[140, 252], [150, 244], [226, 244], [226, 306], [186, 312]],
   ];
   guard.forEach((q, k) => { g = 'blade' + k; if (blades[k]) add(slab(q, 8.6, 2.2, 0.5), worn('cream', 'cream2', k ? [[160, 262, 206, 300]] : [[164, 224, 204, 200]], k ? [[196, 254, 218, 254, 2], [196, 298, 218, 298, 2]] : [[200, 206, 218, 210, 2], [176, 232, 218, 232, 3]])); });
+
+  g = 'hull';
+  if (broad !== undefined) for (const [cx, cy, z, size] of BROADSIDE) {
+    g = 'turret' + BROADSIDE.findIndex((q) => q[0] === cx);
+    // three twin gun turrets, up out of its deck
+    const dx = -Math.cos(broad), dy = -Math.sin(broad), q = (u, v) => [cx + (dx * u - dy * v) * S, cy + (dy * u + dx * v) * S];
+    add(slab([[cx - 34 * size, cy + 22], [cx - 24 * size, cy + 8], [cx + 24 * size, cy + 8], [cx + 34 * size, cy + 22]], z, 4, 0.3), 'dark');
+    for (const v of [0.95 * size, -0.95 * size]) { add(drum(q(0.5, v), q(4.6 * size, v), z + 0.6, 0.5), 'iron'); add(drum(q(4 * size, v), q(5.4 * size, v), z + 0.6, 0.72), 'copper'); }
+    add(slab([[cx - 30 * size, cy + 12], [cx - 16 * size, cy - 14 * size], [cx + 22 * size, cy - 14 * size], [cx + 34 * size, cy + 12]], z + 1.4, 5, 0.5), worn('olive', 'olive2'));
+    add(slab([[cx - 2, cy - 7], [cx + 16, cy - 7], [cx + 18, cy - 2], [cx - 4, cy - 2]], z + 1.7, 0.5, 0.1), 'black');
+  }
 
   g = 'hull';
   // ---- the searchlight on the bridge roof, its two guns either side of it

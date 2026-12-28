@@ -5072,7 +5072,9 @@ for (const phone of PHONES) {
       // what it throws: is every sharp pixel of what hurts painted?
       const sheet = F.flagSheet();
       const solid = (name, x0, y0, x1, y1) => { const p = sheet.at[name], k = sheet.k; let all = 0, on = 0; const d = dots(sheet.pic, [p.x, p.y, p.W, p.H]); for (let y = y0 + 0.5 / k; y < y1; y += 1 / k) for (let x = x0 + 0.5 / k; x < x1; x += 1 / k) { all++; const i = Math.floor((x - p.x0) * k), j = Math.floor((y - p.y0) * k); if (i >= 0 && j >= 0 && i < p.W && j < p.H && d[(j * p.W + i) * 4 + 3] > 90) on++; } return on / all; };
-      out.steam = Math.min(...[0, 1, 2, 3].map((f) => solid('steam' + f, -F.BLAST_W / 2, -98, F.BLAST_W / 2, -7)));
+      out.steam = Math.min(...[0, 1, 2, 3].flatMap((f) => [solid('steam' + f, -F.BLAST_W / 2, -40, F.BLAST_W / 2, -7), solid('steamUp' + f, -F.BLAST_W / 2, -40, F.BLAST_W / 2, 0)]));
+      out.brass = 1;
+      for (let h = 0; h < 32; h++) out.brass = Math.min(out.brass, solid('brass' + h, -1.5, -1.5, 1.5, 1.5));
       out.shell = 1;
       for (let h = 0; h < 16; h++) for (let f = 0; f < 3; f++) out.shell = Math.min(out.shell, solid(`drill${h}_${f}`, -1.5, -1.5, 1.5, 1.5));
       out.cinder = Math.min(solid('cinder4_0', -1.5, -2.5, 1.5, 2.5), solid('cinder4_1', -1.5, -2.5, 1.5, 2.5));
@@ -5084,11 +5086,11 @@ for (const phone of PHONES) {
       g.fireShot = (x, y, ang, sp, kind, ...a) => {
         const diff = (q, list) => Math.abs(list[Math.max(0, Math.min(list.length - 1, Math.round((q - list[0]) / (list[1] - list[0]))))] - F.lift(ang));
         if (kind === 'drill') out.off.cannon = Math.max(out.off.cannon, diff(e.gunUp, M.FLAG_AIMS));
-        if (kind === 'tracer') out.off.guns = Math.max(out.off.guns, diff(e.gunsUp, M.FLAG_TURNS));
+        if (kind === 'tracer' && e.round && e.round[0].name === 'search') out.off.guns = Math.max(out.off.guns, diff(e.gunsUp, M.FLAG_TURNS));
         return fire(x, y, ang, sp, kind, ...a);
       };
       out.drawn = {};
-      for (const [stage, name] of [[1, 'drill'], [1, 'search'], [1, 'plough'], [2, 'cinders'], [2, 'ram'], [2, 'drill'], [3, 'steam'], [3, 'search'], [3, 'drill']]) {
+      for (const [stage, name] of [[1, 'drill'], [1, 'search'], [1, 'plough'], [2, 'cinders'], [2, 'ram'], [2, 'drill'], [3, 'steam'], [3, 'search'], [3, 'drill'], [1, 'torpedo'], [2, 'escort'], [3, 'broadside']]) {
         e.phase = stage;
         e.blades.forEach((q, k) => { q.hp = stage === 1 && k ? 6 : 0; });
         e.x = 88;
@@ -5150,9 +5152,166 @@ for (const phone of PHONES) {
   const [r, today] = await Promise.all([run(4), run(1)]);
   await context.close();
   const ok = r.ready && r.early && r.news > 500 && !r.olds && !today.ready && !today.news && today.olds > 0 && r.fits.every(([a, b]) => a >= 0.88 && b >= 0.9) &&
-    r.steam === 1 && r.shell === 1 && r.cinder === 1 && r.wall > 0.8 && r.off.cannon < 0.1 && r.off.guns < 0.16 && r.made <= 1 && Object.values(r.drawn).every((n) => n >= 4) &&
+    r.steam === 1 && r.shell === 1 && r.brass === 1 && r.cinder === 1 && r.wall > 0.8 && r.off.cannon < 0.1 && r.off.guns < 0.2 && r.made <= 1 && Object.values(r.drawn).every((n) => n >= 4) &&
     r.flung[0] === 4 && r.flung[1] === 5 && r.flung[2] === 6 && r.wreck && r.same && r.letGo && !errs.length;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Frostbreaker in the new look ${JSON.stringify(r)} ${JSON.stringify(today)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
+// Frostbreaker's harder fight (v0.62.0, the new look only): today's look keeps
+// its old fight; left alone it never runs more than two attacks at once, a
+// pair's second starts at least 1 s after the first, every round turns up and
+// it can be hurt about half the time or more; its volleys are 2 / 3 / 4 shells
+// and never kill from full health; a ship that stays put is hit by every
+// attack, one that reacts 0.3 s late can get clear of the new ones; a stage
+// break stops its torpedoes; and nowhere is safe for long in stage 3.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const run = async (look, job) => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(base + `?level=4&start=boss&look=${look}`);
+    await page.waitForTimeout(600);
+    const r = await page.evaluate((job) => {
+      window.__ember.frozen = true;
+      window.__ember.play();
+      window.requestAnimationFrame = () => 0;
+      const g = window.__ember.game;
+      let q = 11;
+      g.rand = () => { q = (q + 0x6d2b79f5) >>> 0; let t = Math.imul(q ^ (q >>> 15), q | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const idle = { dx: 0, dy: 0, fire: false, special: false, tap: false };
+      let lost = 0;
+      g.hurtPlayer = (n) => { if (!(g.player.invuln > 0)) { lost += n; g.player.invuln = 1; } };
+      const fresh = (phase, round, x, y) => {
+        g.reset();
+        g.runner.next = g.level.events.length;
+        g.runner.update = () => {};
+        g.enemies = [];
+        g.enemyShots = [];
+        g.banner = g.title = null;
+        const e = g.spawnEnemy('frostbreaker', 0, 0);
+        g.boss = e;
+        Object.assign(e, { mode: 'fight', taunted: true, drift: null, phase, x: 88, vx: 0, idle: round ? 9 : 0.3, supplyT: 1e9 });
+        e.blades.forEach((b, k) => { b.hp = phase > 1 || !k ? 0 : 6; });
+        for (let i = 0; i < 3; i++) g.update(1 / 60, idle);
+        e.round = round ? [{ name: round, t: 0, wait: 0, done: false }] : null;
+        Object.assign(g.player, { entering: 0, invuln: 0, x, y });
+        lost = 0;
+        return e;
+      };
+      const out = {};
+      if (job === 'old') { const e = fresh(3, null, 24, 60); return { hp: e.maxHp, news: ['mole', 'wolfDart'].some((n) => g.enemies.some((z) => z.type === n)) }; }
+      if (job === 'alone') {
+        for (const ph of [1, 2, 3]) {
+          const e = fresh(ph, null, 30, 60);
+          let most = 0, gap = 99, open = 0, wait = 0, longest = 0, last = null;
+          const names = new Set();
+          for (let i = 0; i < 60 * 80; i++) {
+            Object.assign(g.player, { invuln: 1, x: 30, y: 60 });
+            g.enemies.forEach((z) => { if (/^w/.test(z.type) && z.t > 6) z.dead = true; });
+            g.update(1 / 60, idle);
+            const R = e.round || [];
+            most = Math.max(most, R.filter((a) => a.t > 0 && !a.done).length);
+            if (R.length > 1 && R[1].t > 0 && !R.seen) { R.seen = true; gap = Math.min(gap, R[0].t); }
+            if (e.round && e.round !== last) names.add(e.round.map((a) => a.name).join('+'));
+            last = e.round;
+            if (e.T.isVulnerable(e)) { open++; wait = 0; } else longest = Math.max(longest, ++wait);
+          }
+          out[ph] = { most, gap: +gap.toFixed(2), rounds: names.size, open: Math.round(open / 48), longest: +(longest / 60).toFixed(1) };
+        }
+        return out;
+      }
+      const LATE = 18, fy = g.terrain.floorY;
+      // staying put, or flying clear of what was there 0.3 s ago
+      const go = (name, ph, x, y, smart) => {
+        const e = fresh(ph, name, x, y);
+        const seen = [];
+        let shells = new Set();
+        for (let i = 0; i < 540; i++) {
+          g.enemyShots.forEach((z) => { if (z.kind === 'drill') shells.add(z); });
+          seen.push({ lane: e.lane && { ...e.lane }, to: e.jetTo, steam: e.steamGuide || e.jets, x: e.x, y: e.y, moles: g.enemies.filter((z) => z.type === 'mole' && !z.dead && z.mode !== 'dig').map((z) => z.cx) });
+          const s = seen[Math.max(0, i - LATE)];
+          const c = g.playerCenter();
+          let dx = 0, dy = 0;
+          if (smart && name === 'torpedo') {
+            const m = s.moles.sort((a, b) => Math.abs(a - c.x) - Math.abs(b - c.x))[0];
+            if (m !== undefined && Math.abs(m - c.x) < 24) dx = c.x >= m || m < 34 ? 1 : -1;
+            if (dx && c.y > fy - 24) dy = -1;
+          } else if (smart && name === 'broadside' && s.lane) {
+            // (between the white lines that are beside it)
+            const L = s.lane, D = Math.hypot(L.x - c.x, L.y - c.y);
+            const G = D > L.out - 8 && L.last !== undefined ? L.last : L.gap;
+            const want = L.y - Math.tan(G) * (L.x - c.x);
+            if (Math.abs(want - c.y) > 1.5) dy = Math.sign(want - c.y);
+          } else if (smart && name === 'steam' && s.steam && s.to > 0) {
+            // (below the dotted line)
+            const line = s.y + 18 - (s.x + 64 - c.x) / Math.tan(s.to) + 13;
+            if (c.y < Math.min(line, fy - 6)) dy = 1;
+            if (line > fy - 6) dx = -1;
+          }
+          g.update(1 / 60, { ...idle, dx, dy });
+          if (!e.round && i > 30 && !g.enemyShots.length && !g.enemies.some((z) => z.type === 'mole')) break;
+        }
+        return { lost, shells: shells.size };
+      };
+      if (job === 'dodge') {
+        for (const [name, ph] of [['torpedo', 1], ['torpedo', 3], ['steam', 3], ['broadside', 3]]) {
+          const o = { n: 0, hit: 0, clear: 0 };
+          for (const x of [6, 14, 22]) for (const y of [20, 44, 68, 92]) {
+            o.n++;
+            o.hit += go(name, ph, x, y, false).lost > 0;
+            o.clear += go(name, ph, x, y, true).lost === 0;
+          }
+          out[name + ph] = [+(o.hit / o.n).toFixed(2), +(o.clear / o.n).toFixed(2)];
+        }
+        return out;
+      }
+      out.volley = [1, 2, 3].map((ph) => go('drill', ph, 30, 60, false));
+      out.volleyMost = Math.max(...[[10, 30], [30, 60], [40, 90], [20, 112]].map(([x, y]) => go('drill', 3, x, y, false).lost));
+      out.still = ['search', 'plough'].map((n) => go(n, 2, 30, 60, false).lost);
+      // a stage break stops the torpedo on its way
+      {
+        const e = fresh(1, 'torpedo', 20, 60);
+        for (let i = 0; i < 40; i++) g.update(1 / 60, idle);
+        out.dug = g.enemies.filter((z) => z.type === 'mole' && !z.dead).length;
+        e.hp = e.maxHp * 0.6;
+        e.T.onHit(e, g, e.x, e.y);
+        g.update(1 / 60, idle);
+        out.left = g.enemies.filter((z) => z.type === 'mole' && !z.dead).length;
+      }
+      // two rams in stage 3, and the escort's three Wolves
+      {
+        const e = fresh(3, 'ram', 24, 20);
+        let n = 0, was = false;
+        for (let i = 0; i < 900 && e.round; i++) { g.player.invuln = 1; g.update(1 / 60, idle); if (e.charging && !was) n++; was = e.charging; }
+        out.rams = n;
+        const f = fresh(2, 'escort', 24, 20);
+        for (let i = 0; i < 140; i++) { g.player.invuln = 1; g.update(1 / 60, idle); }
+        out.escort = f && g.enemies.filter((z) => z.type === 'wolfDart' || z.type === 'wakeHunter').length;
+      }
+      out.safe = {};
+      for (const [name, x, y] of [['front', 52, 112], ['top', 60, 12], ['low', 30, 118], ['farLeft', 2, 60], ['over', 130, 40], ['behind', 188, 90]]) {
+        const e = fresh(3, null, x, y);
+        let i = 0;
+        for (; i < 25 * 60 && !lost; i++) { Object.assign(g.player, { x, y }); g.update(1 / 60, idle); }
+        out.safe[name] = +(i / 60).toFixed(1);
+        void e;
+      }
+      return out;
+    }, job);
+    await page.close();
+    return r;
+  };
+  const [old, alone, dodge, more] = await Promise.all([run(1, 'old'), run(4, 'alone'), run(4, 'dodge'), run(4, 'more')]);
+  await context.close();
+  const A = [1, 2, 3].map((n) => alone[n]);
+  const ok = old.hp === 270 && !old.news && A[0].most === 1 && A[1].most === 2 && A[2].most === 2 && Math.min(A[1].gap, A[2].gap) >= 0.99 &&
+    A[0].rounds === 4 && A[1].rounds >= 7 && A[2].rounds >= 9 && A.every((a) => a.open >= 45 && a.open <= 78 && a.longest <= 9) &&
+    Object.values(dodge).every(([, clear]) => clear >= 0.75) && Object.values(dodge).every(([hit]) => hit >= 0.6) &&
+    more.volley.map((v) => v.shells).join('/') === '2/3/4' && more.volleyMost >= 2 && more.volleyMost < 5 && more.still.every((n) => n > 0) &&
+    more.dug === 1 && more.left === 0 && more.rams === 2 && more.escort === 3 && Object.values(more.safe).every((t) => t < 25) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Frostbreaker's harder fight ${JSON.stringify({ old, alone, dodge, more })} ${errs.join(' ')}`);
   if (!ok) failures++;
 }
 

@@ -95,9 +95,9 @@ const run = (seconds, opts = {}) => page.evaluate(({ seconds, opts }) => {
     const spawn = g.spawnEnemy.bind(g);
     log.spawned = 0;
     // (enemies only: not cargo pods, nor bombs, charges and rockets, nor
-    // Frostbreaker and its drones, cinders and wreck)
+    // Frostbreaker and what it throws or launches)
     g.spawnEnemy = (...a) => {
-      if (!['carrier', 'wolfBomb', 'wolfCharge', 'wolfRocket', 'frostbreaker', 'cinder', 'frostWreck'].includes(a[0])) log.spawned++;
+      if (!['carrier', 'wolfBomb', 'wolfCharge', 'wolfRocket', 'frostbreaker', 'cinder', 'mole', 'frostWreck'].includes(a[0]) && !g.boss) log.spawned++;
       return spawn(...a);
     };
     g.__wrapped = true;
@@ -355,7 +355,7 @@ const checks = {
     attacks.crestBomber.kinds.join() === 'shard' && attacks.wakeHunter.dashed &&
     attacks.shelfSkiff.kinds.join() === 'slug' && attacks.snowRoller.charge && attacks.snowRoller.kinds.join() === 'ice' &&
     attacks.rocketSled.rockets && attacks.rocketSled.kinds.length === 0,
-  'no plain enemy bullets on the White Front': !r4.shotKinds.some((k) => !['tracer', 'rail', 'slag', 'flak', 'shard', 'slug', 'ice', 'drill', undefined].includes(k)),
+  'no plain enemy bullets on the White Front': !r4.shotKinds.some((k) => !['tracer', 'rail', 'slag', 'flak', 'shard', 'slug', 'ice', 'drill', 'brass', undefined].includes(k)),
   'about 230 Wolves in the level': r4.spawned >= 215 && r4.spawned <= 290,
   'White Front cargo pods all collected': pickups2.every((k) => r4.collected.includes(k)),
   'White Front loot gamble (about 10 items)': r4.dropped >= 5 && r4.dropped <= 25,

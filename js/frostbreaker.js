@@ -1,15 +1,15 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.61.0';
-import { sfx } from './audio.js?v=0.61.0';
-import { clamp, fillDisc } from './util.js?v=0.61.0';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.61.0';
-import { METAL, MOLTEN } from './gore.js?v=0.61.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.61.0';
-import { GROUND_SPEED } from './terrain.js?v=0.61.0';
-import { burstRing } from './wolves.js?v=0.61.0';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.61.0';
-import { newPicture } from './picture.js?v=0.61.0';
-import { look, isNew } from './look.js?v=0.61.0';
-import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf } from './flagship.js?v=0.61.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.62.0';
+import { sfx } from './audio.js?v=0.62.0';
+import { clamp, fillDisc } from './util.js?v=0.62.0';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.62.0';
+import { METAL, MOLTEN } from './gore.js?v=0.62.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.62.0';
+import { GROUND_SPEED } from './terrain.js?v=0.62.0';
+import { burstRing, WOLF_TYPES } from './wolves.js?v=0.62.0';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.62.0';
+import { newPicture } from './picture.js?v=0.62.0';
+import { look, isNew } from './look.js?v=0.62.0';
+import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.62.0';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
@@ -74,6 +74,27 @@ const ROUNDS = [
     drill: [['drill', 'cinders'], ['drill', 'plough']],
     other: [['ram'], ['search', 'cinders'], ['search', 'plough']],
   },
+];
+// THE HARDER FIGHT (v0.62.0; owner: "This is the weakest boss", and measured
+// it was; only in the new look, until that goes live). Still never more than
+// two attacks at once, every one warned. Tougher: the cannon fires 2 / 3 / 4
+// shells, some where you're heading; the searchlight, once it catches you,
+// stays on you until you break away; two plough fans, the second filling the
+// first's gaps; the steam jets swing across at you; two rams in stage 3;
+// shorter rests. New: the drill torpedo, the Wolf escort (stage 2+) and the
+// broadside (stage 3).
+const hard = isNew;
+const HARD_HP = 290;
+const HARD_IDLE = [0, 0.9, 0.75, 0.7];
+const SHELLS = [0, 2, 3, 4];
+const NEXT_AIM = 0.52; // each shell after the first has this long an aim line
+// Dealt like cards: every round once before any comes again. A new stage
+// opens with its new attack.
+const HARD_ROUNDS = [
+  null,
+  ['drill', 'torpedo', 'search', 'plough', 'drill'],
+  ['escort', 'drill+cinders', 'ram', 'search+torpedo', 'drill+plough', 'escort+search', 'torpedo+cinders', 'search+plough'],
+  ['broadside', 'steam', 'drill+cinders', 'search+torpedo', 'ram', 'drill+plough', 'broadside', 'escort+search', 'torpedo+cinders', 'steam', 'search+plough'],
 ];
 const SMOKE = ['#4d4f57', '#62646c', '#7a7c84'];
 const STEAM = ['#f4f6f8', '#e2e9ef', '#cdd8e2'];
@@ -324,6 +345,12 @@ const aimFrom = (g, x, y) => {
   const p = pc(g);
   return Math.atan2(p.y - y, p.x - x);
 };
+// ...or to where it'll be by the time something at `speed` gets there.
+function aimAhead(e, g, x, y, speed) {
+  const p = pc(g);
+  const t = Math.min(1, Math.hypot(p.x - x, p.y - y) / speed);
+  return Math.atan2(clamp(p.y + e.pvy * t, HUD_H + 4, g.terrain.floorY - 4) - y, clamp(p.x + e.pvx * t, 4, VIEW_W - 4) - x);
+}
 // Turns `a` towards `b` by at most `step`.
 function turn(a, b, step) {
   let d = b - a;
@@ -350,8 +377,10 @@ const ATTACKS = {
   // glow until a moment after the last shell.
   drill(e, a, dt, g) {
     const aim = AIM[e.phase];
-    const shells = e.phase === 3 ? 2 : 1;
+    const shells = hard() ? SHELLS[e.phase] : e.phase === 3 ? 2 : 1;
     const m = at(e, PT.muzzle);
+    // (the harder fight: the 2nd and 3rd go where you're heading)
+    const target = () => cannonLimit(hard() && (a.k === 1 || a.k === 2) ? aimAhead(e, g, m.x, m.y, 182) : aimFrom(g, m.x, m.y));
     if (!a.started) {
       a.started = true;
       a.k = 0;
@@ -362,14 +391,16 @@ const ATTACKS = {
     }
     e.coreOpen = true;
     if (a.k < shells) {
+      const again = hard() && a.k > 0;
+      const need = again ? NEXT_AIM : aim;
       a.w += dt;
-      if (a.w < aim * 0.7) a.ang = turn(a.ang, cannonLimit(aimFrom(g, m.x, m.y)), dt * 2.6);
+      if (a.w < need * (again ? 0.62 : 0.7)) a.ang = turn(a.ang, target(), dt * (again ? 5 : 2.6));
       else if (!a.locked) {
         a.locked = true;
         sfx.tick();
       }
       e.aim = { ang: a.ang, lit: a.locked };
-      if (a.w >= aim) {
+      if (a.w >= need) {
         const s = g.fireShot(m.x - 3, m.y, a.ang, 140, 'drill', true);
         s.dmg = 2;
         s.draw = drawDrill;
@@ -379,14 +410,14 @@ const ATTACKS = {
         g.shake = Math.max(g.shake, 2);
         e.recoil = 0.25;
         a.k++;
-        a.w = aim * 0.3; // (a second shell: a shorter warning)
+        a.w = hard() ? 0 : aim * 0.3; // (a second shell: a shorter warning)
         a.locked = false;
         if (a.k < shells) sfx.charge(aim * 0.7);
       }
       return false;
     }
     a.after += dt;
-    return a.after > OPEN_AFTER;
+    return a.after > (hard() ? 1.2 : OPEN_AFTER);
   },
 
   // Searchlight guns: a searchlight on the bridge flicks on and sweeps the
@@ -394,6 +425,7 @@ const ATTACKS = {
   // behind the light: bursts of tracer fire where the beam was a moment
   // ago. Cross its path between bursts, or stay ahead of the light.
   search(e, a, dt, g) {
+    if (hard()) return hunt(e, a, dt, g);
     const warn = 0.6;
     const sweep = [0, 1.7, 1.55, 1.4][e.phase];
     const width = [0, 1.0, 1.15, 1.3][e.phase];
@@ -433,8 +465,8 @@ const ATTACKS = {
   // (7/8/9 of them).
   plough(e, a, dt, g) {
     const warn = [0, 0.6, 0.55, 0.5][e.phase];
-    const n = [0, 7, 8, 9][e.phase];
-    const fans = 1;
+    const n = [0, 7, 8, 9][e.phase] + (hard() ? 1 : 0);
+    const fans = hard() ? 2 : 1;
     const p = at(e, PLOUGH);
     if (!a.started) {
       a.started = true;
@@ -447,11 +479,11 @@ const ATTACKS = {
       return false;
     }
     if (a.fired < fans && a.t >= warn + a.fired * 0.4) {
-      const mid = aimFrom(g, p.x, p.y);
-      const spread = 1.1;
+      const mid = (a.mid ??= aimFrom(g, p.x, p.y)); // (a second fan fills the first one's gaps)
+      const spread = hard() ? 1.3 : 1.1; // (room for you between two chunks)
       for (let i = 0; i < n; i++) {
         const ang = mid - spread / 2 + (spread * (i + (a.fired ? 0.5 : 0))) / (n - 1);
-        g.fireShot(p.x, p.y, ang, 82 + (i % 2) * 8, 'ice', true);
+        g.fireShot(p.x, p.y, ang, (hard() ? 98 : 82) + (i % 2) * 8, 'ice', true);
       }
       for (let i = 0; i < 10; i++) burst(g, p.x, p.y, 2, 80, SNOWY);
       sfx.shatter();
@@ -513,7 +545,16 @@ const ATTACKS = {
     // ...then reverses back to where it likes to be, on the right.
     slide(e, clamp((HOME_X - 10 - e.x) * 3, 0, 80), dt);
     if (g.rand() < 0.4) smoke(e, g, 1);
-    return e.x >= HOME_X - 13;
+    if (e.x < HOME_X - 13) return false;
+    if (hard() && e.phase === 3 && !a.twice) {
+      // (the harder fight's last stage: again, its engines still hot)
+      a.twice = true;
+      a.stage = 'rev';
+      a.t = warn - 0.8;
+      sfx.horn();
+      return false;
+    }
+    return true;
   },
 
   // Cinder rain: its stacks glow and belch smoke (0.8 s), then burning
@@ -529,7 +570,9 @@ const ATTACKS = {
       a.next = warn;
       const px = pc(g).x;
       const lead = g.rand() < 0.5 ? -1 : 1;
-      a.cols = [px, px + 24 * lead, px - 24 * lead, px + 48 * lead, px - 50 * lead, px + 74 * lead].slice(0, n).map((x) => clamp(x, 6, VIEW_W - 6));
+      // (the harder fight: the second one where you're heading, and one more)
+      if (hard()) a.cols = [px, px + (Math.abs(e.pvx) > 25 ? e.pvx * 1.1 : 24 * lead), px - 24 * lead, px + 46 * lead, px - 48 * lead, px + 70 * lead, px - 72 * lead].slice(0, n + 1).map((x) => clamp(x, 6, VIEW_W - 6));
+      else a.cols = [px, px + 24 * lead, px - 24 * lead, px + 48 * lead, px - 50 * lead, px + 74 * lead].slice(0, n).map((x) => clamp(x, 6, VIEW_W - 6));
       sfx.charge(warn);
     }
     if (a.t < warn) {
@@ -546,7 +589,7 @@ const ATTACKS = {
       a.k++;
       a.next = a.t + 0.2;
     }
-    return a.k >= a.cols.length && a.t > a.next + 1.8;
+    return a.k >= a.cols.length && a.t > a.next + (hard() ? 1.0 : 1.8);
   },
 
   // Full steam (stage 3, always alone): a hiss and puffs of steam from its
@@ -556,13 +599,14 @@ const ATTACKS = {
   // hull glow open for 2 s, your best chance to hurt it. It holds still
   // throughout.
   steam(e, a, dt, g) {
-    const warn = 0.9;
-    const blow = 1.4;
+    const warn = hard() ? 1.0 : 0.9;
+    const blow = hard() ? SWING + 0.3 : 1.4;
     if (!a.started) {
       a.started = true;
       sfx.beam(warn * 0.8);
     }
     e.hold = 1;
+    if (hard()) swing(e, a, g, warn);
     if (a.t < warn) {
       e.steamGuide = 1;
       if (g.rand() < 0.5) for (const jx of JETS) burst(g, e.x + jx + (g.rand() - 0.5) * 6, e.y + PT.engineA.y - 1, 1, 25, STEAM);
@@ -574,7 +618,7 @@ const ATTACKS = {
         sfx.howl(blow);
       }
       e.jets = 1;
-      if (g.playerVulnerable()) {
+      if (!hard() && g.playerVulnerable()) {
         for (const jx of JETS) {
           const x = e.x + jx - JET_W / 2;
           if (g.touchesPlayer(x, HUD_H, JET_W, e.y + PT.engineA.y - HUD_H)) {
@@ -601,7 +645,264 @@ const ATTACKS = {
     }
     return true;
   },
+
+  // Drill torpedo (the harder fight): the cannon tips down (0.55 s, its core
+  // open) and fires a drill into the snow; it tunnels after you (`mole`
+  // below) and bursts up under you. Two of them from stage 2.
+  torpedo(e, a, dt, g) {
+    const n = e.phase === 1 ? 1 : 2;
+    const warn = 0.55;
+    if (!a.started) {
+      a.started = true;
+      a.k = 0;
+      sfx.charge(warn);
+    }
+    const fired = warn + (n - 1) * 0.95;
+    if (a.t < fired + 0.25) e.tip = -0.95;
+    if (a.t < fired + 1.3) e.coreOpen = true;
+    if (a.k < n && a.t >= warn + a.k * 0.95) {
+      const x = e.x + PT.muzzle.x - 7;
+      g.spawnEnemy('mole', x, g.terrain.floorY - 3, { ahead: a.k > 0, byBoss: true });
+      g.fx.flash(e.x + 9, e.y + 25, 14, 'hot', 0.8, 0.1);
+      for (let i = 0; i < 8; i++) burst(g, x, g.terrain.floorY - 1, 2, 80, SNOWY);
+      sfx.cannon();
+      g.shake = Math.max(g.shake, 2);
+      e.recoil = 0.25;
+      a.k++;
+    }
+    return a.k >= n && a.t > fired + 1.3 && (a.t > fired + 4 || !g.enemies.some((q) => q.type === 'mole' && !q.dead));
+  },
+
+  // Wolf escort (the harder fight, stage 2+): its side door drops open, red
+  // lamps lit (0.7 s), and a Wake Hunter and two Twin Darts fly out and up,
+  // then fight as they do in the level. Its searchlight is lit for them: open.
+  escort(e, a, dt, g) {
+    const shut = 2.3;
+    if (!a.started) {
+      a.started = true;
+      a.k = 0;
+      sfx.horn();
+    }
+    e.bay = clamp(a.t < shut ? a.t / 0.55 : 1 - (a.t - shut) / 0.5, 0, 1);
+    e.searchOpen = true;
+    if (a.k < ESCORT.length && a.t >= 0.7 + a.k * 0.45) {
+      const [type, dx, y] = ESCORT[a.k];
+      launch(e, g, type, clamp(e.x + dx, 96, 138), y);
+      a.k++;
+    }
+    return a.t > 2.7; // (they're still about as its next attack starts)
+  },
+
+  // Broadside (the harder fight, stage 3, always alone): three gun turrets
+  // rise out of its deck (0.5 s); with the searchlight's guns they fire a wall
+  // of shells with one gap, four times over. White lines show each gap before
+  // it's fired (0.95 s, then 0.8 s); it moves up or down each time, never
+  // further than you can fly. Spent, its searchlight hangs open 1.4 s.
+  broadside(e, a, dt, g) {
+    const rise = 0.5;
+    const walls = 4;
+    e.hold = 1;
+    if (!a.started) {
+      a.started = true;
+      a.k = 0;
+      a.w = 0;
+      sfx.quake();
+    }
+    const over = a.k >= walls;
+    if (over) {
+      a.w += dt;
+      e.searchOpen = true;
+      // (the last gap's lines stay until its wall has gone by)
+      a.out += (WALL.r / WALL.time) * dt;
+      if (a.out < 175) e.lane = { x: e.x + WALL.x, y: e.y + WALL.y, half: WALL.half, last: a.last, out: a.out };
+    }
+    e.turrets = over ? clamp(1 - (a.w - 0.9) / 0.4, 0, 1) : clamp(a.t / rise, 0, 1);
+    e.gunA = angleOf(BROADSIDE_AT[1]);
+    if (a.t < rise) return false;
+    if (over) return a.w > 1.4;
+    if (a.gap === undefined) {
+      const p = pc(g);
+      a.gap = clamp(lift(Math.atan2(p.y - e.y - WALL.y, p.x - e.x - WALL.x)), 0.08, 1.9);
+      a.need = 0.95;
+      sfx.tick();
+    }
+    a.w += dt;
+    // (the next gap's lines grow out behind the last wall as it passes, so the
+    // lines where you are always show the gap that's coming at you)
+    if (a.out !== undefined) a.out += (WALL.r / WALL.time) * dt;
+    e.lane = { x: e.x + WALL.x, y: e.y + WALL.y, gap: a.gap, half: WALL.half, soon: a.w > a.need - 0.25, last: a.last, out: a.out ?? 200 };
+    if (a.w >= a.need) {
+      fireWall(e, g, a.gap);
+      a.k++;
+      a.w = 0;
+      a.need = 0.8;
+      a.last = a.gap;
+      a.out = 0;
+      if (a.k < walls) {
+        let way = g.rand() < 0.5 ? 1 : -1;
+        const by = 0.24 + g.rand() * 0.1;
+        // (never so high that it's off the top of the screen where you are)
+        const p = pc(g);
+        const high = clamp(Math.atan2(e.y + WALL.y - HUD_H - 12, Math.max(1, e.x + WALL.x - p.x)), 0.45, 1.2);
+        if (a.gap + way * by > high) way = -1;
+        else if (a.gap + way * by < 0.05) way = 1;
+        a.gap += way * by;
+      }
+    }
+    return false;
+  },
 };
+
+// ---- the harder fight's own parts ----
+const lift = (ang) => Math.atan2(-Math.sin(ang), -Math.cos(ang)); // (how far up from straight ahead, to the left)
+const angleOf = (l) => Math.atan2(-Math.sin(l), -Math.cos(l));
+
+// The searchlight sweeps across you as before, but if its light touches you
+// it has you: it turns to follow, slower than you can fly (its guns 0.3 s
+// behind it), until you get well clear of it, or 2.4 s are up.
+const CHASE = [0, 0.66, 0.76, 0.86]; // (radians a second)
+function hunt(e, a, dt, g) {
+  const warn = 0.6;
+  const sweep = [0, 1.7, 1.55, 1.4][e.phase];
+  const width = [0, 1.1, 1.25, 1.4][e.phase];
+  const lag = 0.3;
+  const s = at(e, SEARCH);
+  const you = clamp(lift(aimFrom(g, s.x, s.y)), -0.15, 2.95);
+  if (!a.trail) {
+    const mid = clamp(you, 0.1, 2.75);
+    a.way = g.rand() < 0.5 ? 1 : -1;
+    a.l = clamp(mid - (a.way * width) / 2, -0.15, 2.95);
+    a.to = clamp(mid + (a.way * width) / 2, -0.15, 2.95);
+    a.rate = Math.abs(a.to - a.l) / sweep;
+    a.trail = [];
+    a.fire = 0;
+    sfx.tick();
+  }
+  if (a.t >= warn && a.over === undefined) {
+    if (a.held === undefined) {
+      a.l += a.way * a.rate * dt;
+      if (g.state === 'playing' && Math.abs(you - a.l) < 0.07) {
+        a.held = 0;
+        sfx.lowHealth();
+      } else if ((a.to - a.l) * a.way <= 0) a.over = a.t;
+    } else {
+      a.held += dt;
+      a.l += clamp(you - a.l, -CHASE[e.phase] * dt, CHASE[e.phase] * dt);
+      if (Math.abs(you - a.l) > 0.24 || a.held > 2.4) a.over = a.t;
+    }
+  }
+  a.trail.push([a.t, a.l]);
+  while (a.trail.length > 1 && a.trail[1][0] <= a.t - lag) a.trail.shift();
+  // (once it has you, every other burst goes where you're heading instead)
+  // (picked in the pause before it, while the guns turn)
+  const burstNo = Math.floor((a.t - warn - lag + 0.13) / 0.34);
+  if (a.held !== undefined && a.over === undefined && burstNo % 2 && burstNo !== a.led) {
+    a.led = burstNo;
+    a.ahead = clamp(lift(aimAhead(e, g, s.x, s.y, 162)), -0.15, 2.95);
+  }
+  const want = a.led === burstNo ? a.ahead : a.trail[0][1];
+  a.gun = a.gun === undefined ? want : a.gun + clamp(want - a.gun, -9 * dt, 9 * dt);
+  const guns = a.gun;
+  if (a.over === undefined) e.beamA = { x: s.x, y: s.y, ang: angleOf(a.l), on: a.t >= warn || Math.floor(a.t * 20) % 2 === 0, hot: a.held !== undefined };
+  const end = a.over === undefined ? Infinity : a.over + lag;
+  if (a.t < end + 0.1) e.gunA = angleOf(guns);
+  if (a.t < end) e.searchOpen = true;
+  if (a.t >= warn + lag && a.t < end) {
+    a.fire -= dt;
+    if (a.fire <= 0 && (a.t - warn - lag) % 0.34 < 0.19) {
+      a.fire = 0.065;
+      const ang = angleOf(guns);
+      g.fireShot(s.x + Math.cos(ang) * 5, s.y + Math.sin(ang) * 5, ang, 125, 'tracer', true);
+      if ((a.n = (a.n || 0) + 1) % 2) sfx.shoot();
+    }
+  }
+  return a.t > end + 0.2;
+}
+
+// Its steam jets swing over from straight up towards you (a dotted line shows
+// how far), easing off: duck under where they stop, or slip between them.
+const SWING = 1.35; // seconds
+function swing(e, a, g, warn) {
+  const p = pc(g);
+  if (a.to === undefined) {
+    const l = Math.atan2(e.x + JETS[0] - p.x, e.y + PT.engineA.y - p.y);
+    a.to = clamp(Math.abs(l) + 0.16, 0.55, 1.3) * (l < 0 ? -1 : 1);
+  }
+  const f = clamp((a.t - warn) / SWING, 0, 1);
+  e.jetTo = a.to;
+  e.jetLean = a.to * (1 - (1 - f) * (1 - f));
+  if (a.t < warn || a.t >= warn + SWING + 0.3 || !g.playerVulnerable()) return;
+  const b = g.playerHitbox();
+  const nx = Math.cos(e.jetLean);
+  const ny = -Math.sin(e.jetLean);
+  for (const jx of JETS) {
+    const dx = b.x + b.w / 2 - (e.x + jx);
+    const dy = b.y + b.h / 2 - (e.y + PT.engineA.y);
+    const along = -dx * Math.sin(e.jetLean) - dy * Math.cos(e.jetLean);
+    if (along > 0 && Math.abs(dx * nx + dy * ny) < JET_W / 2 + (b.w / 2) * Math.abs(nx) + (b.h / 2) * Math.abs(ny)) {
+      g.hurtPlayer(2, e);
+      return;
+    }
+  }
+}
+
+// The escort: which Wolves, how far ahead of its nose and how high each goes.
+const ESCORT = [['wakeHunter', 46, 60], ['wolfDart', 50, 30], ['wolfDart', 34, 88]];
+const BAY = { x: 82.5, y: 21 }; // (the middle of its door)
+// A Wolf flies out of the door and up to its place (it can be shot on the
+// way), then fights as it always does.
+function launch(e, g, type, tx, ty) {
+  const real = WOLF_TYPES[type];
+  const w = g.spawnEnemy(type, 0, 0);
+  const x0 = e.x + BAY.x - w.w / 2;
+  const y0 = e.y + BAY.y - w.h / 2;
+  w.x = x0;
+  w.y = y0;
+  let t = 0;
+  w.T = {
+    ...real,
+    flies: false,
+    ram: 2,
+    update(q, dt, game) {
+      t += dt / 0.8;
+      const f = Math.min(1, t);
+      const u = f * f * (3 - 2 * f);
+      q.x = x0 + (tx - x0) * u;
+      q.y = y0 + (ty - y0) * (1 - (1 - f) * (1 - f));
+      if (Math.random() < 0.6) game.fx.smoke(q.x + q.w, q.y + q.h / 2, 20, 10, 0.9);
+      if (f < 1) return;
+      q.T = real;
+      real.init(q, game);
+    },
+  };
+  sfx.rocket();
+  g.fx.flash(x0 + w.w / 2, y0 + w.h / 2, 16, 'warm', 0.7, 0.15);
+}
+
+// A broadside's wall: a fan of shells from four guns, each timed to be on
+// the same arc as the rest when they reach you, with a gap in it.
+const WALL = { x: 46, y: 12, r: 74, half: 0.165, step: 0.078, from: -0.34, n: 35, time: 0.62 };
+function fireWall(e, g, gap) {
+  const ox = e.x + WALL.x;
+  const oy = e.y + WALL.y;
+  for (let i = 0; i < WALL.n; i++) {
+    const l = WALL.from + i * WALL.step;
+    if (Math.abs(l - gap) < WALL.half + 0.02) continue;
+    const m = BROADSIDE_MUZZLES[Math.min(3, Math.floor((i / WALL.n) * 4))];
+    const mx = e.x + m[0];
+    const my = e.y + m[1];
+    const tx = ox - Math.cos(l) * WALL.r;
+    const ty = oy - Math.sin(l) * WALL.r;
+    const s = g.fireShot(mx, my, Math.atan2(ty - my, tx - mx), Math.hypot(tx - mx, ty - my) / WALL.time / (g.level.shotSpeed || 1), 'brass', true);
+    s.draw = drawFlagShell;
+    s.dmg = 2;
+  }
+  for (const [mx, my] of BROADSIDE_MUZZLES) g.fx.flash(e.x + mx, e.y + my, 15, 'hot', 0.85, 0.12);
+  e.kick = 0.16;
+  sfx.cannon();
+  sfx.explode(0.5);
+  g.shake = Math.max(g.shake, 3);
+}
 
 // Smoke billowing from its stacks.
 function smoke(e, g, n) {
@@ -653,7 +954,9 @@ export const FROSTBREAKER_TYPE = {
     e.x = VIEW_W + 40;
     e.y = g.terrain.floorY - SINK;
     e.vx = 0;
+    e.pvx = e.pvy = 0;
     e.surge = 1;
+    if (hard()) e.hp = HARD_HP;
     e.mode = 'enter';
     e.timer = 0;
     e.phase = 1;
@@ -677,6 +980,19 @@ export const FROSTBREAKER_TYPE = {
     e.beamA = null;
     e.gunA = null;
     e.dig = 0;
+    e.tip = null;
+    e.bay = 0;
+    e.turrets = 0;
+    e.lane = null;
+    e.jetLean = undefined;
+    e.kick = Math.max(0, (e.kick || 0) - dt);
+    // (which way your ship is going, for what's aimed ahead of it)
+    const you = pc(g);
+    if (e.pat && dt > 0) {
+      e.pvx += (clamp((you.x - e.pat.x) / dt, -90, 90) - e.pvx) * Math.min(1, dt * 8);
+      e.pvy += (clamp((you.y - e.pat.y) / dt, -90, 90) - e.pvy) * Math.min(1, dt * 8);
+    }
+    e.pat = you;
     e.glowStacks = 0;
     e.jets = 0;
     e.steamGuide = 0;
@@ -777,7 +1093,7 @@ export const FROSTBREAKER_TYPE = {
           else if (e.hold) slide(e, 0, dt);
           if (done) {
             e.round = null;
-            e.idle = IDLE[e.phase];
+            e.idle = (hard() ? HARD_IDLE : IDLE)[e.phase];
           }
         }
         break;
@@ -887,6 +1203,7 @@ export const FROSTBREAKER_TYPE = {
     e.round = null;
     e.rounds = 0;
     if (offScreen(e)) e.x = HOME_X;
+    for (const q of g.enemies) if (q.type === 'mole' && q.mode !== 'rise') q.dead = true; // (a pause: nothing still coming)
     // Its nose armour blows off, every blade left with it (for good).
     if (fresh()) {
       if (next === 2) e.blades.forEach((B, k) => bladeUp(B) && flingOff(e, 'blade' + k, g));
@@ -924,7 +1241,7 @@ export const FROSTBREAKER_TYPE = {
     ctx.fillStyle = 'rgba(40,70,115,0.28)';
     ctx.fillRect(x + 4, fy - 0.5, SHIP_W - 6, 1);
     // The steam jets' guide lines and the searchlight beam go behind it.
-    if (e.steamGuide && Math.floor(g.time * 14) % 2 === 0) {
+    if (e.steamGuide && e.jetLean === undefined && Math.floor(g.time * 14) % 2 === 0) {
       ctx.fillStyle = STEAM[1];
       ctx.beginPath();
       for (const jx of JETS) {
@@ -1008,7 +1325,9 @@ export const FROSTBREAKER_TYPE = {
     // The wall of snow it pushes when it charges.
     if (e.wall) drawWall(ctx, x, fy);
     // The steam jets: scalding white columns from its engines to the sky.
-    if (e.jets) {
+    if (e.lane) drawFlagLane(ctx, e.lane, g.time);
+    if (e.jetLean !== undefined && (e.jets || e.steamGuide)) drawFlagSteam(e, ctx, x, y, JETS, g.time);
+    else if (e.jets) {
       for (const jx of JETS) {
         const cx = x + jx;
         const top = y + PT.engineA.y;
@@ -1106,6 +1425,7 @@ function scan(e, x, y, w, h, shots) {
 // Its next round of attacks: with the drill cannon every other time (and
 // in stage 3, full steam alone every third round).
 function startRound(e, g) {
+  if (hard()) return dealRound(e, g);
   const R = ROUNDS[e.phase];
   e.rounds++;
   let pick;
@@ -1118,6 +1438,27 @@ function startRound(e, g) {
   }
   e.lastRound = pick;
   e.round = pick.map((name, i) => ({ name, t: 0, wait: i * STAGGER[e.phase], done: false }));
+  e.dest = undefined;
+}
+
+// The harder fight's rounds, dealt like cards (HARD_ROUNDS).
+function dealRound(e, g) {
+  const all = HARD_ROUNDS[e.phase];
+  let pick;
+  if (e.dealt !== e.phase) {
+    e.dealt = e.phase;
+    e.hand = all.slice(1);
+    pick = all[0];
+  } else {
+    if (!e.hand.length) e.hand = all.slice();
+    // (never the same again, and no second escort while Wolves are still about)
+    const wolves = g.enemies.some((q) => !q.dead && (q.type === 'wolfDart' || q.type === 'wakeHunter'));
+    const from = e.hand.filter((n) => n !== e.lastRound && !(wolves && n.startsWith('escort')));
+    pick = (from.length ? from : e.hand)[Math.floor(g.rand() * (from.length || e.hand.length))];
+    e.hand.splice(e.hand.indexOf(pick), 1);
+  }
+  e.lastRound = pick;
+  e.round = pick.split('+').map((name, i) => ({ name, t: 0, wait: i * STAGGER[2], done: false }));
   e.dest = undefined;
 }
 
@@ -1342,6 +1683,84 @@ export const FROSTBREAKER_MINIONS = {
         ctx.fillStyle = EMBER[0];
         ctx.fillRect(cx - 0.5, cy - 0.5, 1, 1);
       }
+    },
+  },
+
+  // A drill torpedo (the harder fight): tunnels through the snow after you, a
+  // trail of broken snow behind it and a ring and arrows where it will come
+  // up; once it's under you (or after 2.4 s) it stops, blinks (0.45 s), then
+  // bursts up out of the ground: its whole column hurts, and the ice thrown up
+  // round its foot (2 blocks). Out of reach of your weapons.
+  mole: {
+    hp: 1,
+    score: 0,
+    harmless: true,
+    noDrop: true,
+    noTarget: true,
+    hitTest: () => null,
+    shotTest: () => null,
+    init(e, g) {
+      e.w = 6;
+      e.h = 3;
+      e.under = true;
+      e.cx = e.x;
+      e.v = 0;
+      e.tx = clamp(pc(g).x, 8, VIEW_W - 8);
+      e.mode = 'dig';
+      e.trail = [{ x: e.cx, r: 0 }];
+      e.pvx = 0;
+      e.was = pc(g).x;
+    },
+    update(e, dt, g) {
+      const fy = g.terrain.floorY;
+      const p = pc(g);
+      for (const q of e.trail) q.x -= GROUND_SPEED * dt;
+      if (e.trail.length && e.trail[0].x < -8) e.trail.shift();
+      e.timer = (e.timer || 0) + dt;
+      if (e.mode === 'dig') {
+        // (a second one comes up where you're heading)
+        e.pvx += (clamp((p.x - e.was) / dt, -90, 90) - e.pvx) * Math.min(1, dt * 6);
+        e.was = p.x;
+        const to = clamp(p.x + (e.ahead ? e.pvx * 0.4 : 0), 8, VIEW_W - 8);
+        e.tx += clamp(to - e.tx, -170 * dt, 170 * dt);
+        e.v = clamp(e.v + Math.sign(e.tx - e.cx) * 420 * dt, -118, 118);
+        const near = Math.abs(e.tx - e.cx);
+        e.cx += Math.abs(e.v * dt) > near ? e.tx - e.cx : e.v * dt;
+        const last = e.trail[e.trail.length - 1];
+        if (Math.abs(last.x - e.cx) > 4) e.trail.push({ x: e.cx, r: (last.r + 1) % 4 });
+        if (e.trail.length > 46) e.trail.shift();
+        if (Math.floor(e.timer * 9) !== Math.floor((e.timer - dt) * 9)) sfx.iceChip();
+        if ((e.timer > 0.45 && near < 3) || e.timer > 2.4) {
+          e.mode = 'lock';
+          e.timer = 0;
+          e.tx = e.cx;
+          sfx.tick();
+        }
+      } else if (e.mode === 'lock') {
+        if (e.timer >= 0.45) {
+          e.mode = 'rise';
+          e.timer = 0;
+          e.cy = fy;
+          for (let i = 0; i < 14; i++) burst(g, e.cx + (g.rand() - 0.5) * 12, fy - 1, 2, 110, SNOWY);
+          sfx.shatter();
+          sfx.cannon();
+          g.shake = Math.max(g.shake, 3);
+        }
+      } else {
+        e.cy -= 330 * dt;
+        if (g.playerVulnerable()) {
+          const top = Math.max(-20, e.cy - 6);
+          const up = e.timer < 0.42 && g.touchesPlayer(e.cx - 3, top, 6, fy - top);
+          const foot = e.timer < 0.4 && g.touchesPlayer(e.cx - 12, fy - 16, 24, 16);
+          if (up || foot) g.hurtPlayer(2, e);
+        }
+        if (e.timer > 0.7) e.dead = true;
+      }
+      e.x = e.cx - 3;
+      e.y = fy - 3;
+    },
+    draw(e, ctx, snap, g) {
+      drawFlagMole(e, ctx, snap, g);
     },
   },
 
