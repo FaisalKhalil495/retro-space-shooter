@@ -92,10 +92,13 @@ export const STACKS = [[gx(97.5), gy(5.5)], [gx(102), gy(4.5)]];
 // stacks: red-hot; light: undefined (shut), or where the searchlight points
 // (0 ahead, PI / 2 straight up); hot: overheated; valves: steam blowing;
 // thrust: its engines at full power; wreck: burnt out.
-export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, core = false, stacks = false, light, guns, hot = false, valves = false, thrust = false } = {}) {
+export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, core = false, stacks = false, light, guns, turn, hot = false, valves = false, thrust = false, wreck = false } = {}) {
   const parts = [], lamps = [];
-  const add = (f, m) => parts.push({ f, m });
-  const lit = (a, b, z, r, c, s = 1) => lamps.push([X(a), Y(b), z, r, c, s]);
+  // (g: which part of it this is: what moves or breaks off has its own name,
+  // so bake-frostbreaker.mjs can paint it by itself)
+  let g = 'hull';
+  const add = (f, m) => parts.push({ f, m, g });
+  const lit = (a, b, z, r, c, s = 1) => lamps.push(Object.assign([X(a), Y(b), z, r, c, s], { g }));
   const holes = stage === 1 ? [] : HOLES.slice(0, stage === 2 ? 3 : 7);
   burns = holes;
   const bites = holes.map(([a, b, rx, ry], i) => { const f = ball2(a, b, 10, rx / S, ry / S, 5); return (x, y, z) => f(x, y, z) * 0.6 + (noise(x * 1.5 + i * 9, y * 1.5) - 0.5) * 1.3; });
@@ -104,9 +107,11 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
   // ---- masts and aerials
   const mast = (a, y0, y1, r, z = -2) => add(rod([a, y0], [a, y1], z, r * 0.6, z, r), 'iron');
   if (stage < 3) {
+    g = 'mast';
     mast(1057, 20, 150, 0.42);
     for (const [y, l] of [[44, 9], [66, 7], [92, 11]]) add(rod([1057 - l, y], [1057 + l, y], -2, 0.24), 'iron');
     add(ball2(1057, 22, -2, 0.42), 'red');
+    g = 'hull';
   } else { add(rod([1057, 128], [1054, 150], -2, 0.45), 'iron'); add(rod([1057, 128], [1096, 141], -1, 0.38, 1, 0.22), 'iron'); }
   mast(1030, 62, 130, 0.3); mast(1076, 85, 150, 0.22);
   mast(815, 40, 125, 0.32); mast(796, 70, 125, 0.24); mast(870, 90, 125, 0.22);
@@ -135,7 +140,7 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
   // ---- the bridge: a raised deck, a long row of lit windows
   add(shell(slab([[656, 148], [694, 139], [900, 138], [934, 148], [936, 182], [652, 182]], 6.0, 6.5, 0.6)), worn('olive', 'olive2', [[760, 124, 760, 142], [850, 124, 850, 142]], []));
   add(slab([[658, 149], [930, 149], [930, 165], [654, 165]], 6.5, 2, 0.15), 'black');
-  for (let i = 0; i < 12; i++) add(slab(R(664 + i * 22, 151, 679 + i * 22, 163), 6.85, 0.5, 0.05), stage === 3 && [2, 3, 7, 8, 10].includes(i) ? 'dark' : 'window');
+  for (let i = 0; i < 12; i++) add(slab(R(664 + i * 22, 151, 679 + i * 22, 163), 6.85, 0.5, 0.05), wreck || (stage === 3 && [2, 3, 7, 8, 10].includes(i)) ? 'dark' : 'window');
   if (stage < 3) { lit(700, 154, 8, 4, '#ffb850', 0.35); lit(860, 154, 8, 4, '#ffb850', 0.35); }
   add(slab([[646, 166], [940, 166], [944, 176], [642, 176]], 7.6, 3, 0.2), worn('olive', 'olive2'));
   add(slab([[978, 126], [1036, 122], [1050, 152], [982, 154]], 4.5, 5, 0.5), worn('olive', 'olive2'));
@@ -175,11 +180,13 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
   // ---- the exhaust stacks at the stern
   add(slab([[1140, 164], [1160, 158], [1340, 158], [1352, 176], [1352, 214], [1140, 206]], 5.5, 5, 0.6), worn('dark', 'dark', [[1190, 146, 1190, 212], [1246, 146, 1246, 212], [1300, 146, 1300, 212]], [[1150, 168, 1340, 170, 11]]));
   const stack = (x0, y0, x1, y1, r, z) => {
+    g = 'stack';
     add(drum([x0, y0], [x1, y1], z, r), worn('iron', 'dark'));
     for (const u of [0.02, 0.36, 0.7]) { const a = x0 + (x1 - x0) * u, b = y0 + (y1 - y0) * u; add(drum([a, b], [a + (x1 - x0) * 0.1, b + (y1 - y0) * 0.1], z, r + 0.32), stacks && u < 0.5 ? 'fire' : u < 0.1 ? 'copper' : 'dark'); }
     // (its mouth, seen a little from above)
     add(ball2(x0 - 2, y0 - 1, z, r * 0.78, 0.65, r * 0.7), stacks ? 'glow' : 'black');
     if (stacks) lit(x0, y0 - 6, z + 3, 8, '#ff8a34', 1);
+    g = 'hull';
   };
   stack(1318, 116, 1332, 160, 1.6, 0); stack(STACKS[1][0] + 4, 76, 1296, 152, 1.9, 1); stack(STACKS[0][0] + 6, 86, 1236, 156, 1.9, 3);
 
@@ -217,6 +224,7 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     const [px, py] = PIVOT, dx = -Math.cos(aim), dy = -Math.sin(aim), at = (u) => [px + dx * u * S, py + dy * u * S];
     add(ball2(px + 17, py, 2.2, 2.6), 'black');
     add(slab([[px - 2, py - 30], [px + 40, py - 38], [px + 40, py + 38], [px - 2, py + 30]], 1.6, 1.6, 0.3), 'dark'); // (the far side of its cradle)
+    g = 'gun';
     add(drum(at(-2.2), at(1.6), 4.0, 2.0), 'iron');
     add(drum(at(1.4), at(4.6), 4.0, 1.55, 1.4), 'steel');
     add(drum(at(1.5), at(2.3), 4.0, 1.95), 'copper');
@@ -227,10 +235,14 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2 + aim; add(ball(X(px) + Math.cos(t) * 1.45, Y(py) + Math.sin(t) * 1.45, 6.75, 0.26), 'steel'); }
     if (core) lit(...at(6.4), 6.5, 5, '#ffb450', 1);
   }
+  g = 'hull';
   // (the upper plough plate over the gun, until its nose armour goes)
   if (stage === 1) {
+    g = 'plate';
     add(slab([[134, 206], [270, 186], [304, 190], [286, 212], [228, 232], [172, 224]], 5, 6, 0.5), worn('cream', 'cream2', [[178, 220, 290, 196]], [[152, 209, 262, 193, 5]]));
+    g = 'shoulder';
     add(slab([[372, 188], [548, 188], [552, 236], [440, 238], [370, 216]], 12, 5, 0.6), worn('cream', 'cream2', [[372, 214, 552, 214], [470, 188, 470, 214]], [[384, 194, 460, 194, 4], [482, 194, 542, 194, 4], [470, 222, 542, 222, 4]]));
+    g = 'hull';
   } else {
     // (torn plate and bare ribs where it was)
     add(slab(R(372, 194, 536, 234), 5, 3, 0.3), 'black');
@@ -253,22 +265,25 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     [[186, 190], [226, 198], [226, 240], [150, 240], [140, 232]],
     [[140, 252], [150, 244], [226, 244], [226, 306], [186, 312]],
   ];
-  guard.forEach((g, k) => { if (blades[k]) add(slab(g, 8.6, 2.2, 0.5), worn('cream', 'cream2', k ? [[160, 262, 206, 300]] : [[164, 224, 204, 200]], k ? [[196, 254, 218, 254, 2], [196, 298, 218, 298, 2]] : [[200, 206, 218, 210, 2], [176, 232, 218, 232, 3]])); });
+  guard.forEach((q, k) => { g = 'blade' + k; if (blades[k]) add(slab(q, 8.6, 2.2, 0.5), worn('cream', 'cream2', k ? [[160, 262, 206, 300]] : [[164, 224, 204, 200]], k ? [[196, 254, 218, 254, 2], [196, 298, 218, 298, 2]] : [[200, 206, 218, 210, 2], [176, 232, 218, 232, 3]])); });
 
+  g = 'hull';
   // ---- the searchlight on the bridge roof, its two guns either side of it
   // (the guns follow a moment behind the light, so each turns by itself)
   {
     const [cx, cy] = LAMP_AT;
     const along = (l) => { const dx = -Math.cos(l), dy = -Math.sin(l); return (u, v = 0) => [cx + (dx * u - dy * v) * S, cy + (dy * u + dx * v) * S]; };
-    const at = along(light ?? 0.12), gun = along(guns ?? light ?? 0.12);
+    const at = along(light ?? turn ?? 0.12), gun = along(guns ?? light ?? 0.12);
     add(slab([[cx - 30, 142], [cx - 20, 134], [cx + 20, 134], [cx + 30, 142]], 5.4, 4, 0.3), 'dark');
     add(rod([cx, cy], [cx, 136], 3, 1.0), 'dark');
-    for (const [v, z] of [[1.55, 9.6], [-1.55, 6.8]]) { add(drum(gun(-1.6, v), gun(1.4, v), z, 0.9), 'iron'); add(drum(gun(1.2, v), gun(5.4, v), z, 0.5), 'dark'); add(drum(gun(4.6, v), gun(5.6, v), z, 0.72), 'copper'); }
+    for (const [v, z] of [[1.55, 9.6], [-1.55, 6.8]]) { g = v > 0 ? 'nearGun' : 'farGun'; add(drum(gun(-1.6, v), gun(1.4, v), z, 0.9), 'iron'); add(drum(gun(1.2, v), gun(5.4, v), z, 0.5), 'dark'); add(drum(gun(4.6, v), gun(5.6, v), z, 0.72), 'copper'); }
+    g = 'lamp';
     add(drum(at(-2.4), at(1.5), 8.4, 1.3, 2.0), 'dark'); add(drum(at(1.1), at(2.1), 8.4, 2.3), 'copper');
     add(ball2(...at(1.7), 8.4, 1.9), light === undefined ? 'black' : 'white');
     if (light !== undefined) lit(...at(3), 10, 6, '#ffe6b0', 0.9);
   }
 
+  g = 'hull';
   // ---- holes burnt in its hull, fire inside
   holes.forEach(([a, b, rx, ry], i) => {
     add(ball2(a, b, 7.4, (rx / S) * 1.3, (ry / S) * 1.3, 2.6), (x, y) => { const q = Math.hypot((fromX(x) - a) / rx, (fromY(y) - b) / ry) + (noise(x * 2.3 + i * 7, y * 2.3) - 0.5) * 0.9; return hot ? (q < 0.6 ? 'glow' : q < 0.95 ? 'fire' : 'black') : q < 0.55 ? 'fire' : 'black'; });
@@ -284,3 +299,26 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
   return { parts, lamps };
 }
 export const paint = (o, k = 4) => sculpt(ship(o), { ...VIEW, k });
+
+// ---- for the game (tools/look/bake-frostbreaker.mjs) ----
+// Which way its cannon can point as it's drawn (- down, + up), and its lamp
+// and the guns beside it (0 ahead, PI / 2 straight up, on over its own deck).
+export const AIMS = Array.from({ length: 21 }, (_, i) => +(-1.35 + i * 0.1275).toFixed(4));
+export const TURNS = Array.from({ length: 27 }, (_, i) => +(-0.2 + i * 0.125).toFixed(4));
+const MOVING = ['gun', 'blade0', 'blade1', 'lamp', 'nearGun', 'farGun'];
+// The ship as `o` says, with only the moving parts named in `show`.
+export const some = (o, show = []) => { const a = ship(o), ok = (q) => !MOVING.includes(q.g) || show.includes(q.g); return { parts: a.parts.filter(ok), lamps: a.lamps.filter(ok) }; };
+export const only = (o, names) => { const a = ship(o), ok = (q) => names.includes(q.g); return { parts: a.parts.filter(ok), lamps: a.lamps.filter(ok) }; };
+export const draw = (a, more = {}, k = 4) => sculpt(a, { ...VIEW, k, ...more });
+// What's left of it: burnt black, fires still in it.
+const burnt = (h) => '#' + [1, 3, 5].map((i, q) => Math.round(parseInt(h.slice(i, i + 2), 16) * [0.34, 0.3, 0.29][q] + [12, 11, 13][q]).toString(16).padStart(2, '0')).join('');
+export const CHARRED = Object.fromEntries(Object.entries(MATS).map(([n, m]) => [n, m.lamp || n === 'snow' ? m : { ...m, ramp: m.ramp.map(burnt), gloss: 0 }]));
+// The pieces that fly off it: which part, where its middle is (the painting's
+// pixels), and how big a picture it needs (game pixels).
+export const BITS = {
+  blade0: { g: ['blade0'], mid: [183, 216], size: 12 }, blade1: { g: ['blade1'], mid: [183, 278], size: 12 },
+  plate: { g: ['plate'], mid: [208, 200], size: 20 }, shoulder: { g: ['shoulder'], mid: [455, 206], size: 22 },
+  mast: { g: ['mast'], mid: [1057, 84], size: 16 }, lamp: { g: ['lamp', 'nearGun', 'farGun'], mid: LAMP_AT, size: 16 },
+};
+export const at = ([a, b]) => [X(a), Y(b)];
+export const inBox = ([a, b]) => [(a - 14) / S + 0.4, (b - 15) / S + 0.4].map((v) => +v.toFixed(2));

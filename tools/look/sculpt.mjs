@@ -67,7 +67,7 @@ export const pitch = (f, a) => { const c = Math.cos(a), s = Math.sin(a); return 
 // parts: [{ f, m: material name or fn(x, y, z) -> name }]
 // mats: name -> { ramp: [dark .. light], gloss, lamp: colour (it shines) }
 // lamps: [[x, y, z, reach, colour, strength]] light what's round them.
-export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, roll = 0, pivot = [0, 0], mid = pivot, tile = 0, crease = 0.9 }) {
+export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, roll = 0, pivot = [0, 0], mid = pivot, tile = 0, crease = 0.9, clip = null }) {
   const W = Math.round(w * k), H = Math.round(h * k);
   // (roll: the whole thing leant over on the screen, its nose down, about
   // `pivot`; mid: which place of it sits there. The light stays put.)
@@ -95,12 +95,15 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
   const all = near;
   const ray = (i, j) => { const qx = (i / k - w / 2) / scale - pivot[0], qy = -(j / k - h / 2) / scale - pivot[1]; return into(qx * cr + qy * sr + mid[0], qy * cr - qx * sr + mid[1], far); };
   const cells = [];
+  // (clip: [x0, y0, x1, y1], sharp pixels: only this part of it is worked out)
+  const [cx0, cy0, cx1, cy1] = clip || [0, 0, W, H];
   if (tile) for (let j = 0; j < H; j += tile) for (let i = 0; i < W; i += tile) {
+    if (i + tile <= cx0 || j + tile <= cy0 || i >= cx1 || j >= cy1) { cells.push([]); continue; }
     const o = ray(i + tile / 2, j + tile / 2), reach = (tile * 0.71) / k / scale + 1.6;
     cells.push(all.filter((q) => { for (let t = 0; t < far * 2;) { const d = parts[q].f(o[0] + dir[0] * t, o[1] + dir[1] * t, o[2] + dir[2] * t); if (d < reach) return true; t += Math.max(0.4, (d - reach) * 0.9); } return false; }));
   }
   const across = tile ? Math.ceil(W / tile) : 0;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+  for (let j = cy0; j < cy1; j++) for (let i = cx0; i < cx1; i++) {
     if (tile) { near = cells[Math.floor(j / tile) * across + Math.floor(i / tile)]; if (!near.length) continue; }
     const qx = ((i + 0.5) / k - w / 2) / scale - pivot[0], qy = -((j + 0.5) / k - h / 2) / scale - pivot[1];
     const sx = qx * cr + qy * sr + mid[0], syy = qy * cr - qx * sr + mid[1];

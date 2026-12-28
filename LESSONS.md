@@ -1060,3 +1060,21 @@ and a recommendation. One design at a time leads to rounds of rejections.
   `tools/look/bullet-sizes.mjs`, and in a before-and-after picture show both at
   the SAME zoom (mine zoomed in more on the new ones, which hid the difference
   from the owner).
+
+## v0.61.0: Frostbreaker in the new look
+
+- **Trace the shape, sculpt the depth.** The owner's painting had already been
+  traced shape by shape. Giving each traced shape a thickness and a place in
+  depth kept the outline (92% of it, so shots still hit what you see) and gave
+  it real light and shadow. It was right almost first time, unlike the boss that
+  was cut out of a painting.
+- **Paint a big thing once, then only what changes.** Render the ship with and
+  without the part, and keep the pixels that differ: a cannon at 21 angles, a
+  glowing core and opening valves always fit the hull exactly, and the whole boss
+  is one 330 KB file.
+- **Let the game's dice throw, the new look dress.** The old snow and sparks spend
+  the game's dice. Keeping the throw and only changing what's shown is what let a
+  whole boss be redrawn with the fight identical, step for step. Compare against a
+  copy of the last version, not just drawn against not drawn.
+- **A glow over a thing hides it.** The warm light drawn on top of the searchlight
+  and the cannon washed them to tan. Put it behind them.

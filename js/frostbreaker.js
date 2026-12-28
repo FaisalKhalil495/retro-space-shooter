@@ -1,13 +1,15 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.60.0';
-import { sfx } from './audio.js?v=0.60.0';
-import { clamp, fillDisc } from './util.js?v=0.60.0';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.60.0';
-import { METAL, MOLTEN } from './gore.js?v=0.60.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.60.0';
-import { GROUND_SPEED } from './terrain.js?v=0.60.0';
-import { burstRing } from './wolves.js?v=0.60.0';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.60.0';
-import { newPicture } from './picture.js?v=0.60.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.61.0';
+import { sfx } from './audio.js?v=0.61.0';
+import { clamp, fillDisc } from './util.js?v=0.61.0';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.61.0';
+import { METAL, MOLTEN } from './gore.js?v=0.61.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.61.0';
+import { GROUND_SPEED } from './terrain.js?v=0.61.0';
+import { burstRing } from './wolves.js?v=0.61.0';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.61.0';
+import { newPicture } from './picture.js?v=0.61.0';
+import { look, isNew } from './look.js?v=0.61.0';
+import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf } from './flagship.js?v=0.61.0';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
@@ -78,6 +80,31 @@ const STEAM = ['#f4f6f8', '#e2e9ef', '#cdd8e2'];
 const SNOWY = ['#ffffff', '#eef3f7', '#d6e1ea'];
 const CREAMS = ['#f6f2de', '#e2dec4', '#c9c5ac', '#a8a48c'];
 const EMBER = ['#fff1cf', '#f6c36a', '#e08a3c', '#a8543a'];
+
+// Snow, sparks, steam and scraps thrown about. The game's own dice throw them
+// in both looks (so the fight is the same in both); the new look then shows
+// them its own way (flagship.js).
+kindOf('smoke', SMOKE);
+kindOf('steam', STEAM);
+kindOf('snow', SNOWY);
+kindOf('cream', CREAMS);
+function burst(g, ...how) {
+  const from = g.particles.length;
+  g.burst(...how);
+  if (fresh()) restyle(g, from);
+}
+function chunks(g, x, y, n, palette, speed) {
+  const from = g.gore.gibs.length;
+  g.gore.chunks(x, y, n, palette, speed, false);
+  if (!fresh()) return;
+  g.gore.gibs.length = from;
+  scraps(g, x, y, n, palette === MOLTEN ? 'hot' : palette === CREAMS ? 'cream' : 'metal', speed);
+}
+// (one puff; in the new look it smokes by itself, except where `show` says so)
+function puff(g, p, show = false) {
+  if (!fresh()) g.particles.push(p);
+  else if (show) g.fx.smoke(p.x, p.y, p.vx, p.vy, 1.4 + Math.random() * 1.6);
+}
 
 // ---------------------------------------------------------------- pictures
 // Baked at double detail (js/landshipart.js); the normal-size picture (its
@@ -258,6 +285,7 @@ function drillFrames() {
   }));
 }
 function drawDrill(ctx, s, snap) {
+  if (fresh()) return drawFlagDrill(ctx, s);
   const i = (Math.round(Math.atan2(s.vy, s.vx) / ((Math.PI * 2) / HEADINGS)) + HEADINGS) % HEADINGS;
   ctx.drawImage(ART.drill[i][Math.floor(s.t * 20) % 2], snap(s.x) - 7, snap(s.y) - 7);
 }
@@ -266,7 +294,7 @@ function drawDrill(ctx, s, snap) {
 const pc = (g) => g.playerCenter();
 const bladeUp = (B) => B.hp > 0;
 const gap = (e) => e.blades.some((B) => !bladeUp(B));
-const look = (e) => (e.mode === 'dying' ? 2 : e.phase - 1);
+const looks = (e) => (e.mode === 'dying' ? 2 : e.phase - 1);
 const at = (e, p) => ({ x: e.x + p.x, y: e.y + p.y });
 const offScreen = (e) => e.x > VIEW_W - 20 || e.x + SHIP_W < 20;
 
@@ -346,7 +374,7 @@ const ATTACKS = {
         s.dmg = 2;
         s.draw = drawDrill;
         g.blasts.blast(m.x - 3, m.y, 0.35);
-        g.burst(m.x - 2, m.y, 6, 60, [PAL.amberLight, PAL.cream, ...SMOKE]);
+        burst(g, m.x - 2, m.y, 6, 60, [PAL.amberLight, PAL.cream, ...SMOKE]);
         sfx.cannon();
         g.shake = Math.max(g.shake, 2);
         e.recoil = 0.25;
@@ -385,6 +413,7 @@ const ATTACKS = {
     }
     const at_ = (t) => a.from + (a.to - a.from) * clamp((t - warn) / sweep, 0, 1);
     if (a.t < warn + sweep) e.beamA = { x: s.x, y: s.y, ang: dir(at_(a.t)), on: a.t >= warn || Math.floor(a.t * 20) % 2 === 0 };
+    if (a.t < warn + sweep + lag + 0.1) e.gunA = dir(at_(a.t - lag)); // (its guns point where the light was a moment ago)
     if (a.t < warn + sweep + lag) e.searchOpen = true; // (its lamp is open while it shines)
     if (a.t >= warn + lag && a.t < warn + sweep + lag) {
       a.fire -= dt;
@@ -414,7 +443,7 @@ const ATTACKS = {
     }
     if (a.t < warn) {
       e.dig = 1;
-      if (g.rand() < 0.7) g.burst(p.x + g.rand() * 6, g.terrain.floorY - 1, 2, 50, SNOWY);
+      if (g.rand() < 0.7) burst(g, p.x + g.rand() * 6, g.terrain.floorY - 1, 2, 50, SNOWY);
       return false;
     }
     if (a.fired < fans && a.t >= warn + a.fired * 0.4) {
@@ -424,7 +453,7 @@ const ATTACKS = {
         const ang = mid - spread / 2 + (spread * (i + (a.fired ? 0.5 : 0))) / (n - 1);
         g.fireShot(p.x, p.y, ang, 82 + (i % 2) * 8, 'ice', true);
       }
-      for (let i = 0; i < 10; i++) g.burst(p.x, p.y, 2, 80, SNOWY);
+      for (let i = 0; i < 10; i++) burst(g, p.x, p.y, 2, 80, SNOWY);
       sfx.shatter();
       g.shake = Math.max(g.shake, 1.5);
       a.fired++;
@@ -460,7 +489,7 @@ const ATTACKS = {
       e.x -= speed * dt;
       e.charging = true;
       e.wall = 1;
-      if (g.rand() < 0.8) g.burst(e.x - 4 + g.rand() * 6, g.terrain.floorY - 4 - g.rand() * 10, 2, 70, SNOWY);
+      if (g.rand() < 0.8) burst(g, e.x - 4 + g.rand() * 6, g.terrain.floorY - 4 - g.rand() * 10, 2, 70, SNOWY);
       // The wall of snow ahead of its plough hurts too.
       if (g.playerVulnerable() && g.touchesPlayer(e.x - 12, g.terrain.floorY - 15, 14, 15)) g.hurtPlayer(3, e);
       if (e.x <= RAM_STOP) {
@@ -471,7 +500,7 @@ const ATTACKS = {
         e.vx = 0;
         g.shake = Math.max(g.shake, 4);
         sfx.stomp();
-        for (let i = 0; i < 24; i++) g.burst(e.x - 6 + g.rand() * 14, g.terrain.floorY - g.rand() * 14, 2, 90, SNOWY);
+        for (let i = 0; i < 24; i++) burst(g, e.x - 6 + g.rand() * 14, g.terrain.floorY - g.rand() * 14, 2, 90, SNOWY);
       }
       return false;
     }
@@ -512,7 +541,7 @@ const ATTACKS = {
     if (a.k < a.cols.length && a.t >= a.next) {
       const st = at(e, a.k % 2 ? PT.stackB : PT.stackA);
       g.spawnEnemy('cinder', st.x - 2, st.y - 2, { sx: st.x, sy: st.y, tx: a.cols[a.k] });
-      g.burst(st.x, st.y, 4, 40, EMBER);
+      burst(g, st.x, st.y, 4, 40, EMBER);
       sfx.mortar();
       a.k++;
       a.next = a.t + 0.2;
@@ -536,7 +565,7 @@ const ATTACKS = {
     e.hold = 1;
     if (a.t < warn) {
       e.steamGuide = 1;
-      if (g.rand() < 0.5) for (const jx of JETS) g.burst(e.x + jx + (g.rand() - 0.5) * 6, e.y + PT.engineA.y - 1, 1, 25, STEAM);
+      if (g.rand() < 0.5) for (const jx of JETS) burst(g, e.x + jx + (g.rand() - 0.5) * 6, e.y + PT.engineA.y - 1, 1, 25, STEAM);
       return false;
     }
     if (a.t < warn + blow) {
@@ -560,13 +589,13 @@ const ATTACKS = {
       if (!a.hot) {
         a.hot = true;
         sfx.crack();
-        for (const h of HOLES) g.burst(e.x + h.x, e.y + h.y, 3, 40, EMBER);
+        for (const h of HOLES) burst(g, e.x + h.x, e.y + h.y, 3, 40, EMBER);
       }
       e.overheat = 1;
       e.shudder = 0.5;
       if (g.rand() < 0.5) {
         const h = HOLES[Math.floor(g.rand() * HOLES.length)];
-        g.burst(e.x + h.x, e.y + h.y, 1, 30, STEAM);
+        burst(g, e.x + h.x, e.y + h.y, 1, 30, STEAM);
       }
       return false;
     }
@@ -578,7 +607,7 @@ const ATTACKS = {
 function smoke(e, g, n) {
   for (let i = 0; i < n; i++) {
     const st = at(e, g.rand() < 0.5 ? PT.stackA : PT.stackB);
-    g.particles.push({
+    puff(g, {
       x: st.x + (g.rand() - 0.5) * 3, y: st.y, vx: 6 + g.rand() * 10, vy: -14 - g.rand() * 12,
       life: 1.1, max: 1.1, color: SMOKE[Math.floor(g.rand() * 3)], size: 3,
     });
@@ -601,7 +630,20 @@ export const FROSTBREAKER_TYPE = {
 
   // (Game calls this as the level starts: its pictures are painted then.)
   prepare() {
+    for (const _ of this.preparing(look.k));
+  },
+  // The same, a piece at a time: during the level-clear screen before it
+  // (js/ahead.js).
+  *preparing(k) {
     buildFrostbreakerArt();
+    if (!isNew()) return;
+    loadFlagship(); // (its picture, while you fly through the level)
+    yield;
+    while (flagStep(k)) yield;
+  },
+  // Handed to the graphics chip before it arrives (Game.handOver).
+  pictures() {
+    return isNew() ? flagPictures() : [];
   },
 
   init(e, g) {
@@ -633,6 +675,7 @@ export const FROSTBREAKER_TYPE = {
     e.searchOpen = false;
     e.aim = null;
     e.beamA = null;
+    e.gunA = null;
     e.dig = 0;
     e.glowStacks = 0;
     e.jets = 0;
@@ -667,17 +710,17 @@ export const FROSTBREAKER_TYPE = {
         const D = e.drift;
         if (D) D.x -= GROUND_SPEED * dt;
         if (e.timer > 0.6 && g.rand() < 0.5) {
-          g.particles.push({
+          puff(g, {
             x: VIEW_W - 2 - g.rand() * 8, y: e.y + 2 + g.rand() * 8, vx: -4 - g.rand() * 6, vy: -16 - g.rand() * 10,
             life: 1.4, max: 1.4, color: SMOKE[Math.floor(g.rand() * 3)], size: 3,
-          });
+          }, true);
         }
         if (e.timer > 2.0) {
           slide(e, -75, dt);
-          if (g.rand() < 0.7) g.burst(e.x + 8 + g.rand() * 10, g.terrain.floorY - 1, 1, 40, SNOWY);
+          if (g.rand() < 0.7) burst(g, e.x + 8 + g.rand() * 10, g.terrain.floorY - 1, 1, 40, SNOWY);
           if (D && e.x + PT.tip.x < D.x + D.w * 0.6) {
             // Through the drift in a burst of snow.
-            for (let i = 0; i < 40; i++) g.burst(D.x + g.rand() * D.w, g.terrain.floorY - g.rand() * D.h, 2, 110, SNOWY);
+            for (let i = 0; i < 40; i++) burst(g, D.x + g.rand() * D.w, g.terrain.floorY - g.rand() * D.h, 2, 110, SNOWY);
             g.shake = 6;
             sfx.crack();
             sfx.stomp();
@@ -755,7 +798,7 @@ export const FROSTBREAKER_TYPE = {
     // Snow thrown up by its runners as it slides.
     if (e.mode !== 'dying' && Math.abs(e.vx) > 8 && g.rand() < 0.6) {
       const sx = e.x + [0.1, 0.4, 0.75][Math.floor(g.rand() * 3)] * SHIP_W + g.rand() * 20;
-      if (sx > 0 && sx < VIEW_W) g.burst(sx, g.terrain.floorY - 1, 1, 30, SNOWY);
+      if (sx > 0 && sx < VIEW_W) burst(g, sx, g.terrain.floorY - 1, 1, 30, SNOWY);
     }
   },
 
@@ -835,7 +878,7 @@ export const FROSTBREAKER_TYPE = {
   },
 
   onHit(e, g, x, y) {
-    g.burst(x, y, 3, 50, [PAL.amberLight, PAL.cream]);
+    burst(g, x, y, 3, 50, [PAL.amberLight, PAL.cream]);
     const next = e.phase === 1 && e.hp <= e.maxHp * 0.66 ? 2 : e.phase === 2 && e.hp <= e.maxHp * 0.33 ? 3 : 0;
     if (!next || e.hp <= 0) return;
     e.phase = next;
@@ -845,14 +888,18 @@ export const FROSTBREAKER_TYPE = {
     e.rounds = 0;
     if (offScreen(e)) e.x = HOME_X;
     // Its nose armour blows off, every blade left with it (for good).
+    if (fresh()) {
+      if (next === 2) e.blades.forEach((B, k) => bladeUp(B) && flingOff(e, 'blade' + k, g));
+      for (const id of next === 2 ? ['plate', 'shoulder'] : ['mast']) flingOff(e, id, g);
+    }
     for (const B of e.blades) B.hp = 0;
     const where = next === 2 ? [PT.tip, PT.muzzle, { x: 30, y: 6 }, HOLES[0], HOLES[1]] : [PT.mastFoot, PT.engineA, PT.engineB, HOLES[3], HOLES[4]];
     for (const p of where) {
       const q = at(e, p);
       g.blasts.blast(q.x, q.y, 0.7);
-      g.gore.chunks(q.x, q.y, 4, METAL, 100, false);
+      chunks(g, q.x, q.y, 4, METAL, 100);
     }
-    if (next === 2) for (let i = 0; i < 10; i++) g.burst(e.x + 14 + g.rand() * 20, e.y + 4 + g.rand() * 10, 2, 90, CREAMS);
+    if (next === 2) for (let i = 0; i < 10; i++) burst(g, e.x + 14 + g.rand() * 20, e.y + 4 + g.rand() * 10, 2, 90, CREAMS);
     sfx.crack();
     sfx.horn();
     g.shake = 8;
@@ -863,8 +910,13 @@ export const FROSTBREAKER_TYPE = {
 
   draw(e, ctx, snap, g) {
     const A = ART;
-    if (e.drift) drawDrift(ctx, e.drift, g, snap);
     const shake = e.shudder ? Math.round((Math.random() - 0.5) * 2 * e.shudder) * FINE : 0;
+    if (fresh()) {
+      if (e.mode === 'dying' && e.timer > 3.2) drawFlagWreck(e, ctx, snap(e.x) + shake, snap(e.y), g);
+      else drawFlagship(e, ctx, snap(e.x) + shake, snap(e.y), snap, g, { fy: g.terrain.floorY, jets: JETS, stage: looks(e) + 1 });
+      return;
+    }
+    if (e.drift) drawDrift(ctx, e.drift, g, snap);
     const x = snap(e.x) + shake + (e.recoil > 0 ? FINE * 2 : 0);
     const y = snap(e.y);
     const fy = g.terrain.floorY;
@@ -883,7 +935,7 @@ export const FROSTBREAKER_TYPE = {
       ctx.fill();
     }
     if (e.beamA && e.beamA.on) drawBeam(ctx, e.beamA);
-    ctx.drawImage(e.mode === 'dying' && e.timer > 3.2 ? A.wreck : A.hull[look(e)], x, y);
+    ctx.drawImage(e.mode === 'dying' && e.timer > 3.2 ? A.wreck : A.hull[looks(e)], x, y);
     // The drill cannon's core: glowing while it's open.
     if (e.coreOpen) {
       const m = { x: x + PT.muzzle.x, y: y + PT.muzzle.y };
@@ -998,7 +1050,7 @@ function scan(e, x, y, w, h, shots) {
   const ry = y - e.y;
   // A shot counts along its centre line; your ship by its whole height.
   const rows = shots || h <= 2 ? [ry + h / 2] : [ry + 0.5, ry + h / 2, ry + h - 0.5];
-  const mask = ART.hull[look(e)].block;
+  const mask = ART.hull[looks(e)].block;
   const open = e.mode === 'fight';
   for (let cx = rx0; cx <= rx1; cx++) {
     for (const r of rows) {
@@ -1074,10 +1126,11 @@ function breakBlade(e, k, g) {
   const B = e.blades[k];
   const b = ART.blades[k];
   B.hp = 0;
+  if (fresh()) flingOff(e, 'blade' + k, g);
   const px = e.x + b.x + b.w / 2;
   const py = e.y + b.y + b.h / 2;
   g.blasts.blast(px, py, 0.4);
-  g.gore.chunks(px, py, 4, CREAMS, 90, false);
+  chunks(g, px, py, 4, CREAMS, 90);
   sfx.explode(0.4);
   g.score += 50;
   g.popups.push({ x: px - 4, y: py - 8, text: '+50', t: 0.8 });
@@ -1088,7 +1141,7 @@ function burning(e, g) {
   if (g.rand() > 0.4) return;
   const h = HOLES[Math.floor(g.rand() * HOLES.length)];
   const fire = g.rand() < 0.55;
-  g.particles.push({
+  puff(g, {
     x: e.x + h.x, y: e.y + h.y, vx: 6 + (g.rand() - 0.5) * 8, vy: -14 - g.rand() * 14,
     life: fire ? 0.35 : 0.9, max: fire ? 0.35 : 0.9,
     color: fire ? MOLTEN[Math.floor(g.rand() * 3)] : SMOKE[Math.floor(g.rand() * 3)], size: fire ? 1 : 2,
@@ -1104,7 +1157,7 @@ function dying(e, dt, g) {
   g.shake = Math.max(g.shake, 2.5);
   slide(e, e.timer < 2.4 ? -14 : 0, dt); // (it slews on, ploughing in)
   e.sink = Math.min(3, e.timer * 1.2);
-  if (g.rand() < 0.6) g.burst(e.x + 4 + g.rand() * 14, g.terrain.floorY - 1, 2, 60, SNOWY);
+  if (g.rand() < 0.6) burst(g, e.x + 4 + g.rand() * 14, g.terrain.floorY - 1, 2, 60, SNOWY);
   burning(e, g);
   const once = (key, t, fn) => {
     if (e.timer > t && !e[key]) {
@@ -1115,8 +1168,8 @@ function dying(e, dt, g) {
   const big = (p, size, n) => {
     const q = at(e, p);
     g.blasts.blast(q.x, q.y, size);
-    g.gore.chunks(q.x, q.y, n, METAL, 110, false);
-    g.gore.chunks(q.x, q.y, Math.round(n / 2), MOLTEN, 90, false);
+    chunks(g, q.x, q.y, n, METAL, 110);
+    chunks(g, q.x, q.y, Math.round(n / 2), MOLTEN, 90);
     sfx.explode(size);
   };
   once('d1', 0.3, () => big(PT.engineA, 1.1, 10));
@@ -1127,6 +1180,8 @@ function dying(e, dt, g) {
   });
   once('d4', 2.0, () => {
     big(PT.bridge, 1.5, 14);
+    if (fresh()) flingOff(e, 'lamp', g);
+    e.lampGone = true;
     g.shake = 7;
   });
   e.boom = (e.boom || 0) - dt;
@@ -1135,7 +1190,7 @@ function dying(e, dt, g) {
     const bx = e.x + 6 + g.rand() * (SHIP_W - 12);
     const by = e.y + 6 + g.rand() * (SHIP_H - 14);
     g.blasts.blast(bx, by, 0.4 + g.rand() * 0.5);
-    g.gore.chunks(bx, by, 3, METAL, 90, false);
+    chunks(g, bx, by, 3, METAL, 90);
     sfx.explode(0.5);
   }
   if (e.timer > 3.2 && !e.blown) {
@@ -1143,9 +1198,9 @@ function dying(e, dt, g) {
     const cx = e.x + SHIP_W / 2;
     const cy = e.y + SHIP_H / 2;
     g.blasts.blast(cx, cy, 2.6);
-    g.gore.chunks(cx, cy, 40, METAL, 150, false);
-    g.gore.chunks(cx, cy, 16, MOLTEN, 120, false);
-    for (let i = 0; i < 30; i++) g.burst(cx - 50 + g.rand() * 100, g.terrain.floorY - 2, 2, 90, SNOWY);
+    chunks(g, cx, cy, 40, METAL, 150);
+    chunks(g, cx, cy, 16, MOLTEN, 120);
+    for (let i = 0; i < 30; i++) burst(g, cx - 50 + g.rand() * 100, g.terrain.floorY - 2, 2, 90, SNOWY);
     g.flash = 0.3;
     g.shake = 9;
     sfx.explode(2);
@@ -1251,18 +1306,19 @@ export const FROSTBREAKER_MINIONS = {
       const live = g.playerVulnerable();
       if (e.t >= e.up && e.cy > HUD_H && live && g.touchesPlayer(e.cx - 1.5, e.cy - 2.5, 3, 5)) {
         e.dead = true;
-        g.burst(e.cx, e.cy, 8, 50, EMBER);
+        burst(g, e.cx, e.cy, 8, 50, EMBER);
         g.hurtPlayer(1, e);
       } else if (e.cy >= e.gy) {
         e.dead = true;
         g.blasts.blast(e.cx, e.gy, 0.35);
-        g.burst(e.cx, e.gy - 1, 8, 50, [...EMBER, ...SNOWY]);
+        burst(g, e.cx, e.gy - 1, 8, 50, [...EMBER, ...SNOWY]);
         sfx.mortar();
         const p = pc(g);
         if (live && Math.hypot(p.x - e.cx, p.y - e.gy) < 6) g.hurtPlayer(1, e);
       }
     },
     draw(e, ctx, snap, g) {
+      if (fresh()) return drawFlagCinder(e, ctx, snap);
       const f = Math.min(1, e.t / (e.up + e.fall));
       const lit = f > 0.6 && Math.floor(e.t * 12) % 2 === 0;
       const x = snap(e.tx);
@@ -1309,7 +1365,8 @@ export const FROSTBREAKER_MINIONS = {
       if (g.rand() < 0.5) burning(e, g);
       if (e.x < -SHIP_W - 4) e.dead = true;
     },
-    draw(e, ctx, snap) {
+    draw(e, ctx, snap, g) {
+      if (fresh()) return drawFlagWreck(e, ctx, snap(e.x), snap(e.y), g);
       ctx.drawImage(ART.wreck, snap(e.x), snap(e.y));
     },
   },
