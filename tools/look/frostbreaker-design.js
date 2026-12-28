@@ -162,8 +162,8 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     for (const a of [960, 1000, 1040, 1080, 1114]) add(slab(R(a - 3, 206, a + 3, 328), 6.2, 0.6, 0.1), 'dark');
     for (const a of [952, 990, 1028, 1066, 1104]) { add(ball2(a, 212, 8.6, 0.5), 'red'); lit(a, 214, 10, 4.5, '#ff3a24', 0.7); }
     for (const [a, b, c, d] of [[926, 198, 1142, 198], [926, 198, 926, 334], [1142, 198, 1142, 334]]) add(rod([a, b], [c, d], 11.4, 0.6), 'iron');
-    const y1 = 334 + 30 * bay;
-    add(slab([[930, 330], [1138, 330], [1150, y1], [918, y1]], 13.5, 1.2, 0.3), worn('cream', 'cream2', [[1000, 330, 996, y1], [1070, 330, 1074, y1]]));
+    const y1 = 334 + 30 * bay, y0 = 204 + 126 * bay;
+    add(slab([[930, y0], [1138, y0], [1138 + 12 * bay, y1], [930 - 12 * bay, y1]], bay < 1 ? 11 + bay : 13.5, 1.2, 0.3), worn('cream', 'cream2', [[1000, y0, 996, y1], [1070, y0, 1074, y1]]));
     for (const a of [930, 1138]) add(rod([a, 262], [a + (a < 1000 ? -8 : 8), y1 - 6], 12.6, 0.3), 'steel');
   }
 
@@ -284,6 +284,7 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
 
   g = 'hull';
   if (broad !== undefined) for (const [cx, cy, z, size] of BROADSIDE) {
+    g = 'turret' + BROADSIDE.findIndex((q) => q[0] === cx);
     // three twin gun turrets, up out of its deck
     const dx = -Math.cos(broad), dy = -Math.sin(broad), q = (u, v) => [cx + (dx * u - dy * v) * S, cy + (dy * u + dx * v) * S];
     add(slab([[cx - 34 * size, cy + 22], [cx - 24 * size, cy + 8], [cx + 24 * size, cy + 8], [cx + 34 * size, cy + 22]], z, 4, 0.3), 'dark');
@@ -292,6 +293,7 @@ export function ship({ stage = 1, blades = [stage === 1, stage === 1], aim = 0, 
     add(slab([[cx - 2, cy - 7], [cx + 16, cy - 7], [cx + 18, cy - 2], [cx - 4, cy - 2]], z + 1.7, 0.5, 0.1), 'black');
   }
 
+  g = 'hull';
   // ---- the searchlight on the bridge roof, its two guns either side of it
   // (the guns follow a moment behind the light, so each turns by itself)
   {

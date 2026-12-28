@@ -1078,3 +1078,13 @@ and a recommendation. One design at a time leads to rounds of rejections.
   copy of the last version, not just drawn against not drawn.
 - **A glow over a thing hides it.** The warm light drawn on top of the searchlight
   and the cannon washed them to tan. Put it behind them.
+
+## v0.62.0: Frostbreaker's harder fight
+
+- **Making a boss "fair" can make it dull.** v0.37.0 calmed it so much it became the
+  weakest boss, and nobody measured it against the others afterwards. After any
+  change to a boss, measure every boss the same way and compare.
+- **Follow your own warnings.** A test pilot that simply did what the white lines said
+  was hit every time: the lines jumped to the next gap before the last wall had gone
+  by, vanished as the last wall was fired, and could point off the screen. None of it
+  showed in the pictures. Every marked safe place needs a pilot that trusts it.

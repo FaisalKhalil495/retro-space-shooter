@@ -9,7 +9,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AIMS, TURNS, BITS, CHARRED, W, H, BOX, some, only, draw, at, inBox, LAMP_AT, PIVOT } from './frostbreaker-design.js';
+import { AIMS, TURNS, BITS, BROADSIDE, CHARRED, W, H, BOX, some, only, draw, at, inBox, LAMP_AT, PIVOT } from './frostbreaker-design.js';
 const K = 4, N = 4, TAU = Math.PI * 2, BIT_TURNS = 8;
 // name: [what it shows, moving parts shown, compared with [what, parts]]
 const none = [false, false];
@@ -24,12 +24,16 @@ for (const s of [1, 2, 3]) {
   AIMS.forEach((aim, i) => { for (const c of [0, 1]) jobs[`gun${s}${c}_${i}`] = [{ ...o, aim, core: !!c }, ['gun'], [{ ...o, core: !!c }, []], { clip: NOSE }]; });
 }
 for (const k of [0, 1]) for (const c of [0, 1]) jobs[`blade${k}${c}`] = [{ stage: 1, blades: [k === 0, k === 1], core: !!c }, ['blade' + k], [{ stage: 1, blades: none, core: !!c }, []]];
+// (its hangar door coming down, in stages 2 and 3; one of its deck turrets, at every angle)
+const DOOR = [324, 64, 436, 208]; // (round it, sharp pixels of the whole picture)
+for (const s of [2, 3]) [0.35, 0.7, 1].forEach((bay, i) => { jobs[`bay${s}_${i}`] = [{ stage: s, blades: none, bay }, [], [{ stage: s, blades: none }, []], { clip: DOOR }]; });
 jobs.valves = [{ stage: 3, blades: none, valves: true }, [], [{ stage: 3, blades: none }, []]];
 jobs.hot = [{ stage: 3, blades: none, hot: true }, [], [{ stage: 3, blades: none }, []]];
 jobs.wreck = [{ stage: 3, blades: none, aim: -0.45, wreck: true }, ['gun'], null, { mats: CHARRED }];
 TURNS.forEach((t, i) => {
   jobs[`lamp0_${i}`] = ['only', ['lamp'], { light: undefined, guns: t, turn: t }];
   jobs[`lamp1_${i}`] = ['only', ['lamp'], { light: t }];
+  jobs[`turret_${i}`] = ['only', ['turret0'], { broad: t }];
   jobs[`near_${i}`] = ['only', ['nearGun'], { guns: t }];
   jobs[`far_${i}`] = ['only', ['farGun'], { guns: t }];
 });
@@ -89,6 +93,7 @@ export const FLAG_AIMS = ${J(AIMS)}; // (its cannon: - down, + up)
 export const FLAG_TURNS = ${J(TURNS)}; // (its searchlight and guns: 0 ahead, up, and on over its deck)
 export const FLAG_PIVOT = ${J(inBox(PIVOT))}; // (where its cannon turns, game pixels)
 export const FLAG_LAMP = ${J(inBox(LAMP_AT))};
+export const FLAG_TURRETS = ${J(BROADSIDE.map((q) => inBox(q)))}; // (its deck turrets; the picture is the first one's)
 export const FLAG_MAP = {
 ${Object.entries(map).map(([n, v]) => `  ${n}: ${J(v)},`).join('\n')}
 };
