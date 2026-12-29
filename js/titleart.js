@@ -1,6 +1,8 @@
 import { PAL } from './config.js?v=0.65.0';
 import { detailCanvas, rgba } from './detail.js?v=0.65.0';
 import { renderShip } from './shipmodel.js?v=0.65.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES } from './corsair.js?v=0.65.0';
+import { isNew } from './look.js?v=0.65.0';
 import { newPicture } from './picture.js?v=0.65.0';
 
 // The title: "EMBER DRIFT" in our own angular, forward-slanted lettering
@@ -129,7 +131,7 @@ function logoWord(S, word, place, { depth = 6, ex = 0.3, ey = 1, glint = 0.3 } =
 }
 
 // A tapering engine trail along a curve (4 control points).
-function trail(S, pts, width) {
+export function trail(S, pts, width) {
   const { W, H, buf } = S;
   const at = (t) => {
     const u = 1 - t;
@@ -176,9 +178,13 @@ export function paintSky(S, sun, seed = 3) {
   }
 }
 
+// The Corsair, for renderShip.
+export const corsairCraft = () => ({ tris: buildCorsair().tris, mats: CORSAIR_MAT, tails: CORSAIR_ENGINES });
+
 // The badge with the ship, onto surface S, scaled by k and moved by
 // (ox, oy) from its 416 x 288 design grid.
-export function paintBadge(S, k = 1, ox = 0, oy = 0) {
+// corsair: with the new look's ship (its two engines each leave a trail).
+export function paintBadge(S, k = 1, ox = 0, oy = 0, corsair = isNew()) {
   const { W, H, buf } = S;
   const P = (x, y) => [ox + x * k, oy + y * k];
   // The plate: an angular slab of dark metal, an amber border inset from
@@ -209,9 +215,8 @@ export function paintBadge(S, k = 1, ox = 0, oy = 0) {
   // from its engine, the letters, then the ship on top.
   const ship = new Uint32Array(W * H);
   const [cx, cy] = P(352, 112);
-  const pos = renderShip(ship, W, H, { yaw: -0.45, pitch: 0.5, roll: 0.75, scale: 5.4 * k, cx, cy, dist: 60 }, rgba);
-  const t = pos.tail;
-  trail(S, [[t.x, t.y], [t.x - 40 * k, t.y + 60 * k], P(200, 186), P(10, 186)], 12 * k);
+  const pos = renderShip(ship, W, H, { yaw: -0.45, pitch: 0.5, roll: 0.75, scale: 5.4 * k, cx, cy, dist: 60 }, rgba, corsair ? corsairCraft() : null);
+  pos.tails.forEach((t, i) => trail(S, [[t.x, t.y], [t.x - 40 * k, t.y + 60 * k], P(200, 186 + i * 9), P(10, 186 + i * 9)], (corsair ? 7 : 12) * k));
   const sc = 4.4 * k;
   const depth = Math.max(3, Math.round(6 * k));
   const word = (w, x0, y0, glint) => logoWord(S, w, (u, v) => {
