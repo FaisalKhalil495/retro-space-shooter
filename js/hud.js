@@ -1,10 +1,10 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.63.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.63.0';
-import { crispOf } from './detail.js?v=0.63.0';
-import { stamp } from './stamp.js?v=0.63.0';
-import { softLight } from './fx.js?v=0.63.0';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.63.0';
-import { lifeShip } from './models.js?v=0.63.0';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.64.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.64.0';
+import { crispOf } from './detail.js?v=0.64.0';
+import { stamp } from './stamp.js?v=0.64.0';
+import { softLight } from './fx.js?v=0.64.0';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.64.0';
+import { lifeShip } from './models.js?v=0.64.0';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -502,12 +502,14 @@ export function drawTitleCard(ctx, name, title, t, life = 3.3) {
   if (a <= 0) return;
   const px = textWidth(name, 3) <= VIEW_W - 12 ? 3 : 2;
   const w = textWidth(name, px);
-  const cx = Math.round(Math.max(VIEW_W * 0.4, w / 2 + 6));
+  // (the middle of both lines, the plate as wide as the longer one)
+  const wide = Math.max(w, textWidth(title));
+  const cx = Math.round(Math.max(VIEW_W * 0.4, wide / 2 + 7));
   ctx.save();
   ctx.globalAlpha = a;
   // a dark plate sliding in from the left
   const q = ease(t / 0.3);
-  const right = (cx + w / 2 + 16) * q;
+  const right = (cx + Math.max(w / 2 + 16, textWidth(title) / 2 + 20)) * q;
   ctx.fillStyle = 'rgba(11, 15, 28, 0.5)';
   ctx.beginPath();
   ctx.moveTo(0, 24);

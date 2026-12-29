@@ -1,38 +1,38 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.63.0';
-import { SPRITES } from './sprites.js?v=0.63.0';
-import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.63.0';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.63.0';
-import { Background } from './background.js?v=0.63.0';
-import { wolfBulletSteps } from './wolfbullets.js?v=0.63.0';
-import { forgetFlagship } from './flagship.js?v=0.63.0';
-import { loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.63.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.63.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.63.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.63.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.63.0';
-import { sfx } from './audio.js?v=0.63.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.63.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.63.0';
-import { stamp, forgetStamps } from './stamp.js?v=0.63.0';
-import { paintAhead } from './ahead.js?v=0.63.0';
-import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.63.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.63.0';
-import { Blasts } from './blasts.js?v=0.63.0';
-import { Speech } from './speech.js?v=0.63.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.63.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.63.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.63.0';
-import { look, isNew } from './look.js?v=0.63.0';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.63.0';
-import { forgetDevices } from './canyon2.js?v=0.63.0';
-import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.63.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.63.0';
-import { drawCrawlerShot } from './crawlergear.js?v=0.63.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.63.0';
-import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.63.0';
-import { drawSpear } from './furnaceeye.js?v=0.63.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.63.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.63.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.64.0';
+import { SPRITES } from './sprites.js?v=0.64.0';
+import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.64.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.64.0';
+import { Background } from './background.js?v=0.64.0';
+import { wolfBulletSteps } from './wolfbullets.js?v=0.64.0';
+import { forgetFlagship } from './flagship.js?v=0.64.0';
+import { iron, loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.64.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.64.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.64.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.64.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.64.0';
+import { sfx } from './audio.js?v=0.64.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.64.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.64.0';
+import { stamp, forgetStamps } from './stamp.js?v=0.64.0';
+import { paintAhead } from './ahead.js?v=0.64.0';
+import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.64.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.64.0';
+import { Blasts } from './blasts.js?v=0.64.0';
+import { Speech } from './speech.js?v=0.64.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.64.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.64.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.64.0';
+import { look, isNew } from './look.js?v=0.64.0';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.64.0';
+import { forgetDevices } from './canyon2.js?v=0.64.0';
+import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.64.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.64.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.64.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.64.0';
+import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.64.0';
+import { drawSpear } from './furnaceeye.js?v=0.64.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.64.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.64.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -247,7 +247,11 @@ export class Game {
       if (this.level.number === 2) bulletArt(look.k).rust && bulletArt(look.k).rustGlint; // (Rust Moon's bullets and powder flashes)
       if (this.level.number === 3) for (const _ of frostBulletSteps(look.k)); // (Frostring's tools and sparks)
       if (this.level.number === 4) for (const _ of wolfBulletSteps(look.k)); // (the Iron Wolves' shells and flashes)
-      warmFx();
+      // (the blasts' discs and lights, and the Wolves' big picture, are handed
+      // to the graphics chip while the level's name is up, not at the first
+      // enemy or explosion)
+      this.showFirst = warmFx().reverse();
+      if (this.level.number === 4) loadIron()?.then(() => iron.pic && this.level.number === 4 && this.showFirst.push(iron.pic));
       gearArt(look.k);
       lifeShip(look.k);
       art('gravel', look.k).sets.forEach((set) => set.all()); // (gravel chips: any level may throw some)
@@ -1532,7 +1536,12 @@ export class Game {
       if ((!left || near) && (behind || spare)) paintRockjaw(look.k, behind ? 6 : 2.5);
     }
     ctx.save();
-    if (this.shake > 0) ctx.translate(snap(this.shakeX || 0), snap(this.shakeY || 0));
+    if (this.shake > 0) {
+      const sx = snap(this.shakeX || 0);
+      const sy = snap(this.shakeY || 0);
+      this.bg.edges(ctx, sx, sy);
+      ctx.translate(sx, sy);
+    }
     this.bg.draw(ctx, snap);
     this.terrain.draw(ctx, snap);
     this.gore.drawBack(ctx, snap);

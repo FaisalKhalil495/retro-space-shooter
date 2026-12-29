@@ -1,13 +1,13 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.63.0';
-import { FAR_ROCKS } from './rockart.js?v=0.63.0';
-import { fillDisc, seeded } from './util.js?v=0.63.0';
-import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.63.0';
-import { WhiteFront } from './whitefront.js?v=0.63.0';
-import { isNew } from './look.js?v=0.63.0';
-import { Belt2 } from './belt2.js?v=0.63.0';
-import { Canyon2 } from './canyon2.js?v=0.63.0';
-import { IceRing } from './icering.js?v=0.63.0';
-import { Fortress } from './fortress.js?v=0.63.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.64.0';
+import { FAR_ROCKS } from './rockart.js?v=0.64.0';
+import { fillDisc, seeded } from './util.js?v=0.64.0';
+import { DETAIL, FINE, detailCanvas, pixels } from './detail.js?v=0.64.0';
+import { WhiteFront } from './whitefront.js?v=0.64.0';
+import { isNew } from './look.js?v=0.64.0';
+import { Belt2 } from './belt2.js?v=0.64.0';
+import { Canyon2 } from './canyon2.js?v=0.64.0';
+import { IceRing } from './icering.js?v=0.64.0';
+import { Fortress } from './fortress.js?v=0.64.0';
 
 // Deep-space backdrop: a slow distant amber sun, a band of dust, distant
 // asteroids and four layers of stars moving at different speeds, which
@@ -358,6 +358,21 @@ export class Background {
     if (this.c2) this.c2.drawFront(ctx, snap);
     if (this.r2) this.r2.drawFront(ctx, snap);
     if (this.f2) this.f2.drawFront(ctx, snap);
+  }
+
+  // While the screen shakes by (sx, sy) game pixels: the bare edges that
+  // leaves are filled first (the new look; called before the shift).
+  edges(ctx, sx, sy) {
+    const b = this.b2 || this.c2 || this.r2 || this.f2;
+    if (!b) return;
+    const m = ctx.getTransform();
+    const X = Math.round(m.e), Y = Math.round(m.f), ex = Math.round(sx * m.a), ey = Math.round(sy * m.a);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    b.slow.edges(ctx, X, Y, ex, ey);
+    if (b.edges) b.edges(ctx, X, Y, ex, ey, m.a);
+    ctx.restore();
   }
 
   draw(ctx, snap) {

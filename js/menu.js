@@ -1,16 +1,16 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.63.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.63.0';
-import { FINE, detailCanvas } from './detail.js?v=0.63.0';
-import { fillDisc } from './util.js?v=0.63.0';
-import { SPRITES } from './sprites.js?v=0.63.0';
-import { drawOrb } from './powerups.js?v=0.63.0';
-import { drawCapsule } from './weapons.js?v=0.63.0';
-import { LEVELS } from './levels.js?v=0.63.0';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.63.0';
-import { save, TOP, bestScore } from './save.js?v=0.63.0';
-import { isNew, look } from './look.js?v=0.63.0';
-import { whiteFrontArt } from './whitefront.js?v=0.63.0';
-import { fortArt, drawStill } from './fortress.js?v=0.63.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.64.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.64.0';
+import { FINE, detailCanvas } from './detail.js?v=0.64.0';
+import { fillDisc } from './util.js?v=0.64.0';
+import { SPRITES } from './sprites.js?v=0.64.0';
+import { drawOrb } from './powerups.js?v=0.64.0';
+import { drawCapsule } from './weapons.js?v=0.64.0';
+import { LEVELS } from './levels.js?v=0.64.0';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.64.0';
+import { save, TOP, bestScore } from './save.js?v=0.64.0';
+import { isNew, look } from './look.js?v=0.64.0';
+import { whiteFrontArt } from './whitefront.js?v=0.64.0';
+import { fortArt, drawStill } from './fortress.js?v=0.64.0';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"
@@ -423,20 +423,49 @@ export class Menu {
       ctx.drawImage(art.far, 0, 0);
       ctx.drawImage(art.ground.canvas, 0, art.ground.top);
     }
+    const k = Math.min(1, this.t / 10);
+    const ships = [[150, 58, 0], [112, 70, 1], [178, 76, 2]].map(([x0, y0, i]) => ({
+      im: art.ships[i],
+      i,
+      x: Math.round((x0 + k * (40 + i * 10)) * 2) / 2,
+      y: Math.round((y0 - k * (70 + i * 6)) * 2) / 2,
+    }));
+    // (the new look: turned round, noses up, fleeing, in the same dusk as the
+    // city, only their engines bright)
+    const flee = (part) => {
+      for (const { im, i, x, y } of ships) {
+        const { width: w, height: h } = im.canvas;
+        ctx.save();
+        ctx.translate(x + 12, y + 6);
+        ctx.rotate(-0.38);
+        ctx.scale(-1, 1);
+        if (part === 'ship') ctx.drawImage(im.canvas, -w / 2, -h / 2, w, h);
+        else {
+          const lit = Math.floor(this.t * 14 + i) % 2;
+          ctx.fillStyle = lit ? '#ffe6b0' : PAL.amber;
+          ctx.fillRect(w / 2 - 1, -0.6 * (1 - i * 0.25), (lit ? 6 : 4.5) * (1 - i * 0.2), 1.3 * (1 - i * 0.25));
+        }
+        ctx.restore();
+      }
+    };
+    if (isNew()) flee('ship');
     ctx.fillStyle = 'rgba(11, 15, 28, 0.55)';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.fillRect(0, 59, VIEW_W, 26); // (darker still behind the small lettering)
-    const k = Math.min(1, this.t / 10);
-    [[150, 58, 0], [112, 70, 1], [178, 76, 2]].forEach(([x0, y0, i]) => {
-      const im = art.ships[i];
-      const x = Math.round((x0 + k * (40 + i * 10)) * 2) / 2;
-      const y = Math.round((y0 - k * (70 + i * 6)) * 2) / 2;
-      ctx.drawImage(im.canvas, x, y);
-      if (Math.floor(this.t * 12) % 2) {
+    if (isNew()) flee('engine');
+    else {
+      for (const { im, x, y } of ships) {
+        ctx.drawImage(im.canvas, x, y);
+        if (Math.floor(this.t * 12) % 2 === 0) continue;
         ctx.fillStyle = PAL.amberLight;
         for (const tx of im.thrusters) ctx.fillRect(x + Math.round(tx * 2) / 2, y + Math.round(im.thrustY * 2) / 2, FINE, 1);
       }
-    });
+    }
+    if (this.t > 1.2) { // (darker still behind the small lettering, coming in just before it)
+      ctx.globalAlpha = Math.min(1, (this.t - 1.2) / 0.4);
+      ctx.fillStyle = 'rgba(11, 15, 28, 0.55)';
+      ctx.fillRect(0, 59, VIEW_W, 26);
+      ctx.globalAlpha = 1;
+    }
     heading(ctx, 'THE FRONT HOLDS', 8);
     drawTextCentered(ctx, 'THE INVADERS RETREAT', 104, 24, PAL.cream);
     drawTextCentered(ctx, 'TO THE EMBER MINES', 104, 32, PAL.cream);

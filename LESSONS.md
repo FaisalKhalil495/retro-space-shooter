@@ -971,6 +971,19 @@ rock, pickups reachable) before the first hand-over.
   behind adds up.
 - Look at every screen with the longest text it can hold.
 
+**Finishing level 4 (v0.64.0)**
+- Look at the moments between the moments: the shaking screen's edges, the half second
+  before a line appears, the card with the longest title. Everything I had checked
+  stood still; every flaw left was in something moving or arriving.
+- A dark frame hides behind dark levels. The first bright level showed a fault all
+  four had had since the start.
+- Ask "which way is it going?" of anything that moves: the fleeing ships flew
+  backwards for thirty versions.
+- "Painted" isn't "ready": a picture also has to be handed to the graphics chip, and
+  that falls on whichever frame first shows it. Hand it over in a quiet moment.
+- Difficulty takes a few rounds with the owner. Measure every boss the same way first,
+  then change one thing at a time (see v0.62.0 below).
+
 ### Carry into Stage 3 (checklist for the plan)
 - Each boss: 3+ phases, 5+ attacks, entrance + name card, roar, music,
   real movement, **speech bubbles in first person**, a **stage bonus** per

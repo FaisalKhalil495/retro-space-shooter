@@ -57,6 +57,21 @@ export class Strips {
     ctx.restore();
   }
 
+  // While the screen shakes, everything is drawn (ex, ey) screen pixels off:
+  // this fills the bare edges that leaves (the picture's own place starts at
+  // X, Y) with the same picture, so the dark frame never shows.
+  edges(ctx, X, Y, ex, ey) {
+    if (!this.now) return;
+    const { W, H } = this;
+    const w = Math.min(W, Math.abs(ex)), h = Math.abs(ey);
+    for (const s of this.now) {
+      const n = s.pic.height;
+      if (w) ctx.drawImage(s.pic, ex > 0 ? 0 : W - w, 0, w, n, ex > 0 ? X : X + W - w, Y + s.y, w, n);
+      const from = ey > 0 ? 0 : Math.max(0, H - h - s.y), to = ey > 0 ? Math.min(n, h - s.y) : n;
+      if (h && to > from) ctx.drawImage(s.pic, 0, from, W, to - from, X, Y + s.y + from, W, to - from);
+    }
+  }
+
   strip(s, paint) {
     s.x.setTransform(1, 0, 0, 1, 0, -s.y);
     paint(s.x, this.at);

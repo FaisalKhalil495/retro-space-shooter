@@ -1,10 +1,10 @@
-import { Strips } from './strips.js?v=0.63.0';
-import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.63.0';
-import { GROUND_SPEED } from './terrain.js?v=0.63.0';
-import { seeded } from './util.js?v=0.63.0';
-import { look } from './look.js?v=0.63.0';
-import { device } from './canyon2.js?v=0.63.0';
-import { newPicture } from './picture.js?v=0.63.0';
+import { Strips } from './strips.js?v=0.64.0';
+import { VIEW_W, VIEW_H, HUD_H } from './config.js?v=0.64.0';
+import { GROUND_SPEED } from './terrain.js?v=0.64.0';
+import { seeded } from './util.js?v=0.64.0';
+import { look } from './look.js?v=0.64.0';
+import { device } from './canyon2.js?v=0.64.0';
+import { newPicture } from './picture.js?v=0.64.0';
 
 // The White Front in the new look (level 4's lift, step 1; the owner's pick
 // "B: The Last Fortress" of three concept pictures, tools/look/
@@ -752,6 +752,25 @@ export class Fortress {
     for (const p of this.puffs) if (p.ground) puff(ctx, p.x, p.y, p.r, p.a * (p.life / p.max), mx, my);
     ctx.restore();
     this.drive(ctx, snap, 0, 24, 'rgba(255,255,255,0.7)');
+  }
+
+  // (Background.edges) The ground under the city, at the edges a shake leaves bare.
+  edges(ctx, X, Y, ex, ey, sc) {
+    const A = fortArt(look.k);
+    const W = Math.round(VIEW_W * sc), w = Math.min(W, Math.abs(ex));
+    const strip = (from, at, y, x, n, top = 0) => {
+      const pic = device(from, sc);
+      let s = (Math.round((at / L) * pic.width) + x) % pic.width;
+      for (let got = 0; got < n; ) {
+        const c = Math.min(n - got, pic.width - s);
+        ctx.drawImage(pic, s, top, c, pic.height - top, X + x + got, Y + Math.round(y * sc) + top, c, pic.height - top);
+        got += c;
+        s = 0;
+      }
+    };
+    const side = ex > 0 ? 0 : W - w;
+    if (w) for (const [pic, at, y] of [[A.wall, this.x.wall, WALL_Y], [A.field, this.x.wall, FIELD_Y], [A.plain, this.x.plain, PLAIN_Y], [A.snow, this.x.ground % L, SNOW_Y]]) strip(pic, at, y, side, w);
+    if (ey < 0) strip(A.snow, this.x.ground % L, SNOW_Y, 0, W);
   }
 
   // The snow driving past on the wind, as thin slanting streaks.
