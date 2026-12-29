@@ -1,15 +1,15 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.62.2';
-import { sfx } from './audio.js?v=0.62.2';
-import { clamp, fillDisc } from './util.js?v=0.62.2';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.62.2';
-import { METAL, MOLTEN } from './gore.js?v=0.62.2';
-import { BOMB_DAMAGE } from './weapons.js?v=0.62.2';
-import { GROUND_SPEED } from './terrain.js?v=0.62.2';
-import { burstRing, WOLF_TYPES } from './wolves.js?v=0.62.2';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.62.2';
-import { newPicture } from './picture.js?v=0.62.2';
-import { look, isNew } from './look.js?v=0.62.2';
-import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagIce, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.62.2';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.63.0';
+import { sfx } from './audio.js?v=0.63.0';
+import { clamp, fillDisc } from './util.js?v=0.63.0';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.63.0';
+import { METAL, MOLTEN } from './gore.js?v=0.63.0';
+import { BOMB_DAMAGE } from './weapons.js?v=0.63.0';
+import { GROUND_SPEED } from './terrain.js?v=0.63.0';
+import { burstRing, WOLF_TYPES } from './wolves.js?v=0.63.0';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.63.0';
+import { newPicture } from './picture.js?v=0.63.0';
+import { look, isNew } from './look.js?v=0.63.0';
+import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagIce, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.63.0';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
@@ -84,7 +84,7 @@ const ROUNDS = [
 // shorter rests. New: the drill torpedo, the Wolf escort (stage 2+) and the
 // broadside (stage 3).
 const hard = isNew;
-const HARD_HP = 290;
+const HARD_HP = 340; // (v0.63.0: was 290, before its escort carried items for you)
 const HARD_IDLE = [0, 0.9, 0.75, 0.7];
 const SHELLS = [0, 2, 3, 4];
 const NEXT_AIM = 0.52; // each shell after the first has this long an aim line
@@ -687,7 +687,11 @@ const ATTACKS = {
     e.searchOpen = true;
     if (a.k < ESCORT.length && a.t >= 0.7 + a.k * 0.45) {
       const [type, dx, y] = ESCORT[a.k];
-      launch(e, g, type, clamp(e.x + dx, 96, 138), y);
+      // (v0.63.0: two of the three carry an item: the Hunter one for your
+      // special weapon, one of the two Darts a boost; nothing shows which)
+      if (a.k === 1) a.lucky = 1 + Math.floor(g.rand() * 2);
+      const w = launch(e, g, type, clamp(e.x + dx, 96, 138), y);
+      w.cargo = a.k === 0 ? 'weapon' : a.k === a.lucky ? 'boost' : 'none';
       a.k++;
     }
     return a.t > 2.7; // (they're still about as its next attack starts)
@@ -925,6 +929,7 @@ function launch(e, g, type, tx, ty) {
   };
   sfx.rocket();
   g.fx.flash(x0 + w.w / 2, y0 + w.h / 2, 16, 'warm', 0.7, 0.15);
+  return w;
 }
 
 // A broadside's wall: a fan of shells from four guns, each timed to be on

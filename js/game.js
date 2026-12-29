@@ -1,38 +1,38 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.62.2';
-import { SPRITES } from './sprites.js?v=0.62.2';
-import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.62.2';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.62.2';
-import { Background } from './background.js?v=0.62.2';
-import { wolfBulletSteps } from './wolfbullets.js?v=0.62.2';
-import { forgetFlagship } from './flagship.js?v=0.62.2';
-import { loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.62.2';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.62.2';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.62.2';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.62.2';
-import { buzz, HAPTIC } from './feedback.js?v=0.62.2';
-import { sfx } from './audio.js?v=0.62.2';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.62.2';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.62.2';
-import { stamp, forgetStamps } from './stamp.js?v=0.62.2';
-import { paintAhead } from './ahead.js?v=0.62.2';
-import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.62.2';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.62.2';
-import { Blasts } from './blasts.js?v=0.62.2';
-import { Speech } from './speech.js?v=0.62.2';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.62.2';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.62.2';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.62.2';
-import { look, isNew } from './look.js?v=0.62.2';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.62.2';
-import { forgetDevices } from './canyon2.js?v=0.62.2';
-import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.62.2';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.62.2';
-import { drawCrawlerShot } from './crawlergear.js?v=0.62.2';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.62.2';
-import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.62.2';
-import { drawSpear } from './furnaceeye.js?v=0.62.2';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.62.2';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.62.2';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.63.0';
+import { SPRITES } from './sprites.js?v=0.63.0';
+import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.63.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.63.0';
+import { Background } from './background.js?v=0.63.0';
+import { wolfBulletSteps } from './wolfbullets.js?v=0.63.0';
+import { forgetFlagship } from './flagship.js?v=0.63.0';
+import { loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.63.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.63.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.63.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.63.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.63.0';
+import { sfx } from './audio.js?v=0.63.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.63.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.63.0';
+import { stamp, forgetStamps } from './stamp.js?v=0.63.0';
+import { paintAhead } from './ahead.js?v=0.63.0';
+import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.63.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.63.0';
+import { Blasts } from './blasts.js?v=0.63.0';
+import { Speech } from './speech.js?v=0.63.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.63.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.63.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.63.0';
+import { look, isNew } from './look.js?v=0.63.0';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.63.0';
+import { forgetDevices } from './canyon2.js?v=0.63.0';
+import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.63.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.63.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.63.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.63.0';
+import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.63.0';
+import { drawSpear } from './furnaceeye.js?v=0.63.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.63.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.63.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -379,6 +379,7 @@ export class Game {
   // lean towards Repair. At full health they never give Repair (it would be
   // wasted); Spread Shot and Rapid Fire get its share.
   maybeDrop(e) {
+    if (e.cargo) return this.dropCargo(e);
     if (e.byBoss || e.T.noDrop) return;
     // Only enemies that carry loot can drop it (never plain pods or cargo
     // pods, whose contents are fixed).
@@ -392,6 +393,28 @@ export class Game {
     else if (e.T.ammoLoot && this.rand() < 0.3) kind = 'ammo'; // special ammo, see weapons.js
     else kind = randomPowerup(this.rand, this.health >= PLAYER.health);
     this.spawnPickup(kind, e.x + e.w / 2 - 4, e.y + e.h / 2 - 4);
+  }
+
+  // Frostbreaker's escort (v0.63.0): what each fighter carries was settled as
+  // it flew out ('weapon', 'boost' or 'none'), no luck in it.
+  dropCargo(e) {
+    if (e.cargo === 'none') return;
+    const b = this.boss;
+    let y = e.y + e.h / 2 - 4;
+    if (b) y = Math.min(y, b.y - 14); // (never down inside the ship it came from)
+    // (the weapon item shows, and gives, whatever suits you as you grab it)
+    this.spawnPickup(e.cargo === 'weapon' ? 'bonusWeapon' : this.boostPick(), e.x + e.w / 2 - 4, y);
+  }
+
+  // A boost: Repair on your last 2 health blocks, else a power-up that isn't
+  // running yet, isn't lying about already and isn't what the weapon item
+  // would give.
+  boostPick() {
+    if (this.health <= 2) return 'repair';
+    const all = ['rapid', 'spread', 'wingman', 'shield'];
+    const other = all.filter((k) => !this.powerups.has(k) && k !== this.weaponPick() && !this.pickups.some((p) => !p.taken && p.kind === k));
+    const from = other.length ? other : all;
+    return from[Math.floor(this.rand() * from.length)];
   }
 
   // Boss supply pods take turns: survival, weapon, survival, weapon...
