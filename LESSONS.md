@@ -1092,3 +1092,7 @@ and a recommendation. One design at a time leads to rounds of rejections.
   snow spraying on a white snowfield counted as one, and to the owner the ice came
   "suddenly". A warning needs contrast with its background and should show where the
   danger will go. When making an attack harder, look at its warning again too.
+- **Fix what was named, nothing more.** (v0.62.2) The owner said the ice was sudden and
+  fast; I fixed the warning, slowed the ice AND trimmed the rest of the fight, and it
+  became "too easy and too simple". A clear warning alone was the cure. Change one
+  thing, let the owner play it, then ask about the next.

@@ -5270,7 +5270,7 @@ for (const phone of PHONES) {
       out.volley = [1, 2, 3].map((ph) => go('drill', ph, 30, 60, false));
       out.volleyMost = Math.max(...[[10, 30], [30, 60], [40, 90], [20, 112]].map(([x, y]) => go('drill', 3, x, y, false).lost));
       out.still = ['search', 'plough'].map((n) => go(n, 2, 30, 60, false).lost);
-      // (v0.62.1) its ice is shown growing well before it flies, and flies no faster than this
+      // (v0.62.1) its ice is shown growing well before it flies (v0.62.2: fast again)
       {
         const e = fresh(3, 'plough', 24, 50);
         let shown = 0, first = 0, fast = 0;
@@ -5324,7 +5324,7 @@ for (const phone of PHONES) {
     A[0].rounds === 4 && A[1].rounds >= 7 && A[2].rounds >= 9 && A.every((a) => a.open >= 45 && a.open <= 78 && a.longest <= 9) &&
     Object.values(dodge).every(([, clear]) => clear >= 0.75) && Object.values(dodge).every(([hit]) => hit >= 0.6) &&
     more.volley.map((v) => v.shells).join('/') === '2/3/4' && more.volleyMost >= 2 && more.volleyMost < 5 && more.still.every((n) => n > 0) &&
-    more.ice[0] >= 0.85 && more.ice[1] <= 100 && more.dug === 1 && more.left === 0 && more.rams === 2 && more.escort === 3 && Object.values(more.safe).every((t) => t < 25) && !errs.length;
+    more.ice[0] >= 0.85 && more.ice[1] >= 120 && more.ice[1] <= 140 && more.dug === 1 && more.left === 0 && more.rams === 2 && more.escort === 3 && Object.values(more.safe).every((t) => t < 25) && !errs.length;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Frostbreaker's harder fight ${JSON.stringify({ old, alone, dodge, more })} ${errs.join(' ')}`);
   if (!ok) failures++;
 }

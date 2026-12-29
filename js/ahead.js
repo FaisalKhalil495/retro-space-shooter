@@ -1,15 +1,15 @@
-import { ENEMY_TYPES } from './enemies.js?v=0.62.1';
-import { LEVELS, bossOf } from './levels.js?v=0.62.1';
-import { bulletArt } from './bullets.js?v=0.62.1';
-import { frostBulletSteps } from './frostbullets.js?v=0.62.1';
-import { canyonStep } from './canyon2.js?v=0.62.1';
-import { ringStep } from './icering.js?v=0.62.1';
-import { frontStep } from './whitefront.js?v=0.62.1';
-import { fortStep } from './fortress.js?v=0.62.1';
-import { wolfBulletSteps } from './wolfbullets.js?v=0.62.1';
-import { loadIron } from './ironwolves.js?v=0.62.1';
-import { isNew } from './look.js?v=0.62.1';
-import { warm } from './models.js?v=0.62.1';
+import { ENEMY_TYPES } from './enemies.js?v=0.62.2';
+import { LEVELS, bossOf } from './levels.js?v=0.62.2';
+import { bulletArt } from './bullets.js?v=0.62.2';
+import { frostBulletSteps } from './frostbullets.js?v=0.62.2';
+import { canyonStep } from './canyon2.js?v=0.62.2';
+import { ringStep } from './icering.js?v=0.62.2';
+import { frontStep } from './whitefront.js?v=0.62.2';
+import { fortStep } from './fortress.js?v=0.62.2';
+import { wolfBulletSteps } from './wolfbullets.js?v=0.62.2';
+import { loadIron } from './ironwolves.js?v=0.62.2';
+import { isNew } from './look.js?v=0.62.2';
+import { warm } from './models.js?v=0.62.2';
 
 // The next level's pictures, painted while the level-clear screen is up
 // (v0.52.0, the new look only): starting Rust Moon used to stop the game for
