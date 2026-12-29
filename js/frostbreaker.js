@@ -1,15 +1,15 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.62.1';
-import { sfx } from './audio.js?v=0.62.1';
-import { clamp, fillDisc } from './util.js?v=0.62.1';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.62.1';
-import { METAL, MOLTEN } from './gore.js?v=0.62.1';
-import { BOMB_DAMAGE } from './weapons.js?v=0.62.1';
-import { GROUND_SPEED } from './terrain.js?v=0.62.1';
-import { burstRing, WOLF_TYPES } from './wolves.js?v=0.62.1';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.62.1';
-import { newPicture } from './picture.js?v=0.62.1';
-import { look, isNew } from './look.js?v=0.62.1';
-import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagIce, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.62.1';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.62.2';
+import { sfx } from './audio.js?v=0.62.2';
+import { clamp, fillDisc } from './util.js?v=0.62.2';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.62.2';
+import { METAL, MOLTEN } from './gore.js?v=0.62.2';
+import { BOMB_DAMAGE } from './weapons.js?v=0.62.2';
+import { GROUND_SPEED } from './terrain.js?v=0.62.2';
+import { burstRing, WOLF_TYPES } from './wolves.js?v=0.62.2';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.62.2';
+import { newPicture } from './picture.js?v=0.62.2';
+import { look, isNew } from './look.js?v=0.62.2';
+import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagIce, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.62.2';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
@@ -84,10 +84,10 @@ const ROUNDS = [
 // shorter rests. New: the drill torpedo, the Wolf escort (stage 2+) and the
 // broadside (stage 3).
 const hard = isNew;
-const HARD_HP = 255; // (v0.62.1: was 290)
-const HARD_IDLE = [0, 1.1, 1.0, 0.95]; // (v0.62.1: a little longer, was 0.9 / 0.75 / 0.7)
+const HARD_HP = 290;
+const HARD_IDLE = [0, 0.9, 0.75, 0.7];
 const SHELLS = [0, 2, 3, 4];
-const NEXT_AIM = 0.6; // each shell after the first has this long an aim line
+const NEXT_AIM = 0.52; // each shell after the first has this long an aim line
 // Dealt like cards: every round once before any comes again. A new stage
 // opens with its new attack.
 const HARD_ROUNDS = [
@@ -823,11 +823,11 @@ function hunt(e, a, dt, g) {
 // and very fast"): blades of ice grow up out of the snow at its plough,
 // already pointing the way each will fly. They turn with you, lock and blink
 // for the last 0.35 s, then fly; the second fan, grown the same way, fills the
-// first one's gaps.
-const ICE = { warn: [0, 1.05, 1.0, 0.95], next: 0.8, lock: 0.35, speed: 68, spread: 1.3, r: 15 };
+// first one's gaps. (v0.62.2: as fast as before, with this warning kept.)
+const ICE = { warn: [0, 1.05, 1.0, 0.95], next: 0.8, lock: 0.35, speed: 98, spread: 1.3, r: 15 };
 function iceFans(e, a, g) {
   const p = at(e, PLOUGH);
-  const n = [0, 7, 8, 8][e.phase];
+  const n = [0, 8, 9, 10][e.phase];
   if (!a.started) {
     a.started = true;
     a.fired = 0;
@@ -855,7 +855,7 @@ function iceFans(e, a, g) {
   angles.forEach((ang, i) => {
     const x = p.x + Math.cos(ang) * ICE.r;
     const y = Math.min(p.y + Math.sin(ang) * ICE.r, g.terrain.floorY - 3);
-    g.fireShot(x, y, ang, ICE.speed + (i % 2) * 6, 'ice', true);
+    g.fireShot(x, y, ang, ICE.speed + (i % 2) * 8, 'ice', true);
   });
   for (let i = 0; i < 10; i++) burst(g, p.x, p.y, 2, 80, SNOWY);
   sfx.shatter();
