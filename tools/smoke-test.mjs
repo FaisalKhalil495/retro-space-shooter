@@ -5304,6 +5304,33 @@ for (const phone of PHONES) {
         for (let i = 0; i < 140; i++) { g.player.invuln = 1; g.update(1 / 60, idle); }
         out.escort = f && g.enemies.filter((z) => z.type === 'wolfDart' || z.type === 'wakeHunter').length;
       }
+      // (v0.63.0) every escort carries two items: the Hunter's for your
+      // special weapon, a boost on either Dart (never told apart); shot down,
+      // they drop them clear of the ship; near death the boost is Repair;
+      // empty shows a Laser
+      {
+        const seen = new Set();
+        out.cargo = { sets: 0, two: 0, clear: true, repair: 0, laser: 0 };
+        for (let n = 0; n < 12; n++) {
+          const f = fresh(2, 'escort', 24, 20);
+          for (let i = 0; i < 125; i++) { g.player.invuln = 1; g.update(1 / 60, idle); }
+          const W = g.enemies.filter((z) => z.type === 'wolfDart' || z.type === 'wakeHunter');
+          const c = W.map((z) => z.cargo);
+          if (c[0] === 'weapon' && c.slice(1).sort().join() === 'boost,none') out.cargo.sets++;
+          seen.add(c.indexOf('boost'));
+          g.pickups = [];
+          g.health = n % 2 ? 2 : 5;
+          if (n % 3) { g.weapons.kind = null; g.weapons.ammo = 0; }
+          W.forEach((z) => g.killEnemy(z));
+          const got = g.pickups.map((k) => g.resolvePickup(k.kind));
+          if (got.length === 2) out.cargo.two++;
+          if (n % 2 && got[1] === 'repair' || n % 2 && got[0] === 'repair') out.cargo.repair++;
+          if (n % 3 && got.includes('laser')) out.cargo.laser++;
+          if (g.pickups.some((k) => k.y + 9 > f.y)) out.cargo.clear = false;
+        }
+        out.cargo.darts = seen.size; // (it's not always the same Dart)
+        out.cargo.level = g.spawnEnemy('wolfDart', 200, 40).cargo === undefined; // (the level's own keep their luck)
+      }
       out.safe = {};
       for (const [name, x, y] of [['front', 52, 112], ['top', 60, 12], ['low', 30, 118], ['farLeft', 2, 60], ['over', 130, 40], ['behind', 188, 90]]) {
         const e = fresh(3, null, x, y);
@@ -5324,7 +5351,7 @@ for (const phone of PHONES) {
     A[0].rounds === 4 && A[1].rounds >= 7 && A[2].rounds >= 9 && A.every((a) => a.open >= 45 && a.open <= 78 && a.longest <= 9) &&
     Object.values(dodge).every(([, clear]) => clear >= 0.75) && Object.values(dodge).every(([hit]) => hit >= 0.6) &&
     more.volley.map((v) => v.shells).join('/') === '2/3/4' && more.volleyMost >= 2 && more.volleyMost < 5 && more.still.every((n) => n > 0) &&
-    more.ice[0] >= 0.85 && more.ice[1] >= 120 && more.ice[1] <= 140 && more.dug === 1 && more.left === 0 && more.rams === 2 && more.escort === 3 && Object.values(more.safe).every((t) => t < 25) && !errs.length;
+    more.ice[0] >= 0.85 && more.ice[1] >= 120 && more.ice[1] <= 140 && more.dug === 1 && more.left === 0 && more.rams === 2 && more.escort === 3 && more.cargo.sets === 12 && more.cargo.two === 12 && more.cargo.clear && more.cargo.repair === 6 && more.cargo.laser === 8 && more.cargo.darts === 2 && more.cargo.level && Object.values(more.safe).every((t) => t < 25) && !errs.length;
   console.log(`${ok ? 'PASS' : 'FAIL'}  Frostbreaker's harder fight ${JSON.stringify({ old, alone, dodge, more })} ${errs.join(' ')}`);
   if (!ok) failures++;
 }
