@@ -1109,3 +1109,17 @@ and a recommendation. One design at a time leads to rounds of rejections.
   fast; I fixed the warning, slowed the ice AND trimmed the rest of the fight, and it
   became "too easy and too simple". A clear warning alone was the cure. Change one
   thing, let the owner play it, then ask about the next.
+
+## v0.65.0: the menus in the new look
+
+- **Lay a new skin over the old behaviour.** The old menu still makes the list of
+  buttons and what each does; the new look only moves and draws them. Nothing a button
+  does could change by accident, and the test could compare every button's size with
+  the old one's: it caught a DEL key that had become harder to hit.
+- **Use the game's own best pictures in the menus.** The bosses in front of their
+  worlds made better level cards than anything drawn specially.
+- **A still screen should cost nothing.** Painted once and copied, the new menus take
+  about half as long a frame as the plain old ones. But look at what happens on a tap
+  too: repainting the whole screen for every letter typed would have stuttered.
+- **Draw the empty and the full states.** No scores yet, an eight-letter name of Ms, a
+  phone that can't vibrate: the ordinary picture showed none of what was wrong there.
