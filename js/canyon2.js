@@ -1,8 +1,8 @@
-import { Strips } from './strips.js?v=0.63.0';
-import { VIEW_W, VIEW_H } from './config.js?v=0.63.0';
-import { seeded } from './util.js?v=0.63.0';
-import { look } from './look.js?v=0.63.0';
-import { newPicture } from './picture.js?v=0.63.0';
+import { Strips } from './strips.js?v=0.64.0';
+import { VIEW_W, VIEW_H } from './config.js?v=0.64.0';
+import { seeded } from './util.js?v=0.64.0';
+import { look } from './look.js?v=0.64.0';
+import { newPicture } from './picture.js?v=0.64.0';
 
 // Rust Moon in the new look (level 2's redesign, step 3; the owner's pick
 // "A: Dusk canyon" of three concept pictures, tools/look/canyon-concepts.js).
@@ -412,6 +412,14 @@ export class Canyon2 {
     this.loop(ctx, A.mid, this.midX, A.M0, m, this.fy + 2); // (the floor hides the rest)
     ctx.restore();
     for (const d of this.devils) ctx.drawImage(A.devil[Math.floor(d.t * 14) % 8], snap(d.x - 8), this.fy - 31);
+  }
+
+  // (Background.edges) The floor's own dark, at the edges a shake leaves bare.
+  edges(ctx, X, Y, ex, ey, sc) {
+    const W = Math.round(VIEW_W * sc), H = Math.round(VIEW_H * sc), top = Math.min(this.slow.H, Math.round(this.fy * sc)); // (and the foot of the walls)
+    ctx.fillStyle = DUSK.floor.mid;
+    if (ex) ctx.fillRect(ex > 0 ? X : X + W + ex, Y + top, Math.abs(ex), H - top);
+    if (ey < 0) ctx.fillRect(X, Y + H + ey, W, -ey);
   }
 
   // What blows past in front of the fight: a few grains of sand.

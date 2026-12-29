@@ -1,8 +1,8 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.63.0';
-import { drawText, textWidth } from './font.js?v=0.63.0';
-import { sfx } from './audio.js?v=0.63.0';
-import { FINE, snapFine, crispOf } from './detail.js?v=0.63.0';
-import { stamp } from './stamp.js?v=0.63.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL } from './config.js?v=0.64.0';
+import { drawText, textWidth } from './font.js?v=0.64.0';
+import { sfx } from './audio.js?v=0.64.0';
+import { FINE, snapFine, crispOf } from './detail.js?v=0.64.0';
+import { stamp } from './stamp.js?v=0.64.0';
 
 // Comic-book speech bubbles for characters that talk (bosses so far).
 // A bubble sits beside the speaker, follows them around, points its tail at
@@ -199,6 +199,20 @@ function overlap(p, e, w, h) {
 }
 
 function wrap(text) {
+  // Two lines: broken where they come out most even, after a full stop if
+  // there is one ("FULL AHEAD. / CRUSH IT.", never a word left on its own).
+  const words = text.split(' ');
+  if (text.length > MAX_LINE) {
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      const longest = Math.max(pair[0].length, pair[1].length);
+      if (longest > MAX_LINE) continue;
+      const score = longest - (pair[0].endsWith('.') ? 6 : 0);
+      if (!best || score < best.score) best = { score, pair };
+    }
+    if (best) return best.pair;
+  }
   const lines = [];
   let line = '';
   for (const word of text.split(' ')) {

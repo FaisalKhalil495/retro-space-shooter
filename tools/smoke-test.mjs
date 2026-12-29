@@ -5356,6 +5356,70 @@ for (const phone of PHONES) {
   if (!ok) failures++;
 }
 
+// Level 4 finished (v0.64.0, the new look): a shaking screen never shows the
+// dark frame at its edges (any level); the Wolves' picture and the blasts' are
+// handed to the graphics chip as the level starts; the boss's name card fits
+// the screen; no boss line leaves a short word on its own; the ending draws.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const errs = [];
+  const r = Object.assign({}, ...(await Promise.all([1, 2, 3, 4].map(async (n) => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.addInitScript(() => {
+      window.shown = new Set();
+      const P = CanvasRenderingContext2D.prototype, d = P.drawImage;
+      P.drawImage = function (img, ...a) { if (this.canvas.isConnected) window.shown.add(img); return d.call(this, img, ...a); };
+    });
+    await page.goto(base + `?level=${n}&look=4&start=20`);
+    await page.waitForTimeout(700);
+    await page.evaluate(() => window.__ember.play());
+    await page.waitForTimeout(1200);
+    const q = await page.evaluate(async (n) => {
+      window.__ember.frozen = true;
+      window.requestAnimationFrame = () => 0;
+      const v = new URL(document.querySelector('script[type=module]').src).search;
+      const [{ useDetail }, { iron }, { warmFx }, { textWidth }, S, { ENEMY_TYPES }] = await Promise.all(['detail', 'ironwolves', 'fx', 'font', 'speech', 'enemies'].map((m) => import(`/js/${m}.js${v}`)));
+      const g = window.__ember.game;
+      const k = 5;
+      const c = useDetail(Object.assign(document.createElement('canvas'), { width: 208 * k, height: 144 * k }).getContext('2d', { alpha: false, willReadFrequently: true }));
+      const out = { bare: 0, late: [...(n === 4 ? [iron.pic] : []), ...warmFx()].filter((p) => !window.shown.has(p)).length };
+      for (const [sx, sy] of [[0, 0], [7, 5], [-7, -5], [6, -7], [-3, 6]]) {
+        Object.assign(g, { shake: 8, shakeX: sx, shakeY: sy, flash: 0, hurtFlash: 0 });
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.fillStyle = '#ff00ff';
+        c.fillRect(0, 0, 208 * k, 144 * k);
+        c.setTransform(k, 0, 0, k, 0, 0);
+        c.imageSmoothingEnabled = false;
+        g.draw(c, (m) => Math.round(m * k) / k);
+        const d = c.getImageData(0, 0, 208 * k, 144 * k).data;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] < 16 && d[i + 2] > 240) out.bare++;
+      }
+      if (n === 4) {
+        const all = ['rockjaw', 'siegeCrawler', 'glacierWarden', 'frostbreaker'].map((b) => ENEMY_TYPES[b]);
+        out.widest = Math.max(...all.map((b) => textWidth(b.title)));
+        const sp = g.speech;
+        out.alone = all.flatMap((b) => [b.taunt, ...(b.stageLines || []).filter(Boolean), ...(b.killLines || [])]).filter((t) => {
+          sp.say({}, t);
+          const L = sp.bubble.lines;
+          return L.length > 2 || (L.length === 2 && Math.min(...L.map((l) => l.length)) < 6);
+        });
+        sp.reset();
+        const m = window.__ember.menu;
+        m.open('end', { score: 9500 });
+        for (m.t = 0; m.t < 3; m.t += 0.5) m.draw(c);
+      }
+      return out;
+    }, n);
+    await page.close();
+    return { [n]: q };
+  }))));
+  await context.close();
+  const ok = [1, 2, 3, 4].every((n) => r[n].bare === 0 && r[n].late === 0) && r[4].widest <= 194 && !r[4].alone.length && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  level 4 finished (shaking edges, first pictures, boss words, ending) ${JSON.stringify(r)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // Double detail (v0.20.0 on). Sharper pictures are exactly
 // twice the size of the normal ones (so nothing changes size or hit area),
 // the screen draws the sharper ones, and every word the game shows uses

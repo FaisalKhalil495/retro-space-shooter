@@ -1,9 +1,9 @@
-import { look, isNew } from './look.js?v=0.63.0';
-import { HUD_H, VIEW_W } from './config.js?v=0.63.0';
-import { FLAG_K, FLAG_SIZE, FLAG_AIMS, FLAG_TURNS, FLAG_PIVOT, FLAG_LAMP, FLAG_TURRETS, FLAG_MAP, FLAG_LISTS, FLAG_BITS } from './frostmap.js?v=0.63.0';
-import { wolfAim, wolfRing } from './wolfbullets.js?v=0.63.0';
-import { newPicture } from './picture.js?v=0.63.0';
-import { clamp } from './util.js?v=0.63.0';
+import { look, isNew } from './look.js?v=0.64.0';
+import { HUD_H, VIEW_W } from './config.js?v=0.64.0';
+import { FLAG_K, FLAG_SIZE, FLAG_AIMS, FLAG_TURNS, FLAG_PIVOT, FLAG_LAMP, FLAG_TURRETS, FLAG_MAP, FLAG_LISTS, FLAG_BITS } from './frostmap.js?v=0.64.0';
+import { wolfAim, wolfRing } from './wolfbullets.js?v=0.64.0';
+import { newPicture } from './picture.js?v=0.64.0';
+import { clamp } from './util.js?v=0.64.0';
 
 // FROSTBREAKER IN THE NEW LOOK (level 4's lift, step 4, v0.61.0): the owner's
 // own painting sculpted, in its olive and cream. Only how it looks:
@@ -24,7 +24,7 @@ let again = 0; // (a download that failed is tried again a few seconds later)
 export function loadFlagship() {
   if (loading || performance.now() < again) return loading;
   const img = new Image();
-  img.src = 'img/frostbreaker.png?v=0.63.0';
+  img.src = 'img/frostbreaker.png?v=0.64.0';
   const mine = (loading = img.decode().then(() => {
     if (loading !== mine) return; // (another level started meanwhile)
     const [w, h] = FLAG_SIZE;
