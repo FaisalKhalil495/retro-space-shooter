@@ -1,15 +1,15 @@
-import { VIEW_W, HUD_H, PAL } from './config.js?v=0.62.0';
-import { sfx } from './audio.js?v=0.62.0';
-import { clamp, fillDisc } from './util.js?v=0.62.0';
-import { FINE, snapFine, detailCanvas } from './detail.js?v=0.62.0';
-import { METAL, MOLTEN } from './gore.js?v=0.62.0';
-import { BOMB_DAMAGE } from './weapons.js?v=0.62.0';
-import { GROUND_SPEED } from './terrain.js?v=0.62.0';
-import { burstRing, WOLF_TYPES } from './wolves.js?v=0.62.0';
-import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.62.0';
-import { newPicture } from './picture.js?v=0.62.0';
-import { look, isNew } from './look.js?v=0.62.0';
-import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.62.0';
+import { VIEW_W, HUD_H, PAL } from './config.js?v=0.62.1';
+import { sfx } from './audio.js?v=0.62.1';
+import { clamp, fillDisc } from './util.js?v=0.62.1';
+import { FINE, snapFine, detailCanvas } from './detail.js?v=0.62.1';
+import { METAL, MOLTEN } from './gore.js?v=0.62.1';
+import { BOMB_DAMAGE } from './weapons.js?v=0.62.1';
+import { GROUND_SPEED } from './terrain.js?v=0.62.1';
+import { burstRing, WOLF_TYPES } from './wolves.js?v=0.62.1';
+import { LANDSHIP_PAL, LANDSHIP_POINTS, LANDSHIP_HULL, LANDSHIP_BLADES } from './landshipart.js?v=0.62.1';
+import { newPicture } from './picture.js?v=0.62.1';
+import { look, isNew } from './look.js?v=0.62.1';
+import { fresh, loadFlagship, flagStep, flagPictures, drawFlagship, drawFlagWreck, drawFlagCinder, drawFlagDrill, flingOff, restyle, scraps, kindOf, drawFlagShell, drawFlagMole, drawFlagLane, drawFlagIce, drawFlagSteam, BROADSIDE_MUZZLES, BROADSIDE_AT } from './flagship.js?v=0.62.1';
 
 // FROSTBREAKER · FLAGSHIP OF THE WHITE FRONT — boss of level 4.
 //
@@ -84,10 +84,10 @@ const ROUNDS = [
 // shorter rests. New: the drill torpedo, the Wolf escort (stage 2+) and the
 // broadside (stage 3).
 const hard = isNew;
-const HARD_HP = 290;
-const HARD_IDLE = [0, 0.9, 0.75, 0.7];
+const HARD_HP = 255; // (v0.62.1: was 290)
+const HARD_IDLE = [0, 1.1, 1.0, 0.95]; // (v0.62.1: a little longer, was 0.9 / 0.75 / 0.7)
 const SHELLS = [0, 2, 3, 4];
-const NEXT_AIM = 0.52; // each shell after the first has this long an aim line
+const NEXT_AIM = 0.6; // each shell after the first has this long an aim line
 // Dealt like cards: every round once before any comes again. A new stage
 // opens with its new attack.
 const HARD_ROUNDS = [
@@ -464,9 +464,9 @@ const ATTACKS = {
   // shudders: 0.6/0.55/0.5 s), then it hurls a fan of ice chunks at you
   // (7/8/9 of them).
   plough(e, a, dt, g) {
+    if (hard()) return iceFans(e, a, g);
     const warn = [0, 0.6, 0.55, 0.5][e.phase];
-    const n = [0, 7, 8, 9][e.phase] + (hard() ? 1 : 0);
-    const fans = hard() ? 2 : 1;
+    const n = [0, 7, 8, 9][e.phase];
     const p = at(e, PLOUGH);
     if (!a.started) {
       a.started = true;
@@ -478,19 +478,19 @@ const ATTACKS = {
       if (g.rand() < 0.7) burst(g, p.x + g.rand() * 6, g.terrain.floorY - 1, 2, 50, SNOWY);
       return false;
     }
-    if (a.fired < fans && a.t >= warn + a.fired * 0.4) {
-      const mid = (a.mid ??= aimFrom(g, p.x, p.y)); // (a second fan fills the first one's gaps)
-      const spread = hard() ? 1.3 : 1.1; // (room for you between two chunks)
+    if (!a.fired) {
+      a.fired = 1;
+      const mid = aimFrom(g, p.x, p.y);
+      const spread = 1.1;
       for (let i = 0; i < n; i++) {
-        const ang = mid - spread / 2 + (spread * (i + (a.fired ? 0.5 : 0))) / (n - 1);
-        g.fireShot(p.x, p.y, ang, (hard() ? 98 : 82) + (i % 2) * 8, 'ice', true);
+        const ang = mid - spread / 2 + (spread * i) / (n - 1);
+        g.fireShot(p.x, p.y, ang, 82 + (i % 2) * 8, 'ice', true);
       }
       for (let i = 0; i < 10; i++) burst(g, p.x, p.y, 2, 80, SNOWY);
       sfx.shatter();
       g.shake = Math.max(g.shake, 1.5);
-      a.fired++;
     }
-    return a.fired >= fans && a.t > warn + (fans - 1) * 0.4 + 0.5;
+    return a.t > warn + 0.5;
   },
 
   // Ram charge: its horn blares and its engines roar, smoke pouring from the
@@ -819,6 +819,54 @@ function hunt(e, a, dt, g) {
   return a.t > end + 0.2;
 }
 
+// The harder fight's two fans of ice (v0.62.1; owner: "it throw it suddenly
+// and very fast"): blades of ice grow up out of the snow at its plough,
+// already pointing the way each will fly. They turn with you, lock and blink
+// for the last 0.35 s, then fly; the second fan, grown the same way, fills the
+// first one's gaps.
+const ICE = { warn: [0, 1.05, 1.0, 0.95], next: 0.8, lock: 0.35, speed: 68, spread: 1.3, r: 15 };
+function iceFans(e, a, g) {
+  const p = at(e, PLOUGH);
+  const n = [0, 7, 8, 8][e.phase];
+  if (!a.started) {
+    a.started = true;
+    a.fired = 0;
+    a.from = 0;
+    a.until = ICE.warn[e.phase];
+    sfx.rumble();
+  }
+  if (a.fired > 1) return a.t > a.until + 0.5;
+  const left = a.until - a.t;
+  if (left > ICE.lock || a.mid === undefined) a.mid = aimFrom(g, p.x, p.y);
+  else if (!a.locked) {
+    a.locked = true;
+    sfx.tick();
+  }
+  const m = a.fired ? n - 1 : n; // (the second fan: one in each gap)
+  const at0 = a.mid - ICE.spread / 2 + (a.fired ? ICE.spread / (n - 1) / 2 : 0);
+  const angles = Array.from({ length: m }, (_, i) => at0 + (ICE.spread * i) / (n - 1));
+  if (left > 0) {
+    e.dig = 1;
+    const f = clamp((a.t - a.from) / (a.until - a.from - ICE.lock), 0, 1);
+    e.ice = { x: p.x, y: p.y, angles, r: ICE.r * (0.35 + 0.65 * f), grown: f, locked: !!a.locked };
+    if (g.rand() < 0.7) burst(g, p.x + g.rand() * 6, g.terrain.floorY - 1, 2, 50, SNOWY);
+    return false;
+  }
+  angles.forEach((ang, i) => {
+    const x = p.x + Math.cos(ang) * ICE.r;
+    const y = Math.min(p.y + Math.sin(ang) * ICE.r, g.terrain.floorY - 3);
+    g.fireShot(x, y, ang, ICE.speed + (i % 2) * 6, 'ice', true);
+  });
+  for (let i = 0; i < 10; i++) burst(g, p.x, p.y, 2, 80, SNOWY);
+  sfx.shatter();
+  g.shake = Math.max(g.shake, 1.5);
+  a.fired++;
+  a.from = a.t;
+  a.until = a.t + (a.fired > 1 ? 0 : ICE.next);
+  a.locked = false;
+  return false;
+}
+
 // Its steam jets swing over from straight up towards you (a dotted line shows
 // how far), easing off: duck under where they stop, or slip between them.
 const SWING = 1.35; // seconds
@@ -980,6 +1028,7 @@ export const FROSTBREAKER_TYPE = {
     e.beamA = null;
     e.gunA = null;
     e.dig = 0;
+    e.ice = null;
     e.tip = null;
     e.bay = 0;
     e.turrets = 0;
@@ -1326,6 +1375,7 @@ export const FROSTBREAKER_TYPE = {
     if (e.wall) drawWall(ctx, x, fy);
     // The steam jets: scalding white columns from its engines to the sky.
     if (e.lane) drawFlagLane(ctx, e.lane, g.time);
+    if (e.ice) drawFlagIce(ctx, e.ice, fy, g.time);
     if (e.jetLean !== undefined && (e.jets || e.steamGuide)) drawFlagSteam(e, ctx, x, y, JETS, g.time);
     else if (e.jets) {
       for (const jx of JETS) {
