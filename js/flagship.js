@@ -1,9 +1,9 @@
-import { look, isNew } from './look.js?v=0.62.0';
-import { HUD_H, VIEW_W } from './config.js?v=0.62.0';
-import { FLAG_K, FLAG_SIZE, FLAG_AIMS, FLAG_TURNS, FLAG_PIVOT, FLAG_LAMP, FLAG_TURRETS, FLAG_MAP, FLAG_LISTS, FLAG_BITS } from './frostmap.js?v=0.62.0';
-import { wolfAim, wolfRing } from './wolfbullets.js?v=0.62.0';
-import { newPicture } from './picture.js?v=0.62.0';
-import { clamp } from './util.js?v=0.62.0';
+import { look, isNew } from './look.js?v=0.62.1';
+import { HUD_H, VIEW_W } from './config.js?v=0.62.1';
+import { FLAG_K, FLAG_SIZE, FLAG_AIMS, FLAG_TURNS, FLAG_PIVOT, FLAG_LAMP, FLAG_TURRETS, FLAG_MAP, FLAG_LISTS, FLAG_BITS } from './frostmap.js?v=0.62.1';
+import { wolfAim, wolfRing } from './wolfbullets.js?v=0.62.1';
+import { newPicture } from './picture.js?v=0.62.1';
+import { clamp } from './util.js?v=0.62.1';
 
 // FROSTBREAKER IN THE NEW LOOK (level 4's lift, step 4, v0.61.0): the owner's
 // own painting sculpted, in its olive and cream. Only how it looks:
@@ -24,7 +24,7 @@ let again = 0; // (a download that failed is tried again a few seconds later)
 export function loadFlagship() {
   if (loading || performance.now() < again) return loading;
   const img = new Image();
-  img.src = 'img/frostbreaker.png?v=0.62.0';
+  img.src = 'img/frostbreaker.png?v=0.62.1';
   const mine = (loading = img.decode().then(() => {
     if (loading !== mine) return; // (another level started meanwhile)
     const [w, h] = FLAG_SIZE;
@@ -479,6 +479,7 @@ export function drawFlagship(e, ctx, x, y, snap, g, { fy, jets, stage }) {
   if (e.wall) stick(ctx, 'wall' + (flick % 3), x, fy);
   // The steam: dotted lines first, up both sides of each column, then the jets.
   if (e.lane) drawFlagLane(ctx, e.lane, t);
+  if (e.ice) drawFlagIce(ctx, e.ice, fy, t);
   if (e.jetLean !== undefined) {
     if (e.jets || e.steamGuide) drawFlagSteam(e, ctx, x, y, jets, t);
   } else if (e.steamGuide && Math.floor(t * 14) % 2 === 0) {
@@ -561,6 +562,43 @@ export function drawFlagSteam(e, ctx, x, y, jets, t) {
     }
   }
 }
+// The blades of ice growing at its plough, each pointing the way it will fly;
+// once they're locked they blink, and dashes run on ahead of them.
+export function drawFlagIce(ctx, I, fy, t) {
+  const blink = I.locked && Math.floor(t * 16) % 2;
+  const shape = (grow, from, tip, half) => {
+    ctx.beginPath();
+    for (const ang of I.angles) {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const put2 = (d, w) => [I.x + c * d - s * w, Math.min(fy, I.y + s * d + c * w)];
+      ctx.moveTo(...put2(from - grow, 0));
+      ctx.lineTo(...put2(from + (tip - from) * 0.45, half + grow));
+      ctx.lineTo(...put2(tip + grow * 2, 0));
+      ctx.lineTo(...put2(from + (tip - from) * 0.45, -half - grow));
+      ctx.closePath();
+    }
+    ctx.fill();
+  };
+  const tip = I.r + 2;
+  ctx.fillStyle = '#173a66';
+  shape(0.4, 2, tip, 1.1);
+  ctx.fillStyle = blink ? '#ffd27a' : '#5fb0e8';
+  shape(0, 2, tip, 1.1);
+  ctx.fillStyle = '#ffffff';
+  shape(0, tip * 0.4, tip - 0.5, 0.4);
+  if (!I.locked) return;
+  for (const [grow, col] of [[0.3, 'rgba(20, 32, 46, 0.7)'], [0, blink ? '#ffd27a' : '#ffffff']]) {
+    ctx.fillStyle = col;
+    for (const ang of I.angles) {
+      ctx.save();
+      ctx.translate(I.x, I.y);
+      ctx.rotate(ang);
+      for (let d = tip + 3; d < tip + 18; d += 5) if (I.y + Math.sin(ang) * d < fy - 1) ctx.fillRect(d - grow, -0.35 - grow, 2 + grow * 2, 0.7 + grow * 2);
+      ctx.restore();
+    }
+  }
+}
+
 // The gap in a broadside's next wall: two white dashed lines to be between
 // (they blink just before it's fired).
 export function drawFlagLane(ctx, L, t) {

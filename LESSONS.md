@@ -1088,3 +1088,7 @@ and a recommendation. One design at a time leads to rounds of rejections.
   was hit every time: the lines jumped to the next gap before the last wall had gone
   by, vanished as the last wall was fired, and could point off the screen. None of it
   showed in the pictures. Every marked safe place needs a pilot that trusts it.
+- **"Every attack is warned" isn't enough: can you SEE the warning?** (v0.62.1) White
+  snow spraying on a white snowfield counted as one, and to the owner the ice came
+  "suddenly". A warning needs contrast with its background and should show where the
+  danger will go. When making an attack harder, look at its warning again too.

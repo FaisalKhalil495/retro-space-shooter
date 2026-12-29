@@ -17,7 +17,7 @@ const LIST = {
   escort: { stage: 2, round: ['escort'], at: [0.3, 0.95, 1.6, 2.2, 3.4], you: [24, 70] },
   broadside: { stage: 3, round: ['broadside'], at: [0.3, 1.2, 1.75, 2.05, 2.7], you: [30, 64] },
   hunt: { stage: 2, round: ['search'], at: [0.5, 1.4, 1.9, 2.6], you: [40, 60] },
-  fans: { stage: 1, blades: [6, 6], round: ['plough'], at: [0.5, 0.75, 1.1, 1.5], you: [30, 60] },
+  fans: { stage: 1, blades: [6, 6], round: ['plough'], at: [0.5, 0.9, 1.3, 1.75, 2.3], you: [30, 60] },
   steam: { stage: 3, round: ['steam'], at: [0.5, 1.3, 2.4, 3.6], you: [40, 60] },
   break2: { stage: 1, blades: [6, 6], hit: 0.6, at: [0.05, 0.25, 0.5, 1.0], you: [40, 60] },
   break3: { stage: 2, hit: 0.3, at: [0.05, 0.25, 0.5, 1.0], you: [40, 60] },
