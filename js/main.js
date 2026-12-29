@@ -1,17 +1,18 @@
-import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.64.0';
-import { look, isNew, setLook } from './look.js?v=0.64.0';
-import { readSafeArea, computeLayout } from './layout.js?v=0.64.0';
-import { Controls } from './controls.js?v=0.64.0';
-import { Game } from './game.js?v=0.64.0';
-import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.64.0';
-import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.64.0';
-import { useDetail } from './detail.js?v=0.64.0';
-import { Menu } from './menu.js?v=0.64.0';
-import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.64.0';
-import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.64.0';
-import { Background } from './background.js?v=0.64.0';
-import { LEVELS } from './levels.js?v=0.64.0';
-import { drawCover } from './titleart.js?v=0.64.0';
+import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.65.0';
+import { look, isNew, setLook } from './look.js?v=0.65.0';
+import { readSafeArea, computeLayout } from './layout.js?v=0.65.0';
+import { Controls } from './controls.js?v=0.65.0';
+import { Game } from './game.js?v=0.65.0';
+import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.65.0';
+import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.65.0';
+import { useDetail } from './detail.js?v=0.65.0';
+import { Menu } from './menu.js?v=0.65.0';
+import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.65.0';
+import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.65.0';
+import { Background } from './background.js?v=0.65.0';
+import { LEVELS } from './levels.js?v=0.65.0';
+import { drawCover } from './titleart.js?v=0.65.0';
+import { forgetMenu } from './menuskin.js?v=0.65.0';
 
 const canvas = document.getElementById('screen');
 const ctx = useDetail(canvas.getContext('2d', { alpha: false }));
@@ -82,6 +83,7 @@ const menu = new Menu({
     game.startAt = 0;
     mode = 'play';
     menu.screen = null;
+  forgetMenu();
     controls.releaseAll();
   },
   enterName(name) {
@@ -105,6 +107,7 @@ function startLevel(level, practice, at = 0) {
   fade = 1;
   mode = 'play';
   menu.screen = null;
+  forgetMenu();
   controls.releaseAll();
   lastTime = performance.now();
 }
@@ -149,6 +152,9 @@ function resize() {
   canvas.style.height = h + 'px';
   layout = computeLayout(w, h, readSafeArea());
   controls.setLayout(layout);
+  // (the new look's menus use the whole width of the phone, clear of a camera)
+  const side = Math.min(75, layout.leftZone.w / layout.scale);
+  menu.view = { L: -side, R: VIEW_W + side };
   checkOrientation();
 }
 
@@ -184,12 +190,13 @@ function pause() {
   if (mode !== 'play') return;
   mode = 'paused';
   controls.releaseAll();
-  menu.open('pause');
+  menu.open('pause', { level: game.level.number });
 }
 
 function resume() {
   mode = 'play';
   menu.screen = null;
+  forgetMenu();
   controls.releaseAll();
   lastTime = performance.now();
 }
@@ -351,12 +358,13 @@ function render(dt) {
   // The opening screen and the main menu: each one's painting fills the
   // whole screen (no bezel).
   const coverScreen = mode === 'menu' && (menu.screen === 'splash' || menu.screen === 'title');
+  const wide = menuShown() && menu.wide; // (a menu in the new look: over the whole screen)
   const covered = coverScreen && drawCover(ctx, canvas.width, canvas.height, dt, menu.screen === 'title');
 
   // Screen bezel, like a handheld console.
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const g = L.game;
-  if (!covered) {
+  if (!covered && !(wide && mode === 'menu')) {
     ctx.fillStyle = PAL.bezel;
     roundRect(ctx, g.x - 6, g.y - 6, g.w + 12, g.h + 12, 10);
     ctx.fill();
@@ -371,8 +379,13 @@ function render(dt) {
   ctx.rect(0, 0, VIEW_W, VIEW_H);
   ctx.clip();
   if (mode === 'menu') {
-    if (!covered) menuBg().draw(ctx, snap);
+    if (!covered && !wide) menuBg().draw(ctx, snap);
   } else game.draw(ctx, snap);
+  if (wide) {
+    ctx.restore(); // (no longer kept inside the game screen)
+    ctx.save();
+    menu.over = mode !== 'menu';
+  }
   if (menuShown()) {
     ctx.setTransform(k, 0, 0, k, Math.round(g.x * dpr), Math.round(g.y * dpr));
     menu.draw(ctx);
@@ -381,7 +394,10 @@ function render(dt) {
     // Fading in from dark after changing between the menus and the game.
     ctx.fillStyle = PAL.void;
     ctx.globalAlpha = Math.min(1, fade);
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (wide) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ctx.globalAlpha = 1;
     fade -= dt * 2.5;
   }
@@ -418,7 +434,7 @@ function render(dt) {
   ctx.globalAlpha = 0.7;
   ctx.font = '10px ui-monospace, Menlo, monospace';
   ctx.fillText('v' + VERSION, L.leftZone.x + 8, L.leftZone.y + L.leftZone.h - 8);
-  if (meter) {
+  if (meter && !wide) {
     ctx.fillText(`${meter.fps} fps`, L.leftZone.x + 8, L.leftZone.y + 18);
     ctx.fillText(`late ${meter.late}`, L.leftZone.x + 8, L.leftZone.y + 30);
     ctx.fillText(`worst ${meter.worst} ms`, L.leftZone.x + 8, L.leftZone.y + 42);

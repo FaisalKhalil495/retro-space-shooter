@@ -593,6 +593,139 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// The menus in the new look (v0.65.0), on an Android phone, an iPhone and a
+// tablet, with real taps: every button is on the screen, clear of the others
+// and at least as easy to hit as in today's look; every one does its job; each
+// screen is painted once, not every frame, and let go of while you play.
+{
+  const { errs, out } = { errs: [], out: {} };
+  await Promise.all([['android', 915, 412, 0], ['iphone', 874, 402, 62], ['tablet', 1024, 768, 0]].map(async ([name, w, h, safe]) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.addInitScript(() => localStorage.getItem('emberDrift.save.v1') || localStorage.setItem('emberDrift.save.v1', JSON.stringify({ reached: 3, cleared: 2 })));
+    await page.goto(base + `?look=4&safe=${safe}`);
+    await page.waitForTimeout(900);
+    const bad = [];
+    const check = (ok, what) => ok || bad.push(what);
+    const st = () => page.evaluate(() => ({ mode: window.__ember.mode, screen: window.__ember.menu.screen, level: window.__ember.game.level.number, practice: !!window.__ember.game.practice }));
+    // Where the buttons are, against the screen, each other and today's sizes.
+    const look = (what) => page.evaluate(([what, safe]) => {
+      const m = window.__ember.menu;
+      const L = window.__ember.layout;
+      const B = m.buttons();
+      const old = m.list();
+      const wrong = [];
+      const area = (b, clip) => {
+        const q = b.m ?? 3;
+        let [x0, y0, x1, y1] = [b.x - q, b.y - q, b.x + b.w + q, b.y + b.h + q];
+        if (clip) { x0 = Math.max(x0, -L.game.x / L.scale); y0 = Math.max(y0, -L.game.y / L.scale); }
+        return (x1 - x0) * (y1 - y0);
+      };
+      B.forEach((b, i) => {
+        if (b.kind === 'none') return;
+        const x = L.game.x + b.x * L.scale;
+        const y = L.game.y + b.y * L.scale;
+        if (x < safe || y < 0 || x + b.w * L.scale > innerWidth - safe || y + b.h * L.scale > innerHeight) wrong.push(`${what} ${b.id} off screen`);
+        for (const o of B.slice(i + 1)) if (b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h) wrong.push(`${what} ${b.id} on ${o.id}`);
+        if (b.act && area(b, true) < area(old[i]) * 0.98) wrong.push(`${what} ${b.id} smaller ${area(b, true).toFixed()} < ${area(old[i]).toFixed()}`);
+        // (its middle and its corners hit it)
+        if (b.act) for (const [u, v] of [[0.5, 0.5], [0.03, 0.06], [0.97, 0.06], [0.03, 0.94], [0.97, 0.94]]) if (m.hit(b.x + b.w * u, b.y + b.h * v)?.id !== b.id) wrong.push(`${what} ${b.id} missed at ${u},${v}`);
+      });
+      return wrong;
+    }, [what, safe]);
+    const tap = async (id, wait = 200) => {
+      const at = await page.evaluate((id) => {
+        const b = window.__ember.menu.buttons().find((x) => x.id === id);
+        const L = window.__ember.layout;
+        return b && [L.game.x + (b.x + b.w / 2) * L.scale, L.game.y + (b.y + b.h / 2) * L.scale];
+      }, id);
+      if (!at) return check(false, 'no button ' + id);
+      await page.touchscreen.tap(...at);
+      await page.waitForTimeout(wait);
+    };
+    await tap('go', 400);
+    check((await st()).screen === 'title', 'title');
+    bad.push(...await look('title'));
+    for (const id of ['levels', 'scores', 'options', 'help']) {
+      await tap(id);
+      check((await st()).screen === id, 'opens ' + id);
+      bad.push(...await look(id));
+      // (painted once: nothing new while it just stands there)
+      const made = await page.evaluate(async () => {
+        const v = new URL(document.querySelector('script[type=module]').src).search;
+        const { pictureWatch } = await import('/js/picture.js' + v);
+        // (a screen's picture is wiped before it's painted again)
+        const P = (globalThis.OffscreenCanvasRenderingContext2D || CanvasRenderingContext2D).prototype;
+        const wipe = P.clearRect;
+        let n = 0;
+        pictureWatch.made = () => n++;
+        P.clearRect = function (...a) { n++; return wipe.apply(this, a); };
+        await new Promise((r) => setTimeout(r, 250));
+        P.clearRect = wipe;
+        pictureWatch.made = null;
+        return n;
+      });
+      check(made === 0, `${id} painted again (${made})`);
+      if (id === 'options') {
+        const set = () => page.evaluate(() => JSON.parse(localStorage.getItem('emberDrift.save.v1')).settings);
+        for (const b of ['music+', 'sound-', 'sound-', 'blood', 'effects', 'vibrate']) await tap(b, 120);
+        const s = await set();
+        check(s.music === 5 && s.sound === 2 && s.blood === false && s.effects === 'low' && s.vibrate === false, 'options ' + JSON.stringify(s));
+        await tap('effects', 120);
+      }
+      await tap('back');
+      check((await st()).screen === 'title', 'back from ' + id);
+    }
+    // A locked world doesn't start; a reached one does, as practice.
+    await tap('levels');
+    await tap('lv4');
+    check((await st()).screen === 'levels', 'locked world stays shut');
+    await tap('lv3', 600);
+    let s = await st();
+    check(s.mode === 'play' && s.level === 3 && s.practice, 'world 3 starts');
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await page.waitForTimeout(150);
+    bad.push(...await look('pause'));
+    await tap('options');
+    check((await st()).screen === 'options', 'options from pause');
+    await tap('back');
+    check((await st()).screen === 'pause', 'back to pause');
+    await tap('help');
+    await tap('back');
+    await tap('restart');
+    check((await st()).mode === 'play', 'restart');
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await tap('resume');
+    check((await st()).mode === 'play', 'resume');
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await tap('quit', 500);
+    check((await st()).screen === 'title', 'quit');
+    // Losing with a score: save it under a name, then Continue.
+    await tap('new', 500);
+    await page.evaluate(() => {
+      const g = window.__ember.game;
+      g.score = 5000; g.lives = 1; g.health = 1; g.player.invuln = 0; g.player.entering = 0;
+      g.hurtPlayer(5);
+    });
+    await page.waitForFunction(() => window.__ember.menu.screen === 'gameover' && window.__ember.menu.buttons().length, null, { timeout: 15000 });
+    bad.push(...await look('gameover'));
+    await tap('save');
+    bad.push(...await look('entry'));
+    for (const k of ['keyZ', 'keyO', 'keyE', 'keyX', 'del']) await tap(k, 90);
+    await tap('ok');
+    check(await page.evaluate(() => JSON.parse(localStorage.getItem('emberDrift.save.v1')).scores[0]?.name) === 'ZOE', 'name saved');
+    bad.push(...await look('gameover, saved'));
+    await tap('continue', 400);
+    check((await st()).mode === 'play', 'continue');
+    out[name] = bad;
+    await context.close();
+  }));
+  const ok = Object.keys(out).length === 3 && Object.values(out).every((b) => !b.length) && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the menus in the new look (Android, iPhone, tablet: every button placed, big enough and working, painted once) ${ok ? '' : JSON.stringify(out)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // Saved progress when a new level comes out (v0.31.1): a phone that had
 // cleared the last level before the next one existed has the new level
 // unlocked; one that hadn't stays where it was.

@@ -1,70 +1,43 @@
-// Every menu screen in the new look, on a phone-shaped screen.
-//   node tools/look/menu-sheet.mjs <folder with world1..4.png> <out folder> [width height] [safe]
+// Every menu screen as the game really draws it, on a phone-shaped screen, in
+// one picture.  node tools/look/menu-sheet.mjs <out.png> [width height safe look]
 import { createRequire } from 'node:module';
-import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('/opt/node22/lib/node_modules/playwright');
 const { serve } = await import('../serve.mjs');
-const [dir, out, w = 915, h = 412, safe = 0] = process.argv.slice(2);
+const [out, w = 915, h = 412, safe = 0, look = 4] = process.argv.slice(2);
 const { server, base } = await serve();
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: +w, height: +h } });
+const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 2 });
 p.on('pageerror', (e) => console.log('ERR', e.stack));
-await p.goto(base + '?look=4&level=2');
-await p.waitForTimeout(700);
-const worlds = [1, 2, 3, 4].map((n) => 'data:image/png;base64,' + fs.readFileSync(`${dir}/world${n}.png`).toString('base64'));
-const pics = await p.evaluate(async ({ worlds, w, h, safe }) => {
-  window.__ember.frozen = true;
-  window.__ember.play();
-  window.requestAnimationFrame = () => 0;
-  const ver = new URL(document.querySelector('script[type=module]').src).search;
-  const D = await import('/tools/look/menu-design.js');
-  const { useDetail } = await import('/js/detail.js' + ver);
-  const { cover, titleLogoStacked, drawCover } = await import('/js/titleart.js' + ver);
-  const im = await Promise.all(worlds.map(async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; }));
-  const dpr = 2;
-  const sc = Math.min(h / 144, (w - safe * 2 - 236) / 208);
-  const k = sc * dpr;
-  const mg = (w / sc - 208) / 2; // game pixels either side
-  const v = { L: -mg + safe / sc, R: 208 + mg - safe / sc };
-  // The calm background: the hangar painting, very soft and dark (made small
-  // and stretched back: works on every phone).
-  const soft = document.createElement('canvas');
-  soft.width = 60; soft.height = 28;
-  const sx = soft.getContext('2d');
-  sx.imageSmoothingQuality = 'high';
-  sx.drawImage(cover.menu, 0, 0, 60, 28);
-  const g = window.__ember.game;
-  let s = 5;
-  g.rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  for (let i = 0; i < 26 * 60; i++) { g.player.invuln = 1; g.health = 4; g.update(1 / 60, { dx: 0, dy: Math.sin(i / 40), fire: i % 90 < 50, special: false, tap: false }); if (i % 6 === 0 || i > 1540) { const q = document.createElement('canvas'); q.width = 208; q.height = 144; if (i % 60 === 0) g.draw(useDetail(q.getContext('2d')), Math.round); } }
-  const data = { worlds: im, reached: 3, logo: titleLogoStacked(), best: '184200', list: [['ACE', 184200, 4], ['NOVA', 121050, 3], ['ACE', 90400, 3], ['RIO', 64350, 2], ['NOVA', 31900, 1]] };
-  const shoot = (name) => {
-    const c = document.createElement('canvas');
-    c.width = w * dpr; c.height = h * dpr;
-    const x = useDetail(c.getContext('2d', { alpha: false }));
-    x.fillStyle = '#0b0f1c';
-    x.fillRect(0, 0, c.width, c.height);
-    const over = ['pause', 'gameover', 'entry'].includes(name);
-    if (name === 'title') { cover.alpha = 1; drawCover(x, c.width, c.height, 1, true); }
-    else if (!over) {
-      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      x.drawImage(soft, -20, -20, c.width + 40, c.height + 40);
-      x.fillStyle = 'rgba(8, 11, 24, 0.66)';
-      x.fillRect(0, 0, c.width, c.height);
-    }
-    x.setTransform(k, 0, 0, k, ((w - 208 * sc) / 2) * dpr, ((h - 144 * sc) / 2) * dpr);
-    if (over) {
-      if (name !== 'pause') { g.player.x = -200; g.health = 0; g.lives = 0; }
-      x.save(); x.beginPath(); x.rect(0, 0, 208, 144); x.clip(); x.imageSmoothingEnabled = false;
-      g.draw(x, (m) => Math.round(m * k) / k); x.restore();
-      x.fillStyle = 'rgba(8, 11, 22, 0.62)';
-      x.fillRect(-mg, 0, 208 + mg * 2, 144);
-    }
-    D[name](x, v, data);
-    return c.toDataURL();
-  };
-  return ['title', 'levels', 'scores', 'options', 'help', 'pause', 'gameover', 'entry'].map((n) => [n, shoot(n)]);
-}, { worlds, w: +w, h: +h, safe: +safe });
-for (const [n, u] of pics) fs.writeFileSync(`${out}/${n}.png`, Buffer.from(u.split(',')[1], 'base64'));
+await p.addInitScript(() => localStorage.setItem('emberDrift.save.v1', JSON.stringify({
+  reached: 3, cleared: 2, lastName: 'NOVA',
+  scores: [['ACE', 184200, 4], ['NOVA', 121050, 3], ['BRAMBLES', 90400, 3], ['RIO', 64350, 2], ['NOVA', 31900, 1]].map(([name, score, level]) => ({ name, score, level })),
+})));
+await p.goto(base + `?look=${look}&level=2&safe=${safe}`);
+await p.waitForTimeout(1200);
+const shots = [];
+const shot = async (name, wait = 250) => { await p.waitForTimeout(wait); shots.push([name, (await p.screenshot()).toString('base64')]); };
+const open = (s, info) => p.evaluate(([s, info]) => window.__ember.menu.open(s, info), [s, info]);
+await shot('test start');
+for (const s of ['title', 'levels', 'scores', 'options', 'help']) { await open(s); await shot(s); }
+await open('scores', { place: 2 });
+await shot('scores: just saved', 400);
+await p.evaluate(() => { const m = window.__ember.menu; m.open('levels'); m.pressed = 'lv2'; });
+await shot('levels: a finger on level 2');
+await p.evaluate(() => window.__ember.play());
+await p.waitForTimeout(3500);
+await p.evaluate(() => window.dispatchEvent(new Event('blur')));
+await shot('pause');
+await open('options');
+await shot('options from pause');
+await open('gameover', { level: 2, score: 64350, quip: 'THE MOON KEEPS ITS DEAD', newBest: true, boss: true, place: -1 });
+await shot('game over, a high score', 1200);
+await open('entry', { after: 'gameover' });
+await shot('entry');
+await open('gameover', { newBest: false, place: 3 });
+await shot('game over, saved');
+const q = await b.newPage({ viewport: { width: 1900, height: 100 } });
+await q.setContent(`<body style="margin:0;padding:10px;background:#05070e;color:#f3e2c0;font:600 22px sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:10px">${shots.map(([n, u]) => `<div>${n}<img style="width:100%;display:block" src="data:image/png;base64,${u}"></div>`).join('')}`);
+await q.waitForTimeout(500);
+await q.screenshot({ path: out, fullPage: true });
 await b.close();
 server.close();

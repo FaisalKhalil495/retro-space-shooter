@@ -1,16 +1,17 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.64.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.64.0';
-import { FINE, detailCanvas } from './detail.js?v=0.64.0';
-import { fillDisc } from './util.js?v=0.64.0';
-import { SPRITES } from './sprites.js?v=0.64.0';
-import { drawOrb } from './powerups.js?v=0.64.0';
-import { drawCapsule } from './weapons.js?v=0.64.0';
-import { LEVELS } from './levels.js?v=0.64.0';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.64.0';
-import { save, TOP, bestScore } from './save.js?v=0.64.0';
-import { isNew, look } from './look.js?v=0.64.0';
-import { whiteFrontArt } from './whitefront.js?v=0.64.0';
-import { fortArt, drawStill } from './fortress.js?v=0.64.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.65.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.65.0';
+import { FINE, detailCanvas } from './detail.js?v=0.65.0';
+import { fillDisc } from './util.js?v=0.65.0';
+import { SPRITES } from './sprites.js?v=0.65.0';
+import { drawOrb } from './powerups.js?v=0.65.0';
+import { drawCapsule } from './weapons.js?v=0.65.0';
+import { LEVELS } from './levels.js?v=0.65.0';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.65.0';
+import { save, TOP, bestScore } from './save.js?v=0.65.0';
+import { isNew, look } from './look.js?v=0.65.0';
+import { whiteFrontArt } from './whitefront.js?v=0.65.0';
+import { fortArt, drawStill } from './fortress.js?v=0.65.0';
+import { place, drawMenu, drawNewButton, SKINNED } from './menuskin.js?v=0.65.0';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"
@@ -38,6 +39,12 @@ export class Menu {
     this.pressed = null;
     this.entry = null; // the name being typed for the high-score table
     this.info = {}; // what the current screen shows (score, level...)
+    // (the new look, menuskin.js: how far left and right of the game screen a
+    // menu may reach, and whether the game shows behind it; set by main.js)
+    this.view = { L: 0, R: VIEW_W };
+    this.over = false;
+    this.bosses = BOSS_NAMES;
+    this.soon = COMING_SOON;
   }
 
   open(screen, info = {}) {
@@ -60,8 +67,19 @@ export class Menu {
     this.t += dt;
   }
 
+  // Is this screen drawn in the new look, over the whole width of the phone?
+  get wide() {
+    return isNew() && SKINNED.has(this.screen);
+  }
+
   // ---- buttons ----
   buttons() {
+    const B = this.list();
+    return this.wide ? place(this, B) : B;
+  }
+
+  // Which buttons this screen has, what each does, and its place in today's look.
+  list() {
     const h = this.hooks;
     const s = this.screen;
     const B = [];
@@ -167,11 +185,11 @@ export class Menu {
   // A finger touched / lifted at (gx, gy) in game pixels. Buttons count a
   // little past their edges, so near-misses still work.
   hit(gx, gy) {
-    const m = 3;
     let best = null;
     let bestD = Infinity;
     for (const b of this.buttons()) {
       if (!b.act) continue;
+      const m = b.m ?? 3;
       if (gx < b.x - m || gx > b.x + b.w + m || gy < b.y - m || gy > b.y + b.h + m) continue;
       const d = Math.abs(gx - (b.x + b.w / 2)) / b.w + Math.abs(gy - (b.y + b.h / 2)) / b.h;
       if (d < bestD) {
@@ -202,6 +220,7 @@ export class Menu {
   // ---- drawing ----
   // (The game's own scene, if any, is already drawn underneath.)
   draw(ctx) {
+    if (this.wide) return drawMenu(ctx, this);
     const s = this.screen;
     if (s === 'pause' || s === 'gameover' || s === 'entry' || ((s === 'options' || s === 'help') && this.back === 'pause')) {
       ctx.fillStyle = 'rgba(11, 15, 28, 0.84)';
@@ -223,7 +242,7 @@ export class Menu {
       if (Math.floor(this.t * 2.5) % 2 === 0) drawTextCentered(ctx, 'TAP TO START', 104, 86, PAL.amberLight);
     }
     const glass = s === 'title' && !!cover.menu; // (see-through buttons over the painting)
-    for (const b of this.buttons()) drawButton(ctx, b, b.id === this.pressed, glass);
+    for (const b of this.buttons()) (isNew() ? drawNewButton : drawButton)(ctx, b, b.id === this.pressed, glass);
   }
 
   drawTitle(ctx) {
