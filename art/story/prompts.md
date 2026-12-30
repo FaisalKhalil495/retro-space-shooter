@@ -35,3 +35,29 @@ Now make the six villains of the same game, in exactly the same painted style, l
 6. Bram, the Scrap King: a Black man, 38, once handsome, now wild-eyed and exhausted. Tangled hair and beard. Rusty metal plates cover half of his face, with one glowing red lens for an eye, cables running to his shoulder, armour made of ship wreckage.
 
 No text, no letters, no names, no logos. Do not copy anyone from a film, a game or real life. Wide landscape picture.
+
+**Result:** `villains-gemini.jpg` and `villains-chatgpt.jpg`. My pick: **Gemini's** again (the
+same hand as the heroes, they look at you, clear at radio size). They face right; the game
+mirrors them, so they face our side. To put right when each is made alone: Crane's amber
+crystals and Grice's gold tooth are missing.
+
+## 3. Each one alone, with expressions (the same Gemini chat)
+
+One picture a person, six faces in two rows of three, always in this order: calm, happy,
+angry, shocked, sad, determined. Our side first (mission 1 needs all five), Drift as the trial.
+
+### Drift
+
+Now take only Jonah, the first of the five heroes, exactly as you painted him: the same face, hair, scar, headset, jacket, painted style and light. Make one wide picture showing him six times, in two rows of three. In all six he has the same pose, the same size and is turned the same way, head and shoulders, with only his expression changing. Leave clear space between them and keep the whole head inside the picture. Plain dark navy background, no frames, no dividing lines.
+
+Top row, left to right:
+1. Calm: tired, listening, mouth closed.
+2. Happy: a warm, crooked half smile.
+3. Angry: brows down, teeth showing, shouting.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, mouth open.
+5. Sad: eyes looking down, brows raised in the middle.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
