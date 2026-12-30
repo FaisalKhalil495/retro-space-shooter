@@ -132,3 +132,19 @@ Make the expressions strong and clear, so they can be told apart even when the p
 
 **Result:** `faces/magpie.jpg`, `faces/stroud.jpg`, `faces/pell.jpg`, `faces/minnow.jpg`, all four right first
 time and lined up like Drift's. `tools/look/cut-faces.py` cuts all thirty out of the background.
+
+### Grice (level 2; the villains' line-up left out his gold tooth)
+
+Now the same thing for Grice, the pirate king, the second of the six villains, exactly as you painted him: the same face, black waxed moustache curled up at the ends, pointed goatee, red patterned headscarf, long dark hair, gold hoop earring, sand-coloured coat with brass buttons. One change: he has one gold tooth, which shows whenever his teeth show. Make it just like the picture of Jonah's six faces: the same painted style, light and size, two rows of three, the same pose every time and turned the same way, with only his expression changing, plain dark navy background, no dividing lines, whole head and headscarf inside the picture. He is vain, theatrical and funny, but he carries a real sorrow.
+
+Top row, left to right:
+1. Calm: smug, one eyebrow raised, a small closed-mouth smile.
+2. Happy: a big charming showman's grin, gold tooth shining.
+3. Angry: outraged, brows down, mouth wide open, shouting.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, eyebrows high, mouth open.
+5. Sad: all the showing off gone, tired, eyes looking down.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
