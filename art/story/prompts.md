@@ -173,3 +173,5 @@ Bottom row, left to right:
 6. Determined: eyes narrowed, jaw set, looking straight at us.
 
 Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+**Result:** `faces/grice.jpg`, first time (no bottle caps: the picture stops above his chest).

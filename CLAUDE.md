@@ -44,7 +44,12 @@ finishes the line, the next goes on; SKIP) before mission 1, once: Continue and 
 New Game and the test link do, practice never; **the radio**, 5 calls in quiet moments, each once a run;
 **Rockjaw's joke** (he waits about 7 s for it before his first attack, once a run); **the talk after**, with
 your ship's three notes and amber light, then level 2. Options: RADIO on/off. The level plays exactly the
-same with it on or off (a test). Next: levels 2-4 the same way (Grice's faces first). (The radio's strip and the "SPREAD SHOT" messages want the same place: they go below it.) Steps: the characters' faces and a sample
+same with it on or off (a test). Next: levels 2-4 the same way.
+**Grice's look changed**: Gemini refused the first (headscarf, goatee: too close to a film pirate); now combed-back
+silver-black hair, a big waxed moustache, a sand coat, a red neck scarf (`faces/grice.jpg`; done). **Mission 2's
+storyboard shown, waiting for the owner's OK**; its lines and code are drafted in `art/story/mission2-draft.patch`
+(villains talk in the same place as our side, on the left, in red, not mirrored; the talk after happens on the
+moon, over the level's own background). (The radio's strip and the "SPREAD SHOT" messages want the same place: they go below it.) Steps: the characters' faces and a sample
 conversation (a picture first) -> conversations built into levels 1-4 -> level 5.
 
 ## Out of scope (agreed)
