@@ -267,7 +267,9 @@ export function menuBadge() {
 // whole phone screen, darkened a little where the lettering sits. Loaded
 // as the game opens; until one is ready its screen shows the squadron
 // badge instead.
-export const cover = { canvas: null, menu: null, alpha: 0 };
+// at: where the last one drawn sits on the screen (its top-left corner and
+// scale, in the screen's own pixels).
+export const cover = { canvas: null, menu: null, alpha: 0, at: { x: 0, y: 0, s: 1 } };
 // Loads a painting into a canvas, shaded towards the top-left corner
 // (w, h: how far across and down the shade reaches, as fractions).
 function loadPainting(src, w, h, dark, done) {
@@ -287,7 +289,8 @@ function loadPainting(src, w, h, dark, done) {
     done(c);
   }, () => {}); // (no painting: the badge stays)
 }
-loadPainting('img/title-cover.jpg?v=0.65.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
+// (the new look's: the same painting with the Corsair in it, the owner's pick)
+loadPainting(isNew() ? 'img/title-cover2.jpg?v=0.65.0' : 'img/title-cover.jpg?v=0.65.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
 loadPainting('img/menu-cover.jpg?v=0.65.0', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
 
 // Draws a painting over the whole screen (device pixels), cropped to fit
@@ -304,7 +307,10 @@ export function drawCover(ctx, w, h, dt, menu = false) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = true; // (a painting, not pixel art)
   ctx.globalAlpha = cover.alpha;
-  ctx.drawImage(c, (w - dw) * (menu ? 0.15 : 0.62), (h - dh) * 0.4, dw, dh);
+  // (the Corsair's cover sits a little higher: its lower wing reaches further down)
+  const corsair = isNew() && !menu;
+  cover.at = { x: (w - dw) * (menu ? 0.15 : corsair ? 0.8 : 0.62), y: (h - dh) * (corsair ? 0.68 : 0.4), s };
+  ctx.drawImage(c, cover.at.x, cover.at.y, dw, dh);
   ctx.restore();
   return true;
 }

@@ -15,10 +15,10 @@ Place it where the old ship was, at the same size, flying right and slightly til
 
 Do not make it look like an X-wing or any ship from a film. No text, no letters, no logos. Wide landscape picture, 16:9.
 
-## 2. Main menu (the same chat, once the first is right)
+## 2. Main menu (the same chat; attach the hangar painting first, then the finished opening screen)
 
-Now edit this hangar painting in the same way. Replace only the parked spaceship with the same new ship you just painted, the same design in every detail. Keep everything else exactly as it is: the hangar, the lamps, the platform, the crates, the planets, the warships and the dark empty right side.
+Edit the first image (the hangar painting). Replace only the parked spaceship with the dark grey ship from the second image, the same ship in every detail: same body, same curved nose, same amber window, same two wings with one amber band each, same two engines, same small fin, same glowing rods on the wingtips. Keep everything else in the hangar painting exactly as it is: the hangar walls, the lamps, the platform, the crates, the planets, the warships, the dark empty right side, the colours and the painted style.
 
-It is parked on the platform where the old ship was, at the same size, nose pointing right, seen from the side and slightly from behind and above, like the top right view in the ship picture. It stands on three short landing legs with skids or wheels. Its two engines glow softly orange, as if warming up. Paint it realistically with metal panels, scratches and warm lamp light, so it matches the painting.
+The ship is parked on the platform where the old ship was, at the same size, with its nose pointing right, seen from the side and slightly from behind and above. It stands on three short, strong landing legs that touch the platform, with a soft shadow under it. One engine hangs under each wing, two engines in total. Both glow softly orange as if warming up, with no flames and no trails. Paint it realistically with metal panels, scratches and warm lamp light, so it matches the painting.
 
-No text, no letters, no logos. Wide landscape picture, 16:9.
+Do not make it look like an X-wing or any ship from a film. No text, no letters, no logos. Wide landscape picture, 16:9.

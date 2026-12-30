@@ -1,6 +1,6 @@
 import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.65.0';
 import { drawText, drawTextCentered, textWidth } from './font.js?v=0.65.0';
-import { FINE, detailCanvas } from './detail.js?v=0.65.0';
+import { FINE, detailCanvas, crispOf } from './detail.js?v=0.65.0';
 import { fillDisc } from './util.js?v=0.65.0';
 import { SPRITES } from './sprites.js?v=0.65.0';
 import { drawOrb } from './powerups.js?v=0.65.0';
@@ -285,8 +285,14 @@ export class Menu {
     }
     if (this.t > 0.4 && Math.floor(this.t * 2.2) % 2 === 0) {
       // (on the cover: left of your ship, under its trail)
-      const [x, y] = painted ? [76, 133] : [104, 122];
-      drawTextCentered(ctx, 'TAP TO CONTINUE', x + 0.5, y + 0.5, PAL.ink);
+      let [x, y] = painted ? [76, 133] : [104, 122];
+      if (painted && isNew()) {
+        // (just under the Corsair's lower engine trail, wherever the painting sits)
+        const m = crispOf(ctx);
+        x = (cover.at.x + 700 * cover.at.s - m.e) / m.a;
+        y = Math.min(VIEW_H - 7, (cover.at.y + 806 * cover.at.s - m.f) / m.a);
+      }
+      drawTextCentered(ctx, 'TAP TO CONTINUE', x + 0.5, y + 0.5, PAL.ink, 1, painted && isNew() ? 2.1 : 1); // (a dark edge all round: rocks behind it)
       drawTextCentered(ctx, 'TAP TO CONTINUE', x, y, PAL.amberLight);
     }
   }
