@@ -1,38 +1,39 @@
-import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.67.0';
-import { SPRITES } from './sprites.js?v=0.67.0';
-import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.67.0';
-import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.67.0';
-import { Background } from './background.js?v=0.67.0';
-import { wolfBulletSteps } from './wolfbullets.js?v=0.67.0';
-import { forgetFlagship } from './flagship.js?v=0.67.0';
-import { iron, loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.67.0';
-import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.67.0';
-import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.67.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.67.0';
-import { buzz, HAPTIC } from './feedback.js?v=0.67.0';
-import { sfx } from './audio.js?v=0.67.0';
-import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.67.0';
-import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.67.0';
-import { stamp, forgetStamps } from './stamp.js?v=0.67.0';
-import { paintAhead } from './ahead.js?v=0.67.0';
-import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.67.0';
-import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.67.0';
-import { Blasts } from './blasts.js?v=0.67.0';
-import { Speech } from './speech.js?v=0.67.0';
-import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.67.0';
-import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.67.0';
-import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.67.0';
-import { look, isNew } from './look.js?v=0.67.0';
-import { Fx, SHARDS, warmFx } from './fx.js?v=0.67.0';
-import { forgetDevices } from './canyon2.js?v=0.67.0';
-import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.67.0';
-import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.67.0';
-import { drawCrawlerShot } from './crawlergear.js?v=0.67.0';
-import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.67.0';
-import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.67.0';
-import { drawSpear } from './furnaceeye.js?v=0.67.0';
-import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.67.0';
-import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.67.0';
+import { VIEW_W, VIEW_H, HUD_H, PAL, PLAYER } from './config.js?v=0.68.0';
+import { SPRITES } from './sprites.js?v=0.68.0';
+import { ENEMY_TYPES, SHELL_TIME, RIME_SHELL, meltwater } from './enemies.js?v=0.68.0';
+import { LEVELS, LevelRunner, bossOf } from './levels.js?v=0.68.0';
+import { Background } from './background.js?v=0.68.0';
+import { wolfBulletSteps } from './wolfbullets.js?v=0.68.0';
+import { forgetFlagship } from './flagship.js?v=0.68.0';
+import { iron, loadIron, forgetIron, ironDeath } from './ironwolves.js?v=0.68.0';
+import { WOLF_SHOT_KINDS, drawWolfShot } from './wolves.js?v=0.68.0';
+import { Weapons, SPECIALS, drawCapsule, pickupInfo } from './weapons.js?v=0.68.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.68.0';
+import { buzz, HAPTIC } from './feedback.js?v=0.68.0';
+import { sfx } from './audio.js?v=0.68.0';
+import { clamp, rectsOverlap, fillDisc } from './util.js?v=0.68.0';
+import { FINE, snapFine, fillCrisp, crispOf, detailCanvas } from './detail.js?v=0.68.0';
+import { stamp, forgetStamps } from './stamp.js?v=0.68.0';
+import { paintAhead } from './ahead.js?v=0.68.0';
+import { CRYSTAL_BITS, splinterArt } from './ice.js?v=0.68.0';
+import { Gore, FLESH, METAL, ROCK, GLASS } from './gore.js?v=0.68.0';
+import { Blasts } from './blasts.js?v=0.68.0';
+import { Speech } from './speech.js?v=0.68.0';
+import { Radio } from './radio.js?v=0.68.0';
+import { Terrain, ROCK_CLEARANCE, ICE_COLORS } from './terrain.js?v=0.68.0';
+import { startMusic, stopMusic, preloadMusic } from './music.js?v=0.68.0';
+import { PowerUps, POWERUPS, drawOrb, randomPowerup } from './powerups.js?v=0.68.0';
+import { look, isNew } from './look.js?v=0.68.0';
+import { Fx, SHARDS, warmFx } from './fx.js?v=0.68.0';
+import { forgetDevices } from './canyon2.js?v=0.68.0';
+import { art, wreckArt, forgetModels, hasModel, hasWreck, warm, playerEngines, playerAt, lifeShip, LEVEL_MODELS } from './models.js?v=0.68.0';
+import { paintRockjaw, rockjawReady, forgetRockjaw } from './rockjawart.js?v=0.68.0';
+import { drawCrawlerShot } from './crawlergear.js?v=0.68.0';
+import { bulletArt, drawBullet, BULLET_LIGHT, RUST_KEY, RUST_LIGHT, drawRustBullet, drawRustShell, drawMortarRing } from './bullets.js?v=0.68.0';
+import { frostBullets, frostBulletSteps, drawFrostBullet, FROST_LIGHT } from './frostbullets.js?v=0.68.0';
+import { drawSpear } from './furnaceeye.js?v=0.68.0';
+import { gearArt, ORB_LIGHT, CAP_LIGHT } from './gear.js?v=0.68.0';
+import { drawScoreBar, drawSpecialSlot, drawBossBar, drawToast, drawPopup, drawBanner, drawWarning, drawTitleCard, drawClear } from './hud.js?v=0.68.0';
 
 const DIAG = Math.SQRT1_2;
 const SPARK_COLORS = [PAL.amberLight, PAL.amber, PAL.amberSoft, PAL.red, PAL.cream];
@@ -141,6 +142,7 @@ export class Game {
     this.blasts.blast = (x, y, size) => (isNew() ? this.fx.explode(x, y, size, { shards: null }) : oldBlast(x, y, size));
     this.blasts.dust = (x, y, size) => (isNew() ? this.fx.dust(x, y, size) : oldDust(x, y, size));
     this.speech = new Speech();
+    this.radio = new Radio(this); // (the story's calls while you fly: the new look)
     // Where a speech bubble's tail points (a boss's mouth, or wherever its
     // voice comes from). Made once, used every frame.
     this.voicePointOf = (e) => (e.T.voicePoint ? e.T.voicePoint(e) : this.aimPoint(e));
@@ -213,6 +215,7 @@ export class Game {
     this.gore.reset();
     this.blasts.reset();
     this.speech.reset();
+    this.radio.reset();
     startMusic(this.level.music); // the level's theme (a restart keeps it playing)
     // The scenery stands on the same ground line as the solid terrain.
     this.bg = new Background(this.rand, { ...this.level.background, floor: this.level.floor || 0 });
@@ -310,6 +313,7 @@ export class Game {
   // Something a character says, in a comic-book speech bubble beside them.
   say(speaker, text, style = 'talk', dur) {
     this.speech.say(speaker, text, style, dur);
+    if (speaker.T.boss && speaker.mode === 'taunt') this.radio.bossSpoke(); // (your side has something to say about that)
   }
 
   // Is this character's speech bubble still up?
@@ -320,8 +324,9 @@ export class Game {
   // Shared rule for every boss: it may not start an attack while it's
   // talking (owner, v0.10.4 — bubbles mid-fight were distracting). A boss
   // checks this before starting any attack, and before leaving a pause.
+  // (Nor while the radio talks about its opening taunt: the story, v0.68.0.)
   bossMayAttack(e) {
-    return !this.isSpeaking(e);
+    return !this.isSpeaking(e) && !this.radio.holds;
   }
 
   // Breaking a boss into its next stage: a score bonus, and two bonus items
@@ -750,6 +755,7 @@ export class Game {
     this.gore.update(dt);
     this.blasts.update(dt);
     this.speech.update(dt);
+    this.radio.update(dt);
 
     if (this.state === 'gameover') {
       this.stateTimer += dt;
@@ -1371,6 +1377,7 @@ export class Game {
   // level 1 for a fresh run.
   nextLevel() {
     this.startAt = 0;
+    this.radio.newRun();
     if (this.levelIndex + 1 < LEVELS.length) {
       const carry = { score: this.score, lives: this.lives, weapon: this.weapons.kind, ammo: this.weapons.ammo };
       this.levelIndex++;
@@ -1552,6 +1559,7 @@ export class Game {
 
     // Speech bubbles go under pickups, enemies, rocks and bullets, so a
     // bubble can never hide anything that matters.
+    this.radio.draw(ctx);
     this.speech.draw(ctx, snap, this.voicePointOf);
 
     for (const pk of this.pickups) {
@@ -1957,7 +1965,7 @@ export class Game {
     if (this.state !== 'clear') drawSpecialSlot(ctx, { k, kind: W.kind, ammo: W.ammo, max: W.kind ? SPECIALS[W.kind].max : 0, time: this.time });
     const boss = this.boss;
     if (boss && this.bossOnScreen()) drawBossBar(ctx, { name: boss.T.name, frac: Math.max(0, boss.hp) / boss.maxHp, trail: this.hud.trail, flash: boss.flash > 0, time: this.time, notches: boss.stagesAt });
-    if (this.toast) drawToast(ctx, this.toast.text, 1.4 - this.toast.t, 1.4, this.toast.bad);
+    if (this.toast) drawToast(ctx, this.toast.text, 1.4 - this.toast.t, 1.4, this.toast.bad, this.radio.bottom);
     if (this.banner) drawBanner(ctx, this.level.number, this.level.name, this.banner.t);
     if (this.warning) drawWarning(ctx, ENEMY_TYPES[bossOf(this.level)].name, this.warning.t, this.time);
     if (this.title) drawTitleCard(ctx, this.title.T.name, this.title.T.title, this.title.t, TITLE_TIME);

@@ -37,7 +37,14 @@ chat. The six villains the same way (`villains-gemini.jpg`; they face right, so 
 them). Then each person alone with six faces (calm, happy, angry, shocked, sad, determined).
 **Our five are done** (`art/story/faces/*.jpg`; cut out by `tools/look/cut-faces.py`; ten beats of
 mission 1 with them in the real game: `tools/look/story-sheet.mjs`); the villains' six faces come with
-their levels. (When building the radio: its strip and the "SPREAD SHOT" messages want the same place.) Steps: the characters' faces and a sample
+their levels.
+**Level 1's story is built (v0.68.0, new look only; owner approved the storyboard; owner testing)**: the
+**briefing** (hangar; you on the right, the speaker on the left, the one talking lit; words type out; a tap
+finishes the line, the next goes on; SKIP) before mission 1, once: Continue and Restart never tell it again,
+New Game and the test link do, practice never; **the radio**, 5 calls in quiet moments, each once a run;
+**Rockjaw's joke** (he waits about 7 s for it before his first attack, once a run); **the talk after**, with
+your ship's three notes and amber light, then level 2. Options: RADIO on/off. The level plays exactly the
+same with it on or off (a test). Next: levels 2-4 the same way (Grice's faces first). (The radio's strip and the "SPREAD SHOT" messages want the same place: they go below it.) Steps: the characters' faces and a sample
 conversation (a picture first) -> conversations built into levels 1-4 -> level 5.
 
 ## Out of scope (agreed)
@@ -1109,7 +1116,7 @@ and 5 shown as coming soon. Menus approved from a picture sheet.)
   Levels, High Scores, Options, How to Play — and on the left the title
   with your best score under it (over its own painting since v0.35.0; the
   small badge before, and still while the painting loads). **Options**: music and sound volume
-  (0–5, 4 is normal), vibration on/off (Android; "not supported" on
+  (0–5, 4 is normal), the radio on/off (new look, v0.68.0), vibration on/off (Android; "not supported" on
   iPhone), blood on/off, and in the new look **Effects: High / Low**
   (v0.38.9; saved; Low: half the pieces in blasts and of your ship's
   smoke, faint lights left out; the game plays the same; measured on a
@@ -1859,6 +1866,13 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   side, from `tools/look/bake-worlds.mjs <folder>` (then joined and saved as a JPEG:
   `ffmpeg -i <folder>/world%d.png -vf tile=5x1 ...`; a new level adds its own).
   `tools/look/menu-sheet.mjs <out.png> [w h safe look]`: every screen as it's drawn.
+- `js/story.js` — (v0.68.0) every word of the story in the game: `CAST`, `MOODS`, `STORY[level]` (`brief`,
+  `radio` calls with `at` / `by` seconds, `boss.arrive` / `boss.taunt`, `after`). A new level's story goes
+  here and nowhere else. `js/talk.js`: a conversation in the hangar (`Talk`; menu screen 'talk', opened by
+  main.js `brief` / `openTalk`). `js/radio.js`: the calls (`Game.radio`): `quiet()` finds the moment, `holds`
+  makes a boss wait, `draw` the words (under enemies), `drawFace` the face in the left margin (main.js).
+  `js/faces.js`: the people, `img/face-<name>.webp` (made by `tools/look/cut-faces.py`, then
+  `tools/look/pack-faces.py`; `--turn` for villains). audio.js: `sfx.talk(who)` (`VOICES`), `radioClick`, `hum`.
 - `js/change.js` — (v0.67.0) smooth changes between screens in the new look: main.js
   sees that the screen or the game's mode is not the one last drawn, `beginChange` keeps
   a copy of the canvas, `drawChange` melts it away on top. `change`: on, dip (through the
@@ -2293,6 +2307,10 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   time, no frame does more than 45% of it (it fails with the melting switched off), each
   ends, a quick second tap works, a level starts only once the menu has gone, today's
   look has none.
+- The smoke test's "the story" check (v0.68.0): real taps through the briefing, SKIP, told once, New Game tells
+  it again; every line fits and has its letters and face; a whole level with the radio on and off is the same
+  game; Rockjaw waits for the joke once (fails if he doesn't wait or it's repeated); the talk after leads into
+  level 2 with your score; nothing of it in today's look.
 - The smoke test's "paintings" check (v0.66.0): in both looks each screen loads its own
   painting (one that failed to load would quietly show the old badge), and the parked
   ship's nose stays clear of the menu's buttons on phones.

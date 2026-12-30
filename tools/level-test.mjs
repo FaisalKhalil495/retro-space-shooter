@@ -206,6 +206,7 @@ const level2 = await page.evaluate(() => {
   const g = window.__ember.game;
   g.stateTimer = 4;
   g.update(1 / 120, { dx: 0, dy: 0, fire: false, special: false, tap: true });
+  if (window.__ember.menu.screen === 'talk') window.__ember.menu.info.talk.end(); // (the new look: the talk after the mission)
   const log = window.__log;
   log.collected = [];
   log.types = [];
@@ -225,6 +226,7 @@ const level3 = await page.evaluate(() => {
   const g = window.__ember.game;
   g.stateTimer = 4;
   g.update(1 / 120, { dx: 0, dy: 0, fire: false, special: false, tap: true });
+  if (window.__ember.menu.screen === 'talk') window.__ember.menu.info.talk.end(); // (the new look: the talk after the mission)
   const log = window.__log;
   log.collected = [];
   log.types = [];
@@ -245,6 +247,7 @@ const level4 = await page.evaluate(() => {
   const g = window.__ember.game;
   g.stateTimer = 4;
   g.update(1 / 120, { dx: 0, dy: 0, fire: false, special: false, tap: true });
+  if (window.__ember.menu.screen === 'talk') window.__ember.menu.info.talk.end(); // (the new look: the talk after the mission)
   const log = window.__log;
   log.collected = [];
   log.types = [];

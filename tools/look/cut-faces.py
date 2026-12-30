@@ -45,6 +45,13 @@ def cut(cell):
     for _ in range(3): near = grow(near)
     al = np.ones((h, w)); al[near] = np.clip((d[near] - 7) / 26, 0, 1); al[f] = np.clip((d[f] - 7) / 26, 0, 1)
     c = (a - (1 - al[..., None]) * bg) / np.maximum(al[..., None], 0.08)
+    # (specks not joined to the person go)
+    solid = al > 0.12; one = np.zeros_like(solid); one[h // 2, w // 2] = True; one &= solid
+    while True:
+        g = grow(one) & solid
+        if (g == one).all(): break
+        one = g
+    keep = grow(grow(one)); al[~keep] = 0
     return np.dstack([np.clip(c, 0, 255), al * 255]).round().astype(np.uint8)
 os.makedirs(out, exist_ok=True)
 for n in names:
@@ -58,7 +65,8 @@ for n in names:
         best = (0, 0)
         if m != 'calm':
             g = np.pad(np.asarray(Image.fromarray(q).convert('L')).astype(float), 60); err = 1e18
-            yy, xx = np.where(q[..., 3] > 127); gx, gy = xx.min() - x0, yy.min() - y0
+            solid = q[..., 3] > 127 # (its box, leaving out stray specks)
+            gx = np.where(solid.sum(axis=0) > 6)[0].min() - x0; gy = np.where(solid.sum(axis=1) > 6)[0].min() - y0
             for dy in range(gy - 6, gy + 7):
                 for dx in range(gx - 8, gx + 9):
                     X, Y = x0 + dx + 60, y0 + 200 + dy + 60

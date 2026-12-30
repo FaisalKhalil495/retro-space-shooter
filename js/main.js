@@ -1,19 +1,23 @@
-import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.67.0';
-import { look, isNew, setLook } from './look.js?v=0.67.0';
-import { readSafeArea, computeLayout } from './layout.js?v=0.67.0';
-import { Controls } from './controls.js?v=0.67.0';
-import { Game } from './game.js?v=0.67.0';
-import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.67.0';
-import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.67.0';
-import { useDetail } from './detail.js?v=0.67.0';
-import { Menu } from './menu.js?v=0.67.0';
-import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.67.0';
-import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.67.0';
-import { Background } from './background.js?v=0.67.0';
-import { LEVELS } from './levels.js?v=0.67.0';
-import { drawCover } from './titleart.js?v=0.67.0';
-import { change, beginChange, drawChange } from './change.js?v=0.67.0';
-import { forgetMenu } from './menuskin.js?v=0.67.0';
+import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.68.0';
+import { look, isNew, setLook } from './look.js?v=0.68.0';
+import { readSafeArea, computeLayout } from './layout.js?v=0.68.0';
+import { Controls } from './controls.js?v=0.68.0';
+import { Game } from './game.js?v=0.68.0';
+import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.68.0';
+import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.68.0';
+import { useDetail } from './detail.js?v=0.68.0';
+import { Menu } from './menu.js?v=0.68.0';
+import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.68.0';
+import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.68.0';
+import { Background } from './background.js?v=0.68.0';
+import { LEVELS } from './levels.js?v=0.68.0';
+import { drawCover } from './titleart.js?v=0.68.0';
+import { change, beginChange, drawChange } from './change.js?v=0.68.0';
+import { forgetMenu } from './menuskin.js?v=0.68.0';
+import { STORY } from './story.js?v=0.68.0';
+import { Talk } from './talk.js?v=0.68.0';
+import { loadFaces } from './faces.js?v=0.68.0';
+import { paintAhead } from './ahead.js?v=0.68.0';
 
 const canvas = document.getElementById('screen');
 const ctx = useDetail(canvas.getContext('2d', { alpha: false }));
@@ -56,8 +60,9 @@ applySettings();
 
 const menu = new Menu({
   canVibrate,
-  play: (level, practice) => startLevel(level, practice),
-  quickStart: () => startLevel(urlLevel, false, startAt),
+  // (fresh: New Game, which tells the story from the start again)
+  play: (level, practice, fresh) => (practice || !brief(level, fresh) ? startLevel(level, practice) : null),
+  quickStart: () => (startAt || !brief(urlLevel, true) ? startLevel(urlLevel, false, startAt) : null),
   // The opening screen's tap: on to the main menu (and full screen, which
   // a phone only allows straight after a tap).
   toMenu() {
@@ -100,8 +105,31 @@ const menu = new Menu({
   },
 });
 menu.open(testStart ? 'quick' : 'splash', { level: urlLevel });
+if (isNew()) loadFaces(); // (the story's people, ready before the first briefing)
+
+// The story (the new look): the briefing before a mission, unless you've
+// seen it (Continue never tells it again), and the talk after it. False:
+// nothing to tell.
+function brief(level, again) {
+  const story = isNew() && STORY[level];
+  if (!story || (!again && save.told.includes(level))) return false;
+  goFullscreen();
+  fade = 0;
+  openTalk(level, story.brief, () => startLevel(level, false));
+  return true;
+}
+function openTalk(level, lines, done, after = false) {
+  menu.open('talk', { afterMission: after, talk: new Talk(lines, ['MISSION ' + level, LEVELS[level - 1].name], () => {
+    if (!save.told.includes(level)) {
+      save.told.push(level);
+      store();
+    }
+    done();
+  }) });
+}
 
 function startLevel(level, practice, at = 0) {
+  game.radio.newRun();
   game.levelIndex = level - 1;
   game.startAt = at;
   game.practice = practice;
@@ -132,7 +160,20 @@ game.onLevelDone = () => {
     menu.open('levels');
   } else if (game.levelIndex + 1 < LEVELS.length) {
     reachLevel(game.levelIndex + 2, LEVELS.length);
-    game.nextLevel();
+    const story = isNew() && STORY[game.level.number];
+    if (story && story.after) {
+      stopMusic(1.5); // (it's quiet in the hangar)
+      fade = 1;
+      mode = 'menu';
+      openTalk(game.level.number, story.after, () => {
+        fade = 1;
+        mode = 'play';
+        menu.screen = null;
+        controls.releaseAll();
+        game.nextLevel();
+        lastTime = performance.now();
+      }, true);
+    } else game.nextLevel();
   } else {
     save.finished = true; // (the level list now says what's coming)
     save.cleared = Math.max(save.cleared, game.level.number); // (the next level, once it's added, is unlocked)
@@ -342,7 +383,9 @@ function frame(now) {
     stepGame(dt, { ...NO_INPUT });
   } else if (mode === 'menu') {
     menuBg().update(dt); // the stars drift behind the menus
-    if (musicPlaying() !== 'title') startMusic('title'); // (once sound is allowed)
+    const after = menu.screen === 'talk' && menu.info.afterMission; // (the talk after a mission: quiet, and time to paint what's next)
+    if (after) paintAhead(game.level.number + 1, look.k);
+    else if (musicPlaying() !== 'title') startMusic('title'); // (once sound is allowed)
   }
   if (!testFreeze && mode !== 'play') menu.update(dt);
 
@@ -388,6 +431,11 @@ function render(dt) {
   // Game world, scaled up from game pixels.
   const k = L.scale * dpr; // device pixels per game pixel
   const snap = (v) => Math.round(v * k) / k;
+  if (mode !== 'menu' && game.radio.up) {
+    // (whoever is on the radio, in the left margin)
+    ctx.setTransform(k, 0, 0, k, Math.round(g.x * dpr), Math.round(g.y * dpr));
+    game.radio.drawFace(ctx, L.leftZone.w / L.scale);
+  }
   ctx.save();
   ctx.setTransform(k, 0, 0, k, Math.round(g.x * dpr), Math.round(g.y * dpr));
   ctx.beginPath();
@@ -448,9 +496,9 @@ function render(dt) {
   ctx.font = '10px ui-monospace, Menlo, monospace';
   ctx.fillText('v' + VERSION, L.leftZone.x + 8, L.leftZone.y + L.leftZone.h - 8);
   if (meter && !wide) {
-    ctx.fillText(`${meter.fps} fps`, L.leftZone.x + 8, L.leftZone.y + 18);
-    ctx.fillText(`late ${meter.late}`, L.leftZone.x + 8, L.leftZone.y + 30);
-    ctx.fillText(`worst ${meter.worst} ms`, L.leftZone.x + 8, L.leftZone.y + 42);
+    ctx.fillText(`${meter.fps} fps`, L.leftZone.x + 8, L.leftZone.y + L.leftZone.h - 46);
+    ctx.fillText(`late ${meter.late}`, L.leftZone.x + 8, L.leftZone.y + L.leftZone.h - 34);
+    ctx.fillText(`worst ${meter.worst} ms`, L.leftZone.x + 8, L.leftZone.y + L.leftZone.h - 22);
   }
   ctx.globalAlpha = 1;
 

@@ -1156,3 +1156,18 @@ and a recommendation. One design at a time leads to rounds of rejections.
   paintings, cut out and placed by me.
 - **Put a mock-up on the real game screen.** The words were first at the bottom, where they
   collided with the weapon slot and the boss's health bar; no loose picture would show that.
+
+## v0.68.0: level 1's story in the game
+
+- **Pick the painter by trying the pictures in the game**, then stay in the same chat: 30
+  faces came back lined up almost to the pixel, first time, because each prompt said "just
+  like the picture of Jonah's six faces".
+- **Cutting people out of a dark background**: dark clothes vanish into it. Be strict from
+  the shoulders down, line the moods up by the clothes (never by the outline's box: one
+  stray speck cost Drift a shoulder), and look at all of them on a light background.
+- **Words over a level must not change it.** The radio uses none of the game's dice, and a
+  test plays the whole level with it on and off and compares.
+- **A test can lean on something you never meant.** Two menu tests broke only because PLAY
+  now opens the briefing first; the save they start from decides which level that is.
+- **A check that waits in seconds fails on a slow computer.** Count frames instead; and run
+  the old version alongside before blaming the new one.

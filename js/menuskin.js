@@ -1,14 +1,14 @@
-import { PAL } from './config.js?v=0.67.0';
-import { drawText, textWidth } from './font.js?v=0.67.0';
-import { useDetail, crispOf } from './detail.js?v=0.67.0';
-import { newPicture } from './picture.js?v=0.67.0';
-import { softLight } from './fx.js?v=0.67.0';
-import { gearArt } from './gear.js?v=0.67.0';
-import { art } from './models.js?v=0.67.0';
-import { look, isNew } from './look.js?v=0.67.0';
-import { LEVELS } from './levels.js?v=0.67.0';
-import { titleLogoStacked, cover } from './titleart.js?v=0.67.0';
-import { save, bestScore } from './save.js?v=0.67.0';
+import { PAL } from './config.js?v=0.68.0';
+import { drawText, textWidth } from './font.js?v=0.68.0';
+import { useDetail, crispOf } from './detail.js?v=0.68.0';
+import { newPicture } from './picture.js?v=0.68.0';
+import { softLight } from './fx.js?v=0.68.0';
+import { gearArt } from './gear.js?v=0.68.0';
+import { art } from './models.js?v=0.68.0';
+import { look, isNew } from './look.js?v=0.68.0';
+import { LEVELS } from './levels.js?v=0.68.0';
+import { titleLogoStacked, cover } from './titleart.js?v=0.68.0';
+import { save, bestScore } from './save.js?v=0.68.0';
 
 // The menus in the new look (v0.65.0). menu.js still decides which buttons
 // there are and what they do; this file says where they go (`place`) and draws
@@ -34,7 +34,7 @@ let postersReady = false;
 function loadPosters() {
   if (posters) return;
   posters = new Image();
-  posters.src = 'img/worlds.jpg?v=0.67.0';
+  posters.src = 'img/worlds.jpg?v=0.68.0';
   posters.decode().then(() => (postersReady = true), () => {}); // (none: dark cards with their names)
 }
 if (isNew()) loadPosters();
@@ -62,7 +62,7 @@ const mid = (c, s, x, y, col, px = 1, wt = 1) => drawText(c, s, x - textWidth(s,
 const right = (c, s, x, y, col, px = 1) => drawText(c, s, x - textWidth(s, px), y, col, px);
 
 // A box with its top-left and bottom-right corners cut off.
-function cut(c, x, y, w, h, s) {
+export function cut(c, x, y, w, h, s) {
   c.beginPath();
   c.moveTo(x + s, y);
   c.lineTo(x + w, y);
@@ -73,7 +73,7 @@ function cut(c, x, y, w, h, s) {
   c.closePath();
 }
 // Dark glass in a thin metal frame, amber where the light catches it.
-function panel(c, x, y, w, h, { s = 4, a = 0.8, edge = LINE, corner = PAL.amberLight } = {}) {
+export function panel(c, x, y, w, h, { s = 4, a = 0.8, edge = LINE, corner = PAL.amberLight } = {}) {
   cut(c, x - 0.5, y - 0.5, w + 1, h + 1, s);
   c.fillStyle = 'rgba(6, 8, 16, 0.85)';
   c.fill();
@@ -104,7 +104,7 @@ function panel(c, x, y, w, h, { s = 4, a = 0.8, edge = LINE, corner = PAL.amberL
   }
 }
 // kind: 'main' (solid amber), 'plain' (dark glass), 'pressed' (a finger on it), 'off'
-function button(c, x, y, w, h, label, { kind = 'plain', sub = '', px = 1, s = 3, icon = '' } = {}) {
+export function button(c, x, y, w, h, label, { kind = 'plain', sub = '', px = 1, s = 3, icon = '' } = {}) {
   const main = kind === 'main';
   const down = kind === 'pressed';
   if (main) glow(c, x + w / 2, y + h / 2, w * 0.62, h * 1.1, '#e39a4a', 0.28);
@@ -402,6 +402,14 @@ function icon(c, kind, x, y) {
     c.beginPath();
     c.arc(0.6, 0, 4.6, -0.8, 0.8);
     c.stroke();
+  } else if (kind === 'radio') {
+    // (a headset)
+    c.arc(0, 0.4, 3.7, Math.PI, 0);
+    c.moveTo(3.7, 1.6); c.quadraticCurveTo(3.7, 4.2, 0.8, 4.3);
+    c.stroke();
+    c.fillRect(-4.8, 0, 2.2, 3.4);
+    c.fillRect(2.6, 0, 2.2, 3.4);
+    c.fillRect(-0.9, 3.6, 1.9, 1.4);
   } else if (kind === 'vibrate') {
     c.strokeRect(-1.9, -3.8, 3.8, 7.6);
     c.moveTo(-3.6, -2.4); c.lineTo(-3.6, 2.4); c.moveTo(-5, -1.2); c.lineTo(-5, 1.2);
@@ -442,11 +450,11 @@ function scoresLive(c, v, { place, lit }) {
   } else c.fillRect(x + a + 8, 27.7 + (place - 1) * 11.7, v.R - v.L - 27 - a, 10.6);
 }
 // Where the Options screen's rows and their controls go.
-const ROWS = ['music', 'sound', 'vibrate', 'blood', 'effects'];
+const ROWS = ['music', 'sound', 'radio', 'vibrate', 'blood', 'effects'];
 function rows(v) {
   const W = Math.min(232, v.R - v.L - 12);
   const x = 104 - W / 2;
-  return { W, x, y: (i) => 25 + i * 22.6, right: x + W - 6, step: 17, bar: 10.5, half: 27 };
+  return { W, x, y: (i) => 23.5 + i * 19.8, right: x + W - 6, step: 17, bar: 10.5, half: 27 };
 }
 const barsAt = (R) => R.right - R.step - 5 - 5 * R.bar;
 function options(c, v, { canVibrate }) {
@@ -455,20 +463,20 @@ function options(c, v, { canVibrate }) {
   const { W, x } = R;
   const set = save.settings;
   const words = {
-    music: ['MUSIC', ''], sound: ['SOUND', ''],
+    music: ['MUSIC', ''], sound: ['SOUND', ''], radio: ['RADIO', 'YOUR CREW TALKING WHILE YOU FLY'],
     vibrate: ['VIBRATION', canVibrate ? 'FEEL EVERY PRESS AND EVERY HIT' : 'NOT AVAILABLE IN THIS BROWSER'],
     blood: ['BLOOD', 'OFF: NO BLOOD FROM CREATURES'], effects: ['EFFECTS', 'LOW: LIGHTER, FOR SLOWER PHONES'],
   };
   ROWS.forEach((id, i) => {
     const y = R.y(i);
     const [name, help] = words[id];
-    panel(c, x, y, W, 20, { s: 3, corner: null });
+    panel(c, x, y, W, 17.8, { s: 3, corner: null });
     c.fillStyle = 'rgba(227,168,87,.1)';
-    c.fillRect(x + 0.6, y + 3.4, 18, 16);
-    icon(c, id, x + 10, y + 10);
-    drawText(c, name, x + 24, y + (help ? 4.2 : 7.5), PAL.cream);
-    if (help) drawText(c, help, x + 24, y + 12.6, PAL.textDim, Math.min(0.6, fit(help, W - 88, 0.6)));
-    if (id === 'vibrate' && !canVibrate) right(c, 'NOT SUPPORTED', R.right, y + 8, '#5a6484', 0.7);
+    c.fillRect(x + 0.6, y + 3.4, 18, 13.8);
+    icon(c, id, x + 10, y + 8.9);
+    drawText(c, name, x + 24, y + (help ? 3.4 : 6.4), PAL.cream);
+    if (help) drawText(c, help, x + 24, y + 11.3, PAL.textDim, Math.min(0.6, fit(help, W - 88, 0.6)));
+    if (id === 'vibrate' && !canVibrate) right(c, 'NOT SUPPORTED', R.right, y + 7, '#5a6484', 0.7);
   });
 }
 // (the volume bars: drawn on top, as they change)
@@ -478,23 +486,23 @@ function optionsLive(c, v) {
     const y = R.y(i);
     for (let j = 0; j < 5; j++) {
       const on = j < save.settings[id];
-      const h = 5 + j * 1.6;
+      const h = 4.6 + j * 1.5;
       const X = barsAt(R) + j * R.bar;
       c.fillStyle = 'rgba(6,8,16,.9)';
-      c.fillRect(X - 0.4, y + 16 - h - 0.4, 8.3, h + 0.8);
-      const g = c.createLinearGradient(0, y + 16 - h, 0, y + 16);
+      c.fillRect(X - 0.4, y + 14.4 - h - 0.4, 8.3, h + 0.8);
+      const g = c.createLinearGradient(0, y + 14.4 - h, 0, y + 14.4);
       g.addColorStop(0, on ? '#ffe9b8' : '#2b3558');
       g.addColorStop(0.25, on ? PAL.amber : '#232c4a');
       g.addColorStop(1, on ? PAL.amberDark : '#1a2038');
       c.fillStyle = g;
-      c.fillRect(X, y + 16 - h, 7.5, h);
+      c.fillRect(X, y + 14.4 - h, 7.5, h);
     }
   });
 }
 // A switch: two halves, the one chosen lit.
 function toggle(c, b, pressed) {
   const set = save.settings;
-  const [no, yes, on] = b.id === 'effects' ? ['LOW', 'HIGH', set.effects !== 'low'] : ['OFF', 'ON', !!set[b.id]];
+  const [no, yes, on] = b.id === 'effects' ? ['LOW', 'HIGH', set.effects !== 'low'] : ['OFF', 'ON', set[b.id] !== false];
   const w = b.w / 2;
   if (pressed) glow(c, b.x + w, b.y + b.h / 2, b.w * 0.8, b.h * 1.5, '#e39a4a', 0.5);
   [[no, !on], [yes, on]].forEach(([t, lit], i) => button(c, b.x + i * w, b.y, w, b.h, t, { kind: lit ? 'main' : 'off', s: 2, px: 0.9 }));
@@ -705,11 +713,13 @@ export function place(menu, B) {
   } else if (s === 'options') {
     const R = rows(v);
     for (const b of B) {
-      const y = R.y(ROWS.indexOf(b.id.replace(/[+-]$/, ''))) + 3;
-      if (b.id.endsWith('+')) put(b, R.right - R.step, y, R.step, 14);
-      else if (b.id.endsWith('-')) put(b, barsAt(R) - 5 - R.step, y, R.step, 14);
-      else if (b.id !== 'back') put(b, R.right - R.half * 2, y, R.half * 2, 14);
+      const y = R.y(ROWS.indexOf(b.id.replace(/[+-]$/, ''))) + 2.2;
+      if (b.id.endsWith('+')) put(b, R.right - R.step, y, R.step, 13.4);
+      else if (b.id.endsWith('-')) put(b, barsAt(R) - 5 - R.step, y, R.step, 13.4);
+      else if (b.id !== 'back') put(b, R.right - R.half * 2, y, R.half * 2, 13.4);
     }
+  } else if (s === 'talk') {
+    for (const b of B) b.id === 'skip' ? Object.assign(put(b, v.R - 47, 5, 34, 12), { m: 9 }) : put(b, v.L - 80, -10, v.R - v.L + 160, 164); // (a tap anywhere goes on)
   } else if (s === 'pause') {
     B.forEach((b, i) => put(b, PAUSE.x + 11, i ? 48 + i * 17 : 41, PAUSE.w - 22, i ? 14 : 20));
   } else if (s === 'gameover') {
@@ -725,7 +735,7 @@ export function place(menu, B) {
   for (const b of B) if (b.id === 'back') Object.assign(put(b, v.L + 4, 4, 44, 13), { m: 8 });
   return B;
 }
-const SWITCHES = new Set(['vibrate', 'blood', 'effects']);
+const SWITCHES = new Set(['radio', 'vibrate', 'blood', 'effects']);
 // (buttons whose looks change while their screen is up: drawn on top)
 const changes = (b) => SWITCHES.has(b.id) || b.label === 'SAVE';
 function drawOne(c, b, pressed) {

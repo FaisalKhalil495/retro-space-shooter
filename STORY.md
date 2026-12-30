@@ -1,7 +1,8 @@
 # EMBER DRIFT: the story
 
 Status: **approved by the owner** (after v0.67.0). Names and lines may still be polished.
-Nothing here is in the game yet.
+In the game (new look): mission 1 (v0.68.0, `js/story.js`), with a few lines added (the Lantern's two days of
+air, Magpie's bet, the heartbeat getting louder, Stroud's "get some sleep"). The rest isn't yet.
 
 ## 1. The story in one minute
 

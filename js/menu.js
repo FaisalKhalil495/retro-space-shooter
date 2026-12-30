@@ -1,17 +1,17 @@
-import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.67.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.67.0';
-import { FINE, detailCanvas, crispOf } from './detail.js?v=0.67.0';
-import { fillDisc } from './util.js?v=0.67.0';
-import { SPRITES } from './sprites.js?v=0.67.0';
-import { drawOrb } from './powerups.js?v=0.67.0';
-import { drawCapsule } from './weapons.js?v=0.67.0';
-import { LEVELS } from './levels.js?v=0.67.0';
-import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.67.0';
-import { save, TOP, bestScore } from './save.js?v=0.67.0';
-import { isNew, look } from './look.js?v=0.67.0';
-import { whiteFrontArt } from './whitefront.js?v=0.67.0';
-import { fortArt, drawStill } from './fortress.js?v=0.67.0';
-import { place, drawMenu, drawNewButton, SKINNED } from './menuskin.js?v=0.67.0';
+import { VIEW_W, VIEW_H, PAL } from './config.js?v=0.68.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.68.0';
+import { FINE, detailCanvas, crispOf } from './detail.js?v=0.68.0';
+import { fillDisc } from './util.js?v=0.68.0';
+import { SPRITES } from './sprites.js?v=0.68.0';
+import { drawOrb } from './powerups.js?v=0.68.0';
+import { drawCapsule } from './weapons.js?v=0.68.0';
+import { LEVELS } from './levels.js?v=0.68.0';
+import { titleBadge, menuBadge, titleLogo, titleLogoStacked, cover } from './titleart.js?v=0.68.0';
+import { save, TOP, bestScore } from './save.js?v=0.68.0';
+import { isNew, look } from './look.js?v=0.68.0';
+import { whiteFrontArt } from './whitefront.js?v=0.68.0';
+import { fortArt, drawStill } from './fortress.js?v=0.68.0';
+import { place, drawMenu, drawNewButton, SKINNED } from './menuskin.js?v=0.68.0';
 
 // The menus: title screen, level select, high scores, options, how to play,
 // pause, game over, entering your initials and the "to be continued"
@@ -66,11 +66,12 @@ export class Menu {
 
   update(dt) {
     this.t += dt;
+    if (this.screen === 'talk') this.info.talk.update(dt);
   }
 
   // Is this screen drawn in the new look, over the whole width of the phone?
   get wide() {
-    return isNew() && SKINNED.has(this.screen);
+    return (isNew() && SKINNED.has(this.screen)) || this.screen === 'talk';
   }
 
   // ---- buttons ----
@@ -96,7 +97,7 @@ export class Menu {
       const fresh = save.reached <= 1;
       const items = [];
       items.push(['play', fresh ? 'PLAY' : 'CONTINUE', () => h.play(save.reached, false)]);
-      if (!fresh) items.push(['new', 'NEW GAME', () => h.play(1, false)]);
+      if (!fresh) items.push(['new', 'NEW GAME', () => h.play(1, false, true)]);
       items.push(['levels', 'LEVELS', () => this.open('levels')]);
       items.push(['scores', 'HIGH SCORES', () => this.open('scores')]);
       items.push(['options', 'OPTIONS', () => this.open('options')]);
@@ -130,6 +131,8 @@ export class Menu {
       vol('music', 26);
       vol('sound', 42);
       if (h.canVibrate) btn('vibrate', 130, 55, 49, 12, set.vibrate ? 'ON' : 'OFF', () => h.setting('vibrate', !set.vibrate), set.vibrate ? 'on' : 'small');
+      // (the story's radio is only in the new look)
+      if (isNew()) btn('radio', 130, 111, 49, 12, set.radio !== false ? 'ON' : 'OFF', () => h.setting('radio', set.radio === false), 'on');
       btn('blood', 130, 71, 49, 12, set.blood ? 'ON' : 'OFF', () => h.setting('blood', !set.blood), set.blood ? 'on' : 'small');
       // (only the new look has effects to turn down)
       if (isNew()) {
@@ -174,6 +177,12 @@ export class Menu {
         e.name = e.name.slice(0, -1);
       }, 'key');
       btn('ok', 74, 126, 60, 14, 'OK', e.name ? () => h.enterName(e.name) : null, e.name ? 'primary' : 'off');
+    } else if (s === 'talk') {
+      // A conversation (talk.js): a tap anywhere for the next line.
+      const talk = this.info.talk;
+      if (this.t > 0.3) btn('next', 0, 0, VIEW_W, VIEW_H, '', () => talk.tap(), 'none');
+      btn('skip', 160, 5, 34, 12, 'SKIP', () => talk.end());
+      B[B.length - 1].first = true;
     } else if (s === 'quick') {
       // (Testing links like ?level=2: one tap anywhere starts.)
       btn('go', 0, 0, VIEW_W, VIEW_H, '', () => h.quickStart(), 'none');
@@ -192,6 +201,7 @@ export class Menu {
       if (!b.act) continue;
       const m = b.m ?? 3;
       if (gx < b.x - m || gx > b.x + b.w + m || gy < b.y - m || gy > b.y + b.h + m) continue;
+      if (b.first) return b; // (on top of the others)
       const d = Math.abs(gx - (b.x + b.w / 2)) / b.w + Math.abs(gy - (b.y + b.h / 2)) / b.h;
       if (d < bestD) {
         bestD = d;
@@ -221,6 +231,14 @@ export class Menu {
   // ---- drawing ----
   // (The game's own scene, if any, is already drawn underneath.)
   draw(ctx) {
+    if (this.screen === 'talk') {
+      this.info.talk.draw(ctx, this.view, this.slide);
+      const skip = this.buttons().find((b) => b.id === 'skip');
+      ctx.globalAlpha = this.slide.a;
+      drawNewButton(ctx, skip, this.pressed === 'skip');
+      ctx.globalAlpha = 1;
+      return;
+    }
     if (this.wide) return drawMenu(ctx, this);
     const s = this.screen;
     if (s === 'pause' || s === 'gameover' || s === 'entry' || ((s === 'options' || s === 'help') && this.back === 'pause')) {
