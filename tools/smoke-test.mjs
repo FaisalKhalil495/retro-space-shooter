@@ -789,7 +789,7 @@ for (const phone of PHONES) {
   bad.push(...words.wrong);
   // A whole level, stepped with the same dice, radio on and off: the same game,
   // and every call made; then Rockjaw hangs back while they talk, once.
-  const run = (on, seed = 77) => page.evaluate(async ([on, seed]) => {
+  const run = (on, level, seed = 77) => page.evaluate(async ([on, level, seed]) => {
     const { save } = await import('/js/save.js' + new URL(document.querySelector('script[type=module]').src).search);
     save.settings.radio = on;
     const E = window.__ember;
@@ -798,7 +798,7 @@ for (const phone of PHONES) {
     let s = seed;
     g.rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     g.gore.rand = g.blasts.rand = g.rand;
-    E.play();
+    E.play(level);
     let sum = 0;
     let lines = 0;
     let last = null;
@@ -835,17 +835,24 @@ for (const phone of PHONES) {
     save.settings.radio = true;
     return { sum, lines, hit, first, again: wait, fights };
     function p10(v) { return v * 100; }
-  }, [on, seed]);
-  const a = await run(true);
-  const b = await run(false);
-  check(a.sum === b.sum, 'the level plays differently with the radio on');
-  check(a.lines === 15 && b.lines === 0, `lines said ${a.lines}, ${b.lines}`);
-  check(a.hit === 0, 'the radio talks over a speech bubble');
-  check(a.first > b.first + 5 && a.first < b.first + 9.5 && Math.abs(a.again - b.again) < 0.3 && a.fights, `Rockjaw waits ${a.first} / ${b.first}, again ${a.again} / ${b.again}`);
+  }, [on, level, seed]);
+  // (how many lines while you fly, and how long the boss waits for them)
+  for (const [level, lines, least, most] of [[1, 15, 5, 9.5], [2, 13, 2.5, 6]]) {
+    const a = await run(true, level);
+    const b = await run(false, level);
+    check(a.sum === b.sum, `level ${level} plays differently with the radio on`);
+    check(a.lines === lines && b.lines === 0, `level ${level}: lines said ${a.lines}, ${b.lines}`);
+    check(a.hit === 0, `level ${level}: the radio talks over a speech bubble`);
+    check(a.first > b.first + least && a.first < b.first + most && Math.abs(a.again - b.again) < 0.3 && a.fights, `level ${level}: the boss waits ${a.first} / ${b.first}, again ${a.again} / ${b.again}`);
+  }
   // Clearing it: the talk in the hangar, then level 2 with everything you had.
-  await page.evaluate(() => { const E = window.__ember; const g = E.game; g.enemies = []; g.boss = null; g.score = 4321; g.lives = 2; g.state = 'clear'; g.stateTimer = 4; g.practice = false; g.onLevelDone(); });
+  await page.evaluate(() => { const E = window.__ember; const g = E.game; g.enemies = []; g.boss = null; g.score = 4321; g.lives = 2; g.state = 'clear'; g.stateTimer = 4; g.practice = false; g.levelIndex = 0; g.onLevelDone(); });
   await page.waitForTimeout(500);
   check((await st()).screen === 'talk', 'no talk afterwards');
+  const head = () => page.evaluate(() => (window.__ember.menu.screen === 'talk' ? window.__ember.menu.info.talk.heading[0] : ''));
+  for (let i = 0; i < 40 && (await head()) === 'MISSION 1'; i++) await middle();
+  s = await st();
+  check((await head()) === 'MISSION 2' && s.level === 1, "after mission 1, mission 2's briefing " + JSON.stringify(s));
   for (let i = 0; i < 40 && (await st()).mode === 'menu'; i++) await middle();
   s = await st();
   check(s.mode === 'play' && s.level === 2 && s.score === 4321, 'after the talk ' + JSON.stringify(s));

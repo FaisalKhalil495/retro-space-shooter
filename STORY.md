@@ -2,7 +2,8 @@
 
 Status: **approved by the owner** (after v0.67.0). Names and lines may still be polished.
 In the game (new look): mission 1 (v0.68.0, `js/story.js`), with a few lines added (the Lantern's two days of
-air, Magpie's bet, the heartbeat getting louder, Stroud's "get some sleep"). The rest isn't yet.
+air, Magpie's bet, the heartbeat getting louder, Stroud's "get some sleep"). Mission 2 (v0.69.0), with the galleon joke, "how thirsty were
+they?", the shaking ground and hangar four added. The rest isn't yet.
 
 ## 1. The story in one minute
 
@@ -109,7 +110,7 @@ saying in mission 1 (see mission 5).
 | Who | Boss | Who they are | Why they fight us |
 |---|---|---|---|
 | **ROCKJAW** | 1 | A child of the Brood, grown huge and half blind | He can hear his sister inside your ship |
-| **GRICE** | 2, Siege Crawler | Pirate king of Rust Moon. Vain, funny, moustache waxed, adores his machine | Harbour stopped the water ships. 9,000 people. He sells out for water |
+| **GRICE** | 2, Siege Crawler | Boss of Rust Moon and its pirates. Vain, funny, moustache waxed, adores his machine | Harbour stopped the water ships. 9,000 people. He sells out for water |
 | **TEAGUE** | 3, Glacier Warden | A mine foreman, frost-scarred, one eye | A cave-in killed his crew of 40. Goodlight fined him for the lost drills |
 | **General HOLT** | 4, Frostbreaker | Commander of the Iron Wolves, who used to be *our* army. Grey, upright, honourable. Stroud's old friend | He learned the truth, and couldn't fight for us any more |
 | **THE OVERSEER** | 5, Drill Worm | Goodlight's machine manager. Cheerful voice, smiling-face screen, nobody left to manage | Nobody told it to stop digging |

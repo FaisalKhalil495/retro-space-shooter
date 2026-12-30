@@ -1,23 +1,23 @@
-import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.68.0';
-import { look, isNew, setLook } from './look.js?v=0.68.0';
-import { readSafeArea, computeLayout } from './layout.js?v=0.68.0';
-import { Controls } from './controls.js?v=0.68.0';
-import { Game } from './game.js?v=0.68.0';
-import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.68.0';
-import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.68.0';
-import { useDetail } from './detail.js?v=0.68.0';
-import { Menu } from './menu.js?v=0.68.0';
-import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.68.0';
-import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.68.0';
-import { Background } from './background.js?v=0.68.0';
-import { LEVELS } from './levels.js?v=0.68.0';
-import { drawCover } from './titleart.js?v=0.68.0';
-import { change, beginChange, drawChange } from './change.js?v=0.68.0';
-import { forgetMenu } from './menuskin.js?v=0.68.0';
-import { STORY } from './story.js?v=0.68.0';
-import { Talk } from './talk.js?v=0.68.0';
-import { loadFaces } from './faces.js?v=0.68.0';
-import { paintAhead } from './ahead.js?v=0.68.0';
+import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.69.0';
+import { look, isNew, setLook } from './look.js?v=0.69.0';
+import { readSafeArea, computeLayout } from './layout.js?v=0.69.0';
+import { Controls } from './controls.js?v=0.69.0';
+import { Game } from './game.js?v=0.69.0';
+import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.69.0';
+import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.69.0';
+import { useDetail } from './detail.js?v=0.69.0';
+import { Menu } from './menu.js?v=0.69.0';
+import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.69.0';
+import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.69.0';
+import { Background } from './background.js?v=0.69.0';
+import { LEVELS } from './levels.js?v=0.69.0';
+import { drawCover } from './titleart.js?v=0.69.0';
+import { change, beginChange, drawChange } from './change.js?v=0.69.0';
+import { forgetMenu } from './menuskin.js?v=0.69.0';
+import { STORY } from './story.js?v=0.69.0';
+import { Talk } from './talk.js?v=0.69.0';
+import { loadFaces } from './faces.js?v=0.69.0';
+import { paintAhead } from './ahead.js?v=0.69.0';
 
 const canvas = document.getElementById('screen');
 const ctx = useDetail(canvas.getContext('2d', { alpha: false }));
@@ -110,7 +110,9 @@ if (isNew()) loadFaces(); // (the story's people, ready before the first briefin
 // The story (the new look): the briefing before a mission, unless you've
 // seen it (Continue never tells it again), and the talk after it. False:
 // nothing to tell.
+let retell = false; // (a New Game: every briefing again, seen or not)
 function brief(level, again) {
+  retell = !!again;
   const story = isNew() && STORY[level];
   if (!story || (!again && save.told.includes(level))) return false;
   goFullscreen();
@@ -119,13 +121,15 @@ function brief(level, again) {
   return true;
 }
 function openTalk(level, lines, done, after = false) {
+  const out = after && STORY[level].out;
+  const world = out ? (c, snap) => { game.bg.draw(useDetail(c), snap); game.terrain.draw(c, snap); } : null;
   menu.open('talk', { afterMission: after, talk: new Talk(lines, ['MISSION ' + level, LEVELS[level - 1].name], () => {
     if (!save.told.includes(level)) {
       save.told.push(level);
       store();
     }
     done();
-  }) });
+  }, world) });
 }
 
 function startLevel(level, practice, at = 0) {
@@ -160,20 +164,28 @@ game.onLevelDone = () => {
     menu.open('levels');
   } else if (game.levelIndex + 1 < LEVELS.length) {
     reachLevel(game.levelIndex + 2, LEVELS.length);
-    const story = isNew() && STORY[game.level.number];
-    if (story && story.after) {
-      stopMusic(1.5); // (it's quiet in the hangar)
+    const n = game.level.number;
+    const after = isNew() && STORY[n] && STORY[n].after;
+    const before = isNew() && STORY[n + 1] && (retell || !save.told.includes(n + 1)) && STORY[n + 1].brief;
+    if (!after && !before) return game.nextLevel();
+    const go = () => {
       fade = 1;
-      mode = 'menu';
-      openTalk(game.level.number, story.after, () => {
-        fade = 1;
-        mode = 'play';
-        menu.screen = null;
-        controls.releaseAll();
-        game.nextLevel();
-        lastTime = performance.now();
-      }, true);
-    } else game.nextLevel();
+      mode = 'play';
+      menu.screen = null;
+      controls.releaseAll();
+      game.nextLevel();
+      lastTime = performance.now();
+    };
+    const next = () => {
+      fade = 1;
+      if (before) openTalk(n + 1, before, go);
+      else go();
+    };
+    stopMusic(1.5); // (it's quiet when the fight is over)
+    fade = 1;
+    mode = 'menu';
+    if (after) openTalk(n, after, next, true);
+    else next();
   } else {
     save.finished = true; // (the level list now says what's coming)
     save.cleared = Math.max(save.cleared, game.level.number); // (the next level, once it's added, is unlocked)
@@ -403,8 +415,8 @@ let shown = null; // the scene last drawn (null: nothing on the canvas now)
 
 function render(dt) {
   const L = layout;
-  const scene = { mode, screen: mode === 'play' ? null : menu.screen, late: late() };
-  if (shown && isNew() && !testFreeze && (shown.screen !== scene.screen || shown.late !== scene.late || shown.mode !== scene.mode)) {
+  const scene = { mode, screen: mode === 'play' ? null : menu.screen, late: late(), talk: menu.screen === 'talk' ? menu.info.talk : null };
+  if (shown && isNew() && !testFreeze && (shown.screen !== scene.screen || shown.late !== scene.late || shown.mode !== scene.mode || shown.talk !== scene.talk)) {
     beginChange(canvas, shown, scene, fade > 0);
   }
   shown = scene;

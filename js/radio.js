@@ -7,16 +7,16 @@
 // again after Restart or Continue), and uses none of the game's dice: a level
 // plays the same with it on or off (Options). The one exception is asked for:
 // a boss waits for them to finish talking about its taunt before it attacks.
-import { VIEW_W, PAL } from './config.js?v=0.68.0';
-import { drawText, textWidth } from './font.js?v=0.68.0';
-import { crispOf } from './detail.js?v=0.68.0';
-import { newPicture } from './picture.js?v=0.68.0';
-import { panel, cut } from './menuskin.js?v=0.68.0';
-import { isNew } from './look.js?v=0.68.0';
-import { save } from './save.js?v=0.68.0';
-import { sfx } from './audio.js?v=0.68.0';
-import { STORY, CAST } from './story.js?v=0.68.0';
-import { loadFaces, face } from './faces.js?v=0.68.0';
+import { VIEW_W, PAL } from './config.js?v=0.69.0';
+import { drawText, textWidth } from './font.js?v=0.69.0';
+import { crispOf } from './detail.js?v=0.69.0';
+import { newPicture } from './picture.js?v=0.69.0';
+import { panel, cut } from './menuskin.js?v=0.69.0';
+import { isNew } from './look.js?v=0.69.0';
+import { save } from './save.js?v=0.69.0';
+import { sfx } from './audio.js?v=0.69.0';
+import { STORY, CAST } from './story.js?v=0.69.0';
+import { loadFaces, face } from './faces.js?v=0.69.0';
 
 const LETTERS = 45; // typed a second
 const GAP = 0.16; // between one line and the next
@@ -43,6 +43,7 @@ export class Radio {
     this.t = 0;
     this.typed = 0;
     this.holds = false; // (a boss is waiting for them to finish)
+    this.lost = {}; // what you've shot down: its type -> when
   }
 
   // A fresh run, or a new level: everything can be said again.
@@ -62,6 +63,11 @@ export class Radio {
 
   get up() {
     return !!this.line && this.game.state === 'playing';
+  }
+
+  // You've shot something down (Game.killEnemy).
+  shotDown(type) {
+    this.lost[type] = this.game.runner.t;
   }
 
   // How far down the strip reaches (messages go below it).
@@ -123,7 +129,7 @@ export class Radio {
       const t = g.runner.t;
       if (story.boss && g.title && g.title.t > 0.7 && g.title.t < 1.2) this.call('arrive', story.boss.arrive);
       else if (!g.runner.phase) {
-        const next = story.radio.find((c) => t >= c.at && t < c.by && !this.heard.has(c.at));
+        const next = story.radio.find((c) => t >= c.at && t < c.by && !this.heard.has(c.at) && (!c.after || t - this.lost[c.after] < 7));
         if (next && this.quiet()) this.call(next.at, next.lines);
       }
       if (!this.queue.length) return;
@@ -178,8 +184,9 @@ export class Radio {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, S.pic.width, S.pic.height);
       c.setTransform(m.a, 0, 0, m.a, 0, 0);
-      panel(c, 1, 1, w, h, { s: 3, a: 0.78, edge: 'rgba(227, 168, 87, 0.6)', corner: null });
-      c.fillStyle = PAL.amber;
+      const foe = CAST[who].foe;
+      panel(c, 1, 1, w, h, { s: 3, a: 0.78, edge: foe ? 'rgba(200, 85, 61, 0.8)' : 'rgba(227, 168, 87, 0.6)', corner: null });
+      c.fillStyle = foe ? '#c8553d' : PAL.amber;
       c.fillRect(1.2, 4.6, 0.9, h - 4.6);
     }
     for (; S.n < this.typed; S.n++) {
@@ -210,7 +217,7 @@ export class Radio {
     }
     if (P.key !== key) {
       P.key = key;
-      paintFace(P.c, P.a, CAST[who].name, f);
+      paintFace(P.c, P.a, CAST[who], f);
     }
     ctx.save();
     ctx.globalAlpha = this.alpha;
@@ -220,7 +227,7 @@ export class Radio {
   }
 }
 
-function paintFace(c, a, name, f) {
+function paintFace(c, a, { name, foe }, f) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, c.canvas.width, c.canvas.height);
   c.setTransform(a, 0, 0, a, 2 * a, 2 * a);
@@ -232,8 +239,8 @@ function paintFace(c, a, name, f) {
   cut(c, 0, 0, W, W, 2.5);
   c.clip();
   const g = c.createLinearGradient(0, 0, 0, W);
-  g.addColorStop(0, '#31406a');
-  g.addColorStop(1, '#141b30');
+  g.addColorStop(0, foe ? '#5e2a34' : '#31406a');
+  g.addColorStop(1, foe ? '#1e0f1a' : '#141b30');
   c.fillStyle = g;
   c.fillRect(0, 0, W, W);
   if (f) {
@@ -247,8 +254,8 @@ function paintFace(c, a, name, f) {
   for (let y = 0; y < W; y += 1) c.fillRect(0, y, W, 0.4);
   c.restore();
   c.lineWidth = 0.6;
-  c.strokeStyle = PAL.amber;
+  c.strokeStyle = foe ? '#d0583f' : PAL.amber;
   cut(c, -0.6, -0.6, W + 1.2, W + 10.2, 3);
   c.stroke();
-  drawText(c, name, W / 2 - textWidth(name, 0.82) / 2, W + 2.8, PAL.amberLight, 0.82);
+  drawText(c, name, W / 2 - textWidth(name, 0.82) / 2, W + 2.8, foe ? '#ff9a78' : PAL.amberLight, 0.82);
 }

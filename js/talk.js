@@ -4,17 +4,17 @@
 // type out with that person's radio voice; a tap finishes the line, the next
 // tap goes on, SKIP ends it. It's a menu screen ('talk': menu.js), drawn over
 // the whole width of the phone.
-import { PAL } from './config.js?v=0.68.0';
-import { drawText, textWidth } from './font.js?v=0.68.0';
-import { crispOf } from './detail.js?v=0.68.0';
-import { newPicture } from './picture.js?v=0.68.0';
-import { stamp } from './stamp.js?v=0.68.0';
-import { softLight } from './fx.js?v=0.68.0';
-import { panel, cut } from './menuskin.js?v=0.68.0';
-import { cover } from './titleart.js?v=0.68.0';
-import { sfx } from './audio.js?v=0.68.0';
-import { CAST } from './story.js?v=0.68.0';
-import { loadFaces, face, dimFace, forgetDim } from './faces.js?v=0.68.0';
+import { PAL } from './config.js?v=0.69.0';
+import { drawText, textWidth } from './font.js?v=0.69.0';
+import { crispOf } from './detail.js?v=0.69.0';
+import { newPicture } from './picture.js?v=0.69.0';
+import { stamp } from './stamp.js?v=0.69.0';
+import { softLight } from './fx.js?v=0.69.0';
+import { panel, cut } from './menuskin.js?v=0.69.0';
+import { cover } from './titleart.js?v=0.69.0';
+import { sfx } from './audio.js?v=0.69.0';
+import { CAST } from './story.js?v=0.69.0';
+import { loadFaces, face, dimFace, forgetDim } from './faces.js?v=0.69.0';
 
 const LETTERS = 36; // typed a second
 const TALL = 98; // how tall a person is (game pixels)
@@ -24,7 +24,8 @@ const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 export class Talk {
   // heading: [small, big] at the top; done: called once, at the end or on SKIP.
-  constructor(lines, heading, done) {
+  constructor(lines, heading, done, world = null) {
+    this.world = world; // (draws the place it happens in; none: the hangar)
     this.lines = lines;
     this.heading = heading;
     this.done = done;
@@ -110,7 +111,7 @@ export class Talk {
   // ctx: the screen, in game pixels. slide: how it comes in (change.js).
   draw(ctx, view, slide) {
     const m = crispOf(ctx);
-    backdrop(ctx, m);
+    backdrop(ctx, m, this.world);
     const a = slide.a;
     const say = this.line;
     const { L: x0, R: x1 } = view;
@@ -160,9 +161,9 @@ export class Talk {
         const nx = who === 'drift' ? x1 - 24 - nw : x0 + 24;
         stamp(ctx, m, 'talktab' + name, nx - 1, 89.5, nw + 2, 13, (c) => {
           cut(c, 1, 1, nw, 11, 2.5);
-          c.fillStyle = PAL.amber;
+          c.fillStyle = CAST[who].foe ? '#c8553d' : PAL.amber;
           c.fill();
-          drawText(c, name, 7, 3.5, '#2a1708', 1.25, 1.1);
+          drawText(c, name, 7, 3.5, CAST[who].foe ? '#fff0dc' : '#2a1708', 1.25, 1.1);
         });
       }
       if (this.typed >= this.full && !this.over) {
@@ -229,17 +230,26 @@ function person(ctx, s, x, mine, a, jolt) {
 // The hangar, a little darker than on the main menu (in the same place, so
 // going from one to the other it only dims), painted once.
 let back = null;
-function backdrop(ctx, m) {
+function backdrop(ctx, m, world) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
-  const key = [W, H, !!cover.menu].join();
+  const key = [W, H, !!cover.menu, !!world].join();
   if (!back || back.key !== key) {
     const pic = newPicture(W, H);
     const c = pic.getContext('2d');
     c.fillStyle = '#080b18';
     c.fillRect(0, 0, W, H);
     const p = cover.menu;
-    if (p) {
+    if (world) {
+      // (the world outside, as you left it, filling the whole phone)
+      const s = Math.max(W / 208, H / 132);
+      c.setTransform(s, 0, 0, s, (W - 208 * s) / 2, H - 146 * s);
+      c.imageSmoothingEnabled = false;
+      world(c, (v) => Math.round(v * s) / s);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = 'rgba(8, 11, 24, 0.42)';
+      c.fillRect(0, 0, W, H);
+    } else if (p) {
       const s = Math.max(W / p.width, H / p.height);
       c.imageSmoothingEnabled = true;
       c.drawImage(p, (W - p.width * s) * 0.15, (H - p.height * s) * 0.4, p.width * s, p.height * s);

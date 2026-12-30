@@ -37,8 +37,8 @@ Now make the six villains of the same game, in exactly the same painted style, l
 No text, no letters, no names, no logos. Do not copy anyone from a film, a game or real life. Wide landscape picture.
 
 **Result:** `villains-gemini.jpg` and `villains-chatgpt.jpg`. My pick: **Gemini's** again (the
-same hand as the heroes, they look at you, clear at radio size). They face right; the game
-mirrors them, so they face our side. To put right when each is made alone: Crane's amber
+same hand as the heroes, they look at you, clear at radio size). They face right, which suits
+the left side of a conversation and of the radio. To put right when each is made alone: Crane's amber
 crystals and Grice's gold tooth are missing.
 
 ## 3. Each one alone, with expressions (the same Gemini chat)
