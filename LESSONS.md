@@ -1144,3 +1144,14 @@ and a recommendation. One design at a time leads to rounds of rejections.
   other is unreadable for a moment and looks cheap.
 - **Measure the still screen too.** Splitting the background from the words made a menu
   that was just standing there three times as slow; the split is only needed while moving.
+
+## The story and its people (after v0.67.0)
+
+- **Write the whole story before drawing any of it**, and build it round what the game
+  already has: every boss line stayed and gained a meaning. The owner approved it in two
+  words.
+- **Faces can be sculpted like the bosses.** A head of smooth shapes with real light on
+  it looked right the first time, and an expression is only a few numbers changed (brows,
+  eyelids, mouth). Drawing each face flat, by hand, would have been far worse.
+- **Put a mock-up on the real game screen.** The words were first at the bottom, where they
+  collided with the weapon slot and the boss's health bar; no loose picture would show that.

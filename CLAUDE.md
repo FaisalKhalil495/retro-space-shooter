@@ -2356,6 +2356,14 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   replays a run exactly (v0.22.1; before that, rare failures couldn't be
   replayed). Its autopilot shoots open cargo pods ahead of it before
   chasing loose items.
+- `tools/look/faces.js` — the story's people as sculpted portraits (drawn with sculpt.mjs):
+  `PEOPLE` (each one's face numbers, paints and hair, hats, clothes), `MOODS` (calm, smile,
+  shock, angry, sad), `portrait(name, { size, mood })`. Baked by `tools/look/faces-sheet.mjs
+  <folder> <size> [name.mood ...]` (about 1 s each); pictures for the owner by
+  `cast-sheet.mjs` (everybody) and `talk-sheet.mjs` (a briefing and radio calls over the real
+  game). They look left; our side is drawn mirrored, on the left. Radio: the face in the side
+  margin (ours left, theirs right), the words in a strip just under the score bar, drawn under
+  enemies and bullets.
 - `tools/look/film.mjs <out-prefix> [level]` (v0.55.1) — film strips from the
   real game (new look, levels 1 to 4): every enemy living, attacking
   (`-live.png`) and dying (`-die.png`), a picture every few steps. Look at them
