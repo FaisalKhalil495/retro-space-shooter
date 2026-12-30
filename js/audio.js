@@ -72,6 +72,15 @@ export function audioOut() {
   return ac && master ? { ac, master: musicGain } : null;
 }
 
+// The story's voices: wave, pitch, how much it wanders, loudness, brightness.
+const VOICES = {
+  drift: ['triangle', 165, 0.16, 0.13, 1300],
+  magpie: ['square', 262, 0.26, 0.06, 1500],
+  stroud: ['triangle', 218, 0.08, 0.12, 1100],
+  pell: ['sawtooth', 92, 0.18, 0.115, 620],
+  minnow: ['triangle', 415, 0.34, 0.1, 2200],
+};
+
 // A gritty overdrive, used to make boss sounds feel huge and ugly.
 let curve = null;
 function grit() {
@@ -385,6 +394,32 @@ export const sfx = {
     }
     const f = (roar ? 70 : 95) + Math.random() * 25;
     tone({ type: 'sawtooth', f0: f, f1: f * 0.8, dur: 0.06, vol: roar ? 0.09 : 0.06, cutoff: 700 });
+  },
+  // One syllable of someone on the radio (the story, v0.68.0): each person
+  // has their own pitch and tone; a shout is higher and harder.
+  talk(who, mood, radio = false) {
+    if (!ready()) return;
+    const v = VOICES[who];
+    if (!v) return;
+    const [type, f, spread, vol, cut] = v;
+    const up = mood === 'angry' ? 1.25 : mood === 'shocked' ? 1.18 : mood === 'happy' ? 1.08 : mood === 'sad' ? 0.88 : 1;
+    const f0 = f * up * (1 + (Math.random() - 0.5) * spread);
+    tone({ type, f0, f1: f0 * (Math.random() < 0.5 ? 0.88 : 1.1), dur: 0.06, vol: vol * (radio ? 0.8 : 1) * (mood === 'angry' ? 1.25 : 1), attack: 0.008, cutoff: cut });
+  },
+  // Somebody comes on the line.
+  radioClick() {
+    if (!ready()) return;
+    noise({ dur: 0.07, vol: 0.035, f0: 2600, f1: 1500, q: 1.4, type: 'bandpass' });
+    tone({ type: 'triangle', f0: 880, dur: 0.045, vol: 0.03, when: 0.03 });
+  },
+  // The three low notes your ship hums (the last one held): soft, warm, alive.
+  hum() {
+    if (!ready()) return;
+    for (const [f, when, dur] of [[146.83, 0, 0.85], [220, 0.62, 0.85], [174.61, 1.24, 2.4]]) {
+      tone({ type: 'sine', f0: f, dur, vol: 0.2, attack: 0.16, cutoff: 900, when });
+      tone({ type: 'triangle', f0: f * 1.004, dur: dur * 0.9, vol: 0.075, attack: 0.2, cutoff: 700, when });
+      tone({ type: 'sine', f0: f * 2.003, dur: dur * 0.7, vol: 0.04, attack: 0.22, cutoff: 1400, when });
+    }
   },
   horn() {
     // A war machine's roar: a deep, detuned horn blast with engine noise.

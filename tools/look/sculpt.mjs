@@ -67,7 +67,7 @@ export const pitch = (f, a) => { const c = Math.cos(a), s = Math.sin(a); return 
 // parts: [{ f, m: material name or fn(x, y, z) -> name }]
 // mats: name -> { ramp: [dark .. light], gloss, lamp: colour (it shines) }
 // lamps: [[x, y, z, reach, colour, strength]] light what's round them.
-export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, roll = 0, pivot = [0, 0], mid = pivot, tile = 0, crease = 0.9, clip = null }) {
+export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, yaw = 0.35, tilt = 0.3, ink = '#0a0812', sun = [0.55, 0.62, 0.56], rim = '#e8ecff', rimAt = [0.9, 0.35, -0.3], rimMix = 0.45, rimFrom = 0.62, rimZ = 0.72, base = 0.14, roll = 0, pivot = [0, 0], mid = pivot, tile = 0, crease = 0.9, clip = null }) {
   const W = Math.round(w * k), H = Math.round(h * k);
   // (roll: the whole thing leant over on the screen, its nose down, about
   // `pivot`; mid: which place of it sits there. The light stays put.)
@@ -130,18 +130,18 @@ export function sculpt({ parts, lamps = [] }, { w, h, k = 4, scale = 1, mats, ya
     let ao = 0;
     for (const s of [0.5, 1.2]) ao += clamp((s - field(p[0] + g[0] * s, p[1] + g[1] * s, p[2] + g[2] * s)) / s) * 0.5;
     const lit = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
-    const v = 0.14 + lit * 0.95 - ao * 0.42;
+    const v = base + lit * 0.95 - ao * 0.42;
     const N = m.c.length;
     let c = m.c[Math.max(0, Math.min(N - 1, Math.floor(v * N)))];
     if (m.gloss) { const hz = norm([L[0], L[1], L[2] + 1]); const sp = Math.max(0, n[0] * hz[0] + n[1] * hz[1] + n[2] * hz[2]) ** 24; if (sp > 0.5) c = mix(c, [255, 255, 255], m.gloss); }
     const edge = n[0] * RD[0] + n[1] * RD[1] + n[2] * RD[2];
-    if (edge > rimFrom && n[2] < 0.72) c = mix(c, rc, rimMix);
+    if (edge > rimFrom && n[2] < rimZ) c = mix(c, rc, rimMix);
     for (const [x, y, z, r, col, s] of lm) {
       const dx = x - p[0], dy = y - p[1], dz = z - p[2], d = Math.hypot(dx, dy, dz);
       if (d > r) continue;
       const f = Math.max(0, (g[0] * dx + g[1] * dy + g[2] * dz) / d + 0.25) * (1 - d / r) * s;
       const q = Math.floor(f * 5 + 0.5) / 5;
-      c = mix(c, col, clamp(q));
+      c = mix(c, col, clamp(q) * (m.soak ?? 1)); // (soak: how much lamplight it takes)
     }
     C[idx] = c;
   }

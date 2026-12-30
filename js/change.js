@@ -19,7 +19,7 @@ let words = false; // the new screen has its own words to bring in
 
 // How deep in the menus each screen is: going deeper it comes in from the
 // right, going back from the left.
-const DEPTH = { splash: 0, title: 1, pause: 1, gameover: 1, levels: 2, scores: 2, options: 2, help: 2, entry: 2 };
+const DEPTH = { splash: 0, title: 1, pause: 1, gameover: 1, levels: 2, scores: 2, options: 2, help: 2, entry: 2, talk: 3 };
 const TIME = { splash: 0.55, play: 0.18, over: 0.4, other: 0.28 };
 
 // a, b: the scenes left and come to, as { mode, screen }.

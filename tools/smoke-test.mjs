@@ -625,6 +625,7 @@ for (const phone of PHONES) {
     await page.waitForTimeout(100);
     out[look ? 'fresh' : 'today'] = await page.evaluate(async () => {
       const { change } = await import('/js/change.js' + new URL(document.querySelector('script[type=module]').src).search);
+      const { isNew } = await import('/js/look.js' + new URL(document.querySelector('script[type=module]').src).search);
       const E = window.__ember;
       const m = E.menu;
       const cv = document.getElementById('screen');
@@ -658,9 +659,12 @@ for (const phone of PHONES) {
       m.up(b.x + b.w / 2, b.y + b.h / 2);
       if (m.screen !== 'title') bad.push('a quick tap is lost');
       __tick(60);
-      press('play');
+      // (the new look: mission 1's briefing first)
+      go('to the briefing', () => press('new'));
+      if (isNew() !== (m.screen === 'talk')) bad.push('the briefing: ' + m.screen);
+      if (m.screen === 'talk') press('skip');
       __tick(9);
-      if (E.game.time > 0.05) bad.push(`the level started behind the menu (${E.game.time.toFixed(2)} s)`);
+      if (isNew() && E.game.time > 0.05) bad.push(`the level started behind the menu (${E.game.time.toFixed(2)} s)`);
       __tick(60);
       if (E.game.time < 0.5) bad.push('the level never started');
       __tick(200);
@@ -719,6 +723,145 @@ for (const phone of PHONES) {
   if (!ok) failures++;
 }
 
+// The story (v0.68.0, the new look): the briefing before mission 1, the calls
+// while you fly, Rockjaw waiting for the joke, the talk afterwards. With real
+// taps on a phone, then a whole level stepped with the radio on and off.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  const bad = [];
+  const check = (ok, what) => ok || bad.push(what);
+  await page.goto(base + '?look=4');
+  await page.waitForTimeout(700);
+  const st = () => page.evaluate(() => { const E = window.__ember; const t = E.menu.info.talk; return { mode: E.mode, screen: E.menu.screen, i: t ? t.i : -1, all: t ? t.typed === t.full : false, level: E.game.level.number, score: E.game.score, told: JSON.parse(localStorage.getItem('emberDrift.save.v1') || '{}').told || [] }; });
+  const open = (id) => page.evaluate((id) => { const m = window.__ember.menu; m.open('title'); m.t = 1; m.buttons().find((b) => b.id === id).act(); }, id);
+  const middle = async () => { await page.touchscreen.tap(457, 206); await page.waitForTimeout(60); };
+  // Play: the briefing first, a tap for the rest of a line, another for the next.
+  await open('play');
+  check((await st()).screen === 'talk', 'no briefing');
+  await page.waitForFunction(() => window.__ember.menu.info.talk.typed > 3 && window.__ember.menu.t > 0.35);
+  await middle();
+  let s = await st();
+  check(s.i === 0 && s.all, 'a tap does not finish the line ' + JSON.stringify(s));
+  await middle();
+  check((await st()).i === 1, 'a tap does not go on');
+  for (let i = 0; i < 40 && (await st()).mode === 'menu'; i++) await middle();
+  s = await st();
+  check(s.mode === 'play' && s.level === 1 && s.told.includes(1), 'the briefing does not end in the level ' + JSON.stringify(s));
+  // Seen once: Continue goes straight in; New Game tells it again, and SKIP leaves.
+  await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+  await open('play');
+  check((await st()).mode === 'play', 'the briefing is told twice');
+  await page.evaluate(async () => { window.dispatchEvent(new Event('blur')); const { save } = await import('/js/save.js' + new URL(document.querySelector('script[type=module]').src).search); save.reached = 2; });
+  await open('new');
+  await page.waitForTimeout(450);
+  const skip = await page.evaluate(() => { const b = window.__ember.menu.buttons().find((x) => x.id === 'skip'); const L = window.__ember.layout; return [L.game.x + (b.x + b.w * 0.9) * L.scale, L.game.y + (b.y + b.h * 0.9) * L.scale]; });
+  check((await st()).screen === 'talk', 'New Game tells nothing');
+  await page.touchscreen.tap(...skip);
+  await page.waitForTimeout(60);
+  check((await st()).mode === 'play', 'SKIP does not skip');
+  // The words: every letter in the font, every line fits, every face there.
+  const words = await page.evaluate(async () => {
+    const v = new URL(document.querySelector('script[type=module]').src).search;
+    const { STORY, CAST, MOODS } = await import('/js/story.js' + v);
+    const { textWidth, GLYPH_CHARS } = await import('/js/font.js' + v);
+    const { face, loadFaces } = await import('/js/faces.js' + v);
+    await loadFaces();
+    const wrong = [];
+    const w = window.__ember.menu.view.R - window.__ember.menu.view.L;
+    let n = 0;
+    const look = (list, radio) => { for (const [who, mood, a, b = '', o = {}] of list) {
+      n++;
+      if (!who || (who !== 'hum' && !CAST[who])) wrong.push('who is ' + who);
+      for (const q of [mood, o.me || 'calm', o.them || 'calm']) if (!MOODS.includes(q)) wrong.push('mood ' + q);
+      if (who !== 'hum' && !face(who, mood)) wrong.push('no picture of ' + who);
+      for (const t of [a, b]) {
+        for (const ch of t) if (ch !== ' ' && !GLYPH_CHARS.includes(ch)) wrong.push(`no letter ${ch} (${t})`);
+        if (t && radio && 191 / textWidth(t, 1) < 0.82) wrong.push('too long for the radio: ' + t);
+        if (t && !radio && (w - 54) / textWidth(t, 1) < 1.05) wrong.push('too long: ' + t);
+      }
+    } };
+    for (const m of Object.values(STORY)) { look(m.brief); look(m.after); m.radio.forEach((c) => look(c.lines, true)); look(m.boss.arrive, true); look(m.boss.taunt, true); }
+    return { wrong, n };
+  });
+  bad.push(...words.wrong);
+  // A whole level, stepped with the same dice, radio on and off: the same game,
+  // and every call made; then Rockjaw hangs back while they talk, once.
+  const run = (on, seed = 77) => page.evaluate(async ([on, seed]) => {
+    const { save } = await import('/js/save.js' + new URL(document.querySelector('script[type=module]').src).search);
+    save.settings.radio = on;
+    const E = window.__ember;
+    const g = E.game;
+    E.frozen = true;
+    let s = seed;
+    g.rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    g.gore.rand = g.blasts.rand = g.rand;
+    E.play();
+    let sum = 0;
+    let lines = 0;
+    let last = null;
+    let hit = 0;
+    let wait = null;
+    const cv = document.createElement('canvas').getContext('2d');
+    const go = () => {
+      const p = g.player;
+      g.lives = 3;
+      if (g.health < 3) g.health = 5;
+      let t = null;
+      for (const e of g.enemies) if (e.x - p.x > 20 && e.x < 208 && !e.T.boss && (!t || e.x < t.x)) t = e;
+      const d = t ? t.y + t.h / 2 - p.y - 5 : 0;
+      g.update(1 / 120, { dx: 0, dy: Math.abs(d) > 3 ? Math.sign(d) : 0, fire: true, special: false, tap: false });
+      if (g.radio.line !== last && (last = g.radio.line)) { lines++; g.radio.draw(cv); g.radio.drawFace(cv, 56); }
+      if (g.radio.line && g.speech.bubble) hit++; // (never both at once)
+    };
+    for (let i = 0; i < 240 * 120; i++) {
+      go();
+      const b = g.boss;
+      if (!b) sum = (sum * 31 + Math.round(p10(g.player.y)) + g.score + g.enemies.length * 7 + g.enemyShots.length) >>> 0;
+      else if (b.mode === 'taunt') wait = (wait || 0) + 1 / 120;
+      else if (b.mode === 'fight') break;
+    }
+    const first = wait;
+    // (Continue from the boss: they don't say it all again)
+    g.startAt = 'checkpoint';
+    g.reset();
+    g.startAt = 0;
+    wait = 0;
+    for (let i = 0; i < 40 * 120; i++) { go(); if (g.boss && g.boss.mode === 'taunt') wait += 1 / 120; if (g.boss && g.boss.mode === 'fight') break; }
+    const fights = g.boss && g.boss.mode === 'fight';
+    E.frozen = false;
+    save.settings.radio = true;
+    return { sum, lines, hit, first, again: wait, fights };
+    function p10(v) { return v * 100; }
+  }, [on, seed]);
+  const a = await run(true);
+  const b = await run(false);
+  check(a.sum === b.sum, 'the level plays differently with the radio on');
+  check(a.lines === 15 && b.lines === 0, `lines said ${a.lines}, ${b.lines}`);
+  check(a.hit === 0, 'the radio talks over a speech bubble');
+  check(a.first > b.first + 5 && a.first < b.first + 9.5 && Math.abs(a.again - b.again) < 0.3 && a.fights, `Rockjaw waits ${a.first} / ${b.first}, again ${a.again} / ${b.again}`);
+  // Clearing it: the talk in the hangar, then level 2 with everything you had.
+  await page.evaluate(() => { const E = window.__ember; const g = E.game; g.enemies = []; g.boss = null; g.score = 4321; g.lives = 2; g.state = 'clear'; g.stateTimer = 4; g.practice = false; g.onLevelDone(); });
+  await page.waitForTimeout(500);
+  check((await st()).screen === 'talk', 'no talk afterwards');
+  for (let i = 0; i < 40 && (await st()).mode === 'menu'; i++) await middle();
+  s = await st();
+  check(s.mode === 'play' && s.level === 2 && s.score === 4321, 'after the talk ' + JSON.stringify(s));
+  // Today's look: straight into the level, nobody on the radio.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(base);
+  await page.waitForTimeout(500);
+  await open('play');
+  check((await st()).mode === 'play', "a briefing in today's look");
+  const quiet = await page.evaluate(() => { const E = window.__ember; E.frozen = true; for (let i = 0; i < 600; i++) E.game.update(1 / 120, { dx: 0, dy: 0, fire: false, special: false, tap: false }); return !E.game.radio.line; });
+  check(quiet, "the radio in today's look");
+  const ok = !bad.length && !errs.length && words.n > 25;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  the story: briefing, radio, Rockjaw's wait and the talk after (${words.n} lines) ${ok ? '' : JSON.stringify(bad)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
 // The menus in the new look (v0.65.0), on an Android phone, an iPhone and a
 // tablet, with real taps: every button is on the screen, clear of the others
 // and at least as easy to hit as in today's look; every one does its job; each
@@ -829,6 +972,9 @@ for (const phone of PHONES) {
     check((await st()).screen === 'title', 'quit');
     // Losing with a score: save it under a name, then Continue.
     await tap('new', 500);
+    check((await st()).screen === 'talk', 'New Game: the briefing');
+    bad.push(...await look('talk'));
+    await tap('skip', 400);
     await page.evaluate(() => {
       const g = window.__ember.game;
       g.score = 5000; g.lives = 1; g.health = 1; g.player.invuln = 0; g.player.entering = 0;
@@ -5632,8 +5778,8 @@ for (const phone of PHONES) {
     });
     await page.goto(base + `?level=${n}&look=4&start=20`);
     await page.waitForTimeout(700);
-    await page.evaluate(() => window.__ember.play());
-    await page.waitForTimeout(1200);
+    // (72 frames: 1.2 s on a phone, however slow this computer is)
+    await page.evaluate(() => { window.__ember.play(); return new Promise((done) => { let left = 72; const f = () => (--left ? requestAnimationFrame(f) : done()); requestAnimationFrame(f); }); });
     const q = await page.evaluate(async (n) => {
       window.__ember.frozen = true;
       window.requestAnimationFrame = () => 0;
@@ -5889,8 +6035,8 @@ for (const phone of PHONES) {
   const missing = new Set();
   for (const f of readdirSync(new URL('../js/', import.meta.url))) {
     const src = readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
-    for (const m of src.matchAll(/'([^'\n]*)'|`([^`\n]*)`/g)) {
-      const str = (m[1] ?? m[2]).replace(/\$\{[^}]*\}/g, '');
+    for (const m of src.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`/g)) {
+      const str = (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '');
       if ((str.match(/[A-Z]/g) || []).length < 3 || /[a-z]/.test(str)) continue;
       for (const ch of str) if (ch !== ' ' && !r.glyphs.includes(ch)) missing.add(ch);
     }

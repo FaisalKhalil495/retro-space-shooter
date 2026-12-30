@@ -1,10 +1,10 @@
-import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.67.0';
-import { drawText, drawTextCentered, textWidth } from './font.js?v=0.67.0';
-import { crispOf } from './detail.js?v=0.67.0';
-import { stamp } from './stamp.js?v=0.67.0';
-import { softLight } from './fx.js?v=0.67.0';
-import { gearArt, CAP_COLOR } from './gear.js?v=0.67.0';
-import { lifeShip } from './models.js?v=0.67.0';
+import { PAL, VIEW_W, VIEW_H } from './config.js?v=0.68.0';
+import { drawText, drawTextCentered, textWidth } from './font.js?v=0.68.0';
+import { crispOf } from './detail.js?v=0.68.0';
+import { stamp } from './stamp.js?v=0.68.0';
+import { softLight } from './fx.js?v=0.68.0';
+import { gearArt, CAP_COLOR } from './gear.js?v=0.68.0';
+import { lifeShip } from './models.js?v=0.68.0';
 
 // The score bar and on-screen writing in the new look (finishing level 1's
 // redesign, step 4). Same places and the same information as today's:
@@ -381,11 +381,12 @@ export function drawBossBar(ctx, s) {
 // ---------------------------------------------------------------- toast
 // A short message under the score bar. t: time since it appeared; life:
 // how long it stays; bad: a warning (red edge).
-export function drawToast(ctx, text, t, life, bad = false) {
+// below: how far down the radio's words reach, if they're up (it goes under them).
+export function drawToast(ctx, text, t, life, bad = false, below = 0) {
   const a = fade(t, 0.12, life, 0.3);
   if (a <= 0) return;
   const w = textWidth(text) + 14;
-  const y = 13.5 - (1 - ease(t / 0.15)) * 3;
+  const y = (below ? below + 1.5 : 13.5) - (1 - ease(t / 0.15)) * 3;
   const x = VIEW_W / 2 - w / 2;
   ctx.save();
   ctx.globalAlpha = a;
