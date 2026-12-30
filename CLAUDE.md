@@ -28,7 +28,10 @@ this story. (Frostring's looks: the invaders moving into the ice ring.)
 game to have a concrete story, characters, and conversations, like Star Fox games", before
 any further level is designed): it's in `STORY.md`, **approved by the owner**
 ("Sounds good", embers being living eggs included). Every level, boss, line and ending follows
-it; small changes to levels 1-4 to fit it are allowed. Steps: the characters' faces and a sample
+it; small changes to levels 1-4 to fit it are allowed. The faces: my sculpted
+portraits (`tools/look/faces.js`) were **turned down** ("What the fuck. I know you tried your
+best"); **the owner makes the characters with ChatGPT** (prompts `art/story/prompts.md`), the
+painted style of the two covers. Steps: the characters' faces and a sample
 conversation (a picture first) -> conversations built into levels 1-4 -> level 5.
 
 ## Out of scope (agreed)

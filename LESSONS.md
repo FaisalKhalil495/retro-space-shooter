@@ -1150,8 +1150,9 @@ and a recommendation. One design at a time leads to rounds of rejections.
 - **Write the whole story before drawing any of it**, and build it round what the game
   already has: every boss line stayed and gained a meaning. The owner approved it in two
   words.
-- **Faces can be sculpted like the bosses.** A head of smooth shapes with real light on
-  it looked right the first time, and an expression is only a few numbers changed (brows,
-  eyelids, mouth). Drawing each face flat, by hand, would have been far worse.
+- **People belong to ChatGPT, not to code.** I thought my sculpted portraits had come out
+  well; the owner's answer was "What the fuck". Human faces drawn by code look odd to people
+  even when every part is right. Ships, rocks and machines: code. Faces: the owner's
+  paintings, cut out and placed by me.
 - **Put a mock-up on the real game screen.** The words were first at the bottom, where they
   collided with the weapon slot and the boss's health bar; no loose picture would show that.
