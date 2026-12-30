@@ -1,8 +1,8 @@
 // The story's people (v0.68.0): painted by the owner with an AI painter
 // (art/story/faces), cut out and packed by tools/look/cut-faces.py and
 // pack-faces.py into one picture each, six moods side by side.
-import { newPicture } from './picture.js?v=0.68.0';
-import { CAST, MOODS } from './story.js?v=0.68.0';
+import { newPicture } from './picture.js?v=0.69.0';
+import { CAST, MOODS } from './story.js?v=0.69.0';
 
 const pics = {}; // who -> { img, ready, w, h }
 let loading = null;
@@ -12,7 +12,7 @@ export function loadFaces() {
   loading = Promise.all(Object.keys(CAST).map((who) => {
     const img = new Image();
     const p = (pics[who] = { img, ready: false, w: 0, h: 0 });
-    img.src = `img/face-${who}.webp?v=0.68.0`;
+    img.src = `img/face-${who}.webp?v=0.69.0`;
     return img.decode().then(() => {
       p.w = img.width / MOODS.length;
       p.h = img.height;

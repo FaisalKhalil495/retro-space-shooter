@@ -12,6 +12,7 @@ export const CAST = {
   stroud: { name: 'STROUD' },
   pell: { name: 'PELL' },
   minnow: { name: 'MINNOW' },
+  grice: { name: 'GRICE', foe: true }, // (the other side: red on the radio and on their name)
 };
 // The six faces in each picture, in order.
 export const MOODS = ['calm', 'happy', 'angry', 'shocked', 'sad', 'determined'];
@@ -29,7 +30,8 @@ export const STORY = {
       ['drift', 'happy', 'MORNING, MAGPIE.', '', { them: 'determined' }],
     ],
     // Calls while you fly: from `at` seconds into the level, in the first
-    // quiet moment; not at all if there's been none by `by`.
+    // quiet moment; not at all if there's been none by `by`. `after`: only
+    // when you've shot down one of these (its type) in the last few seconds.
     radio: [
       { at: 2.6, by: 9, lines: [
         ['minnow', 'happy', "HI! I'M MINNOW! I'M YOUR RADIO!", "YOU'RE DOING GREAT!"],
@@ -70,5 +72,56 @@ export const STORY = {
       ['hum', 'calm', 'YOUR SHIP HUMS THREE LOW NOTES.', '', { me: 'shocked' }],
       ['drift', 'happy', 'YEAH.', 'ME TOO.'],
     ],
+  },
+  2: {
+    brief: [
+      ['stroud', 'calm', "THE LANTERN'S ENGINE IS CRACKED.", 'THE ONLY SPARE IS ON RUST MOON.'],
+      ['pell', 'calm', 'I NEED ONE PART. ONE.', "IT'S THE SIZE OF A HOUSE."],
+      ['stroud', 'determined', 'THE MOON BELONGS TO A MAN CALLED GRICE.', 'HE SOLD IT TO THE INVADERS.'],
+      ['drift', 'calm', 'WHAT DID THEY PAY HIM?', '', { them: 'sad' }],
+      ['stroud', 'sad', '...WATER.'],
+      ['magpie', 'angry', 'HE SOLD US ALL FOR A DRINK?'],
+      ['drift', 'sad', 'HOW THIRSTY WERE THEY?', '', { them: 'shocked' }],
+    ],
+    radio: [
+      { at: 2.6, by: 9, lines: [
+        ['grice', 'happy', 'ATTENTION, HANDSOME STRANGER!', "YOU'RE OVER MY MOON!"],
+        ['drift', 'calm', 'I ONLY NEED AN ENGINE PART.'],
+        ['grice', 'determined', 'AND I NEEDED A WATER SHIP.', 'FOR SIX YEARS.'],
+      ] },
+      { at: 30, by: 44, lines: [
+        ['minnow', 'sad', 'CAPTAIN? IS THAT TRUE?', 'ABOUT THE WATER?'],
+        ['stroud', 'determined', 'EYES ON THE MISSION.'],
+      ] },
+      // (only once you've just shot one down)
+      { at: 48, by: 145, after: 'gunner', lines: [
+        ['grice', 'angry', 'THAT WAS MY BEST GALLEON!', 'SHE HAD CUSHIONS!'],
+        ['drift', 'shocked', 'SHE WAS SHOOTING AT ME!'],
+        ['grice', 'calm', "SHE'S SHY."],
+      ] },
+      { at: 152, by: 172, lines: [
+        ['pell', 'shocked', "DRIFT. THE GROUND'S SHAKING."],
+        ['magpie', 'determined', "THAT'S NOT THE GROUND."],
+      ] },
+    ],
+    boss: {
+      arrive: [['grice', 'happy', "ISN'T SHE GORGEOUS? SAY IT!"]],
+      taunt: [
+        ['drift', 'shocked', "...SHE'S GORGEOUS."],
+        ['grice', 'happy', 'THANK YOU! NOW HOLD STILL.'],
+      ],
+    },
+    after: [
+      ['grice', 'sad', 'GO ON, THEN. FINISH IT.', 'YOUR LOT ALWAYS LEAVE.'],
+      ['drift', 'calm', 'HOW MANY PEOPLE DOWN THERE?'],
+      ['grice', 'sad', 'NINE THOUSAND.'],
+      ['drift', 'determined', 'CAPTAIN. SEND THEM OUR WATER.', '', { them: 'shocked' }],
+      ['stroud', 'shocked', "THAT'S HALF OF WHAT WE HAVE."],
+      ['drift', 'sad', 'PLEASE.'],
+      ['stroud', 'sad', '...PELL. LOAD THE TANKS.'],
+      ['grice', 'calm', "YOUR ENGINE PART'S IN HANGAR FOUR.", 'TAKE IT.'],
+      ['grice', 'shocked', '...WHO THE HELL ARE YOU?'],
+    ],
+    out: true, // (the talk after: down there, not in the hangar)
   },
 };

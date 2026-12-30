@@ -33,8 +33,7 @@ portraits (`tools/look/faces.js`) were **turned down** ("What the fuck. I know y
 best"); **the owner makes the characters with an AI painter** (prompts `art/story/prompts.md`). Of the
 two sets of heroes, tried in the real screens, I picked **Gemini's** (`art/story/heroes-gemini.jpg`)
 over ChatGPT's: they look at you and stay clear when small; the rest are made in the same Gemini
-chat. The six villains the same way (`villains-gemini.jpg`; they face right, so the game mirrors
-them). Then each person alone with six faces (calm, happy, angry, shocked, sad, determined).
+chat. The six villains the same way (`villains-gemini.jpg`). Then each person alone with six faces (calm, happy, angry, shocked, sad, determined).
 **Our five are done** (`art/story/faces/*.jpg`; cut out by `tools/look/cut-faces.py`; ten beats of
 mission 1 with them in the real game: `tools/look/story-sheet.mjs`); the villains' six faces come with
 their levels.
@@ -44,7 +43,14 @@ finishes the line, the next goes on; SKIP) before mission 1, once: Continue and 
 New Game and the test link do, practice never; **the radio**, 5 calls in quiet moments, each once a run;
 **Rockjaw's joke** (he waits about 7 s for it before his first attack, once a run); **the talk after**, with
 your ship's three notes and amber light, then level 2. Options: RADIO on/off. The level plays exactly the
-same with it on or off (a test). Next: levels 2-4 the same way (Grice's faces first). (The radio's strip and the "SPREAD SHOT" messages want the same place: they go below it.) Steps: the characters' faces and a sample
+same with it on or off (a test). **Level 2's story is built (v0.69.0; owner approved the storyboard; owner testing)**:
+mission 1's talk goes on into mission 2's briefing, then the level; four calls (the galleon joke only just after
+you've shot one down: `after`), the Siege Crawler waits about 4 s while Drift admits she's gorgeous, the talk
+after happens on the moon itself (`out`: over the level's own background). **Villains talk from the same place as
+your side (on the left), in red** (`CAST[...].foe`), not mirrored: on the right they got in the way of the pause
+and Special buttons. **Grice's look**: Gemini refused the first (headscarf, goatee: too close to a film pirate);
+now combed-back silver-black hair, a big waxed moustache, a sand coat, a red neck scarf (`faces/grice.jpg`).
+Next: level 3 (Teague's faces first). (The radio's strip and the "SPREAD SHOT" messages want the same place: they go below it.) Steps: the characters' faces and a sample
 conversation (a picture first) -> conversations built into levels 1-4 -> level 5.
 
 ## Out of scope (agreed)
@@ -1872,7 +1878,7 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   main.js `brief` / `openTalk`). `js/radio.js`: the calls (`Game.radio`): `quiet()` finds the moment, `holds`
   makes a boss wait, `draw` the words (under enemies), `drawFace` the face in the left margin (main.js).
   `js/faces.js`: the people, `img/face-<name>.webp` (made by `tools/look/cut-faces.py`, then
-  `tools/look/pack-faces.py`; `--turn` for villains). audio.js: `sfx.talk(who)` (`VOICES`), `radioClick`, `hum`.
+  `tools/look/pack-faces.py`). audio.js: `sfx.talk(who)` (`VOICES`), `radioClick`, `hum`.
 - `js/change.js` — (v0.67.0) smooth changes between screens in the new look: main.js
   sees that the screen or the game's mode is not the one last drawn, `beginChange` keeps
   a copy of the canvas, `drawChange` melts it away on top. `change`: on, dip (through the
@@ -2308,9 +2314,9 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
   ends, a quick second tap works, a level starts only once the menu has gone, today's
   look has none.
 - The smoke test's "the story" check (v0.68.0): real taps through the briefing, SKIP, told once, New Game tells
-  it again; every line fits and has its letters and face; a whole level with the radio on and off is the same
-  game; Rockjaw waits for the joke once (fails if he doesn't wait or it's repeated); the talk after leads into
-  level 2 with your score; nothing of it in today's look.
+  it again; every line fits and has its letters and face; levels 1 and 2 with the radio on and off are the same
+  game; each boss waits for the joke once (fails if it doesn't wait or it's repeated); the talk after leads through
+  mission 2's briefing into level 2 with your score; nothing of it in today's look.
 - The smoke test's "paintings" check (v0.66.0): in both looks each screen loads its own
   painting (one that failed to load would quietly show the old badge), and the parked
   ship's nose stays clear of the menu's buttons on phones.

@@ -1,5 +1,5 @@
-import { PAL } from './config.js?v=0.68.0';
-import { HEADINGS, frames, disc, oval, poly } from './bullets.js?v=0.68.0';
+import { PAL } from './config.js?v=0.69.0';
+import { HEADINGS, frames, disc, oval, poly } from './bullets.js?v=0.69.0';
 
 // The White Front's bullets and warnings in the new look (level 4's lift,
 // step 3): an army's shells, in the shapes and colours each Iron Wolf's

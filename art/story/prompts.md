@@ -37,8 +37,8 @@ Now make the six villains of the same game, in exactly the same painted style, l
 No text, no letters, no names, no logos. Do not copy anyone from a film, a game or real life. Wide landscape picture.
 
 **Result:** `villains-gemini.jpg` and `villains-chatgpt.jpg`. My pick: **Gemini's** again (the
-same hand as the heroes, they look at you, clear at radio size). They face right; the game
-mirrors them, so they face our side. To put right when each is made alone: Crane's amber
+same hand as the heroes, they look at you, clear at radio size). They face right, which suits
+the left side of a conversation and of the radio. To put right when each is made alone: Crane's amber
 crystals and Grice's gold tooth are missing.
 
 ## 3. Each one alone, with expressions (the same Gemini chat)
@@ -132,3 +132,46 @@ Make the expressions strong and clear, so they can be told apart even when the p
 
 **Result:** `faces/magpie.jpg`, `faces/stroud.jpg`, `faces/pell.jpg`, `faces/minnow.jpg`, all four right first
 time and lined up like Drift's. `tools/look/cut-faces.py` cuts all thirty out of the background.
+
+### Grice (level 2; the villains' line-up left out his gold tooth)
+
+Now the same thing for Grice, the pirate king, the second of the six villains, exactly as you painted him: the same face, black waxed moustache curled up at the ends, pointed goatee, red patterned headscarf, long dark hair, gold hoop earring, sand-coloured coat with brass buttons. One change: he has one gold tooth, which shows whenever his teeth show. Make it just like the picture of Jonah's six faces: the same painted style, light and size, two rows of three, the same pose every time and turned the same way, with only his expression changing, plain dark navy background, no dividing lines, whole head and headscarf inside the picture. He is vain, theatrical and funny, but he carries a real sorrow.
+
+Top row, left to right:
+1. Calm: smug, one eyebrow raised, a small closed-mouth smile.
+2. Happy: a big charming showman's grin, gold tooth shining.
+3. Angry: outraged, brows down, mouth wide open, shouting.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, eyebrows high, mouth open.
+5. Sad: all the showing off gone, tired, eyes looking down.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+**Refused twice by Gemini** ("interests of third-party content providers"), also without the word
+pirate, the gold tooth or the earring: headscarf, goatee, long dark hair and moustache together are
+too close to a well-known film pirate. So Grice gets a look of his own (his moustache, vanity and
+sand coat stay; bottle caps for medals, because water is what he's proud of):
+
+### Grice, new look
+
+Make a new original character in exactly the same painted style, light and size as the picture of Jonah's six faces.
+
+He is Grice, 50, the vain and theatrical mayor of a poor desert town on a dusty moon. A broad, sun-weathered man with a big nose, silver-black hair combed back and shiny, a huge silver-black moustache waxed into two perfect upward curls, and a clean-shaven chin. He wears a high-collared sand-coloured coat, a dark red silk scarf tied round his neck, and a row of old metal bottle caps pinned on his chest like medals. No hat, nothing on his head.
+
+One wide picture showing him six times, in two rows of three. In all six he has the same pose, the same size and is turned slightly to the right, head and shoulders, with only his expression changing. Plain dark navy background, no dividing lines, his whole head inside the picture.
+
+Top row, left to right:
+1. Calm: smug, one eyebrow raised, a small closed-mouth smile.
+2. Happy: a big charming showman's grin.
+3. Angry: outraged, brows down, mouth wide open, shouting.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, eyebrows high, mouth open.
+5. Sad: tired, eyes looking down.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+**Result:** `faces/grice.jpg`, first time (no bottle caps: the picture stops above his chest).

@@ -1171,3 +1171,13 @@ and a recommendation. One design at a time leads to rounds of rejections.
   now opens the briefing first; the save they start from decides which level that is.
 - **A check that waits in seconds fails on a slow computer.** Count frames instead; and run
   the old version alongside before blaming the new one.
+
+## v0.69.0: level 2's story
+
+- **An AI painter that refuses is telling you something.** "Interests of third-party content
+  providers" meant the character looked like somebody else's. Rewording didn't help;
+  giving him a look of his own did, and he came out better.
+- **Tie a joke to what really happened.** "That was my best galleon!" only works just after
+  you've shot one down.
+- **Draft the next stage in a copy of the game** and photograph that: the storyboard is then
+  the real thing, and building it is mostly putting the draft in.

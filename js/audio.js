@@ -78,6 +78,7 @@ const VOICES = {
   magpie: ['square', 262, 0.26, 0.06, 1500],
   stroud: ['triangle', 218, 0.08, 0.12, 1100],
   pell: ['sawtooth', 92, 0.18, 0.115, 620],
+  grice: ['sawtooth', 138, 0.42, 0.085, 900],
   minnow: ['triangle', 415, 0.34, 0.1, 2200],
 };
 
