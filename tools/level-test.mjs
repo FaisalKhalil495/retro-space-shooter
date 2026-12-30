@@ -359,7 +359,7 @@ const checks = {
   'about 230 Wolves in the level': r4.spawned >= 215 && r4.spawned <= 290,
   'White Front cargo pods all collected': pickups2.every((k) => r4.collected.includes(k)),
   'White Front loot gamble (about 10 items)': r4.dropped >= 5 && r4.dropped <= 25,
-  'Frostbreaker appeared': r4.bossSeen && r4.types.includes('cinder'),
+  'Frostbreaker appeared': r4.bossSeen && r4.types.includes('frostbreaker'),
   'Frostbreaker talks in speech bubbles': ['FULL AHEAD. CRUSH IT.', 'YOU HOLED MY FUCKING HULL', 'ALL ENGINES. BURN IT.']
     .every((line) => r4.said.includes(line)),
   'a Frostbreaker stage bonus for each broken stage': r4.bonuses === 2,
