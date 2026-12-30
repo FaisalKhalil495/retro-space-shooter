@@ -1,6 +1,6 @@
 # EMBER DRIFT: the story
 
-Status: **first draft, waiting for the owner's approval** (written after v0.67.0).
+Status: **approved by the owner** (after v0.67.0). Names and lines may still be polished.
 Nothing here is in the game yet.
 
 ## 1. The story in one minute

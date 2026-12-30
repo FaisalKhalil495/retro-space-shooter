@@ -26,8 +26,10 @@ this story. (Frostring's looks: the invaders moving into the ice ring.)
 
 **A full story with characters and conversations** (owner, after v0.67.0: "I want the
 game to have a concrete story, characters, and conversations, like Star Fox games", before
-any further level is designed): the first draft is in `STORY.md`, **not approved yet**.
-Level 5 and later wait for it; small changes to levels 1-4 to fit it are allowed.
+any further level is designed): it's in `STORY.md`, **approved by the owner**
+("Sounds good", embers being living eggs included). Every level, boss, line and ending follows
+it; small changes to levels 1-4 to fit it are allowed. Steps: the characters' faces and a sample
+conversation (a picture first) -> conversations built into levels 1-4 -> level 5.
 
 ## Out of scope (agreed)
 
@@ -1816,7 +1818,7 @@ it over. The owner tests on Android; ideally the friend checks iPhone each stage
 - `LESSONS.md` — the owner's preferences, lessons learned, stage
   retrospectives and a reusable recipe for future games.
 - `STORY.md` — the story: heroes, villains, the nine missions with their conversations,
-  how it's shown in the game (draft).
+  how it's shown in the game.
 - `index.html` — the page: canvas, the "turn sideways" screen, CSS.
 - `js/main.js` — start-up, screen sizing, game loop, which screen is up
   (`mode`: menu / play / paused / over), the pause button, menu taps,
