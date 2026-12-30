@@ -17,3 +17,21 @@ Five original characters side by side, head and shoulders only, all the same siz
 5. Minnow, the radio operator: a brown-skinned young woman, 19. Two big curly hair puffs, large orange headphones with a microphone, freckles, a bright excited smile. A soft green hoodie.
 
 No text, no letters, no names, no logos. Do not copy anyone from a film, a game or real life. Wide landscape picture.
+
+**Result:** `heroes-gemini.jpg` and `heroes-chatgpt.jpg`. My pick after putting both into the
+real screens: **Gemini's** (they look at you and at each other, and stay clear at radio
+size; ChatGPT's match the covers but all gaze up into the sky and go dark when small). The
+rest of the people are made in that same Gemini chat.
+
+## 2. The other side (the same Gemini chat)
+
+Now make the six villains of the same game, in exactly the same painted style, light and size as the five heroes you just made. Six original characters side by side, head and shoulders only, all turned slightly to the LEFT and looking towards us, on a plain dark red-brown background, with no dividing lines. They look like real, interesting people with character, not models.
+
+1. Crane, the main villain: a very thin man, 61, gentle and polite, unsettling calm smile. Pale skin, long thin white hair, high forehead. Glowing amber veins under the skin on one side of his face, small amber crystals growing from that temple, softly glowing amber eyes. A plain black robe with a high collar.
+2. Grice, a vain pirate king: a man, 45, tanned, smug grin with one gold tooth. A waxed black moustache curled up at the ends, a pointed goatee, a red patterned headscarf, a gold hoop earring. A dusty sand-coloured coat with brass buttons.
+3. Teague, a bitter mine foreman: a gaunt man, 55. A black eyepatch, frost scars on his cheek, a short ginger beard with ice in it. A battered yellow hard hat with a lamp, a dark padded work coat.
+4. General Holt: a dignified Black man, 63, sad and honourable. Grey moustache, upright posture. A black officer's cap with an orange band, a black greatcoat with a high collar.
+5. The Overseer, a machine: an old cream-coloured computer screen as a head, on a metal spring neck, showing a simple cheerful smiling face made of amber light. Dusty and scratched, a bent antenna.
+6. Bram, the Scrap King: a Black man, 38, once handsome, now wild-eyed and exhausted. Tangled hair and beard. Rusty metal plates cover half of his face, with one glowing red lens for an eye, cables running to his shoulder, armour made of ship wreckage.
+
+No text, no letters, no names, no logos. Do not copy anyone from a film, a game or real life. Wide landscape picture.
