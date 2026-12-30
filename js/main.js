@@ -1,18 +1,19 @@
-import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.66.0';
-import { look, isNew, setLook } from './look.js?v=0.66.0';
-import { readSafeArea, computeLayout } from './layout.js?v=0.66.0';
-import { Controls } from './controls.js?v=0.66.0';
-import { Game } from './game.js?v=0.66.0';
-import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.66.0';
-import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.66.0';
-import { useDetail } from './detail.js?v=0.66.0';
-import { Menu } from './menu.js?v=0.66.0';
-import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.66.0';
-import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.66.0';
-import { Background } from './background.js?v=0.66.0';
-import { LEVELS } from './levels.js?v=0.66.0';
-import { drawCover } from './titleart.js?v=0.66.0';
-import { forgetMenu } from './menuskin.js?v=0.66.0';
+import { VERSION, VIEW_W, VIEW_H, PAL } from './config.js?v=0.67.0';
+import { look, isNew, setLook } from './look.js?v=0.67.0';
+import { readSafeArea, computeLayout } from './layout.js?v=0.67.0';
+import { Controls } from './controls.js?v=0.67.0';
+import { Game } from './game.js?v=0.67.0';
+import { unlockAudio, suspendAudio, setVolumes, sfx } from './audio.js?v=0.67.0';
+import { startMusic, stopMusic, musicPlaying, musicState } from './music.js?v=0.67.0';
+import { useDetail } from './detail.js?v=0.67.0';
+import { Menu } from './menu.js?v=0.67.0';
+import { save, store, reachLevel, catchUp, isHighScore, addScore } from './save.js?v=0.67.0';
+import { buzz, canVibrate, setVibrate, HAPTIC } from './feedback.js?v=0.67.0';
+import { Background } from './background.js?v=0.67.0';
+import { LEVELS } from './levels.js?v=0.67.0';
+import { drawCover } from './titleart.js?v=0.67.0';
+import { change, beginChange, drawChange } from './change.js?v=0.67.0';
+import { forgetMenu } from './menuskin.js?v=0.67.0';
 
 const canvas = document.getElementById('screen');
 const ctx = useDetail(canvas.getContext('2d', { alpha: false }));
@@ -61,7 +62,7 @@ const menu = new Menu({
   // a phone only allows straight after a tap).
   toMenu() {
     goFullscreen();
-    fade = 1;
+    fade = isNew() ? 0 : 1; // (the new look: one painting melts into the other)
     menu.open('title');
   },
   setting(key, value) {
@@ -72,6 +73,7 @@ const menu = new Menu({
   resume: () => resume(),
   restart() {
     game.reset(game.carry); // the level again, as it started
+    if (isNew()) fade = 1;
     resume();
   },
   quit: () => showTitle(),
@@ -81,9 +83,10 @@ const menu = new Menu({
     game.startAt = menu.info.boss ? 'checkpoint' : 0;
     game.reset();
     game.startAt = 0;
+    if (isNew()) fade = 1;
     mode = 'play';
     menu.screen = null;
-  forgetMenu();
+    forgetMenu();
     controls.releaseAll();
   },
   enterName(name) {
@@ -146,6 +149,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 3);
   const w = window.innerWidth;
   const h = window.innerHeight;
+  shown = null; // (a new size wipes the canvas)
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   canvas.style.width = w + 'px';
@@ -323,7 +327,8 @@ function frame(now) {
   if (testFreeze) {
     // (A test is driving the game itself.)
   } else if (mode === 'play') {
-    stepGame(dt, controls.read());
+    // (A level starts once the menu has melted into the dark.)
+    if (!change.dip || !isNew()) stepGame(dt, controls.read());
     if (game.state === 'gameover') {
       mode = 'over';
       stopMusic(1.5);
@@ -348,8 +353,18 @@ function frame(now) {
 const NO_INPUT = { dx: 0, dy: 0, fire: false, special: false, tap: false };
 const menuBg = () => (menu.screen === 'end' || menu.info.after === 'end' ? endBg : titleBg);
 
+// What's on the screen, for telling when it changes. (Game Over's buttons, and
+// the ending's, come a little after the rest: they fade in too.)
+const late = () => (menu.screen === 'gameover' || menu.screen === 'end') && menu.list().length > 0;
+let shown = null; // the scene last drawn (null: nothing on the canvas now)
+
 function render(dt) {
   const L = layout;
+  const scene = { mode, screen: mode === 'play' ? null : menu.screen, late: late() };
+  if (shown && isNew() && !testFreeze && (shown.screen !== scene.screen || shown.late !== scene.late || shown.mode !== scene.mode)) {
+    beginChange(canvas, shown, scene, fade > 0);
+  }
+  shown = scene;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = PAL.void;
@@ -388,16 +403,14 @@ function render(dt) {
   }
   if (menuShown()) {
     ctx.setTransform(k, 0, 0, k, Math.round(g.x * dpr), Math.round(g.y * dpr));
+    menu.slide = change;
     menu.draw(ctx);
   }
-  if (fade > 0) {
+  if (fade > 0 && !isNew()) {
     // Fading in from dark after changing between the menus and the game.
     ctx.fillStyle = PAL.void;
     ctx.globalAlpha = Math.min(1, fade);
-    if (wide) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    } else ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ctx.globalAlpha = 1;
     fade -= dt * 2.5;
   }
@@ -440,6 +453,19 @@ function render(dt) {
     ctx.fillText(`worst ${meter.worst} ms`, L.leftZone.x + 8, L.leftZone.y + 42);
   }
   ctx.globalAlpha = 1;
+
+  if (isNew()) {
+    // Smooth changes, over the whole screen: up out of the dark, and what was
+    // there before melting away.
+    if (fade > 0) {
+      ctx.fillStyle = PAL.void;
+      ctx.globalAlpha = Math.min(1, fade);
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.globalAlpha = 1;
+      if (!change.dip) fade -= dt * 2.5;
+    }
+    drawChange(ctx, dt, mode !== 'play');
+  }
 }
 
 // Two bars on a dark rounded square, quiet so it doesn't distract.

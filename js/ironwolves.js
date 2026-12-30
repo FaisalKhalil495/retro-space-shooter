@@ -1,11 +1,11 @@
-import { look } from './look.js?v=0.66.0';
-import { PAL } from './config.js?v=0.66.0';
-import { IRON_K, IRON_SIZE, IRON_LEANS, SKIFF_AIMS, IRON_MAP } from './ironmap.js?v=0.66.0';
-import { GROUND_SPEED } from './terrain.js?v=0.66.0';
-import { SHARDS } from './fx.js?v=0.66.0';
-import { wolfBullets, forgetWolfBullets } from './wolfbullets.js?v=0.66.0';
-import { newPicture } from './picture.js?v=0.66.0';
-import { clamp } from './util.js?v=0.66.0';
+import { look } from './look.js?v=0.67.0';
+import { PAL } from './config.js?v=0.67.0';
+import { IRON_K, IRON_SIZE, IRON_LEANS, SKIFF_AIMS, IRON_MAP } from './ironmap.js?v=0.67.0';
+import { GROUND_SPEED } from './terrain.js?v=0.67.0';
+import { SHARDS } from './fx.js?v=0.67.0';
+import { wolfBullets, forgetWolfBullets } from './wolfbullets.js?v=0.67.0';
+import { newPicture } from './picture.js?v=0.67.0';
+import { clamp } from './util.js?v=0.67.0';
 
 // THE IRON WOLVES IN THE NEW LOOK (level 4's lift, step 2, v0.59.0): black
 // iron with a cold white edge, burning red eyes, orange bands and fire in
@@ -23,7 +23,7 @@ let again = 0; // (not before this time: a download that failed is tried again a
 export function loadIron() {
   if (loading || performance.now() < again) return loading;
   const img = new Image();
-  img.src = 'img/iron-wolves.png?v=0.66.0';
+  img.src = 'img/iron-wolves.png?v=0.67.0';
   const mine = (loading = img.decode().then(() => {
     if (loading !== mine) return; // (another level started meanwhile)
     const [w, live] = IRON_SIZE;

@@ -15,7 +15,7 @@ await p.addInitScript(() => localStorage.setItem('emberDrift.save.v1', JSON.stri
 await p.goto(base + `?look=${look}&level=2&safe=${safe}`);
 await p.waitForTimeout(1200);
 const shots = [];
-const shot = async (name, wait = 250) => { await p.waitForTimeout(wait); shots.push([name, (await p.screenshot()).toString('base64')]); };
+const shot = async (name, wait = 250) => { await p.waitForTimeout(wait + 350); shots.push([name, (await p.screenshot()).toString('base64')]); };
 const open = (s, info) => p.evaluate(([s, info]) => window.__ember.menu.open(s, info), [s, info]);
 await shot('test start');
 for (const s of ['title', 'levels', 'scores', 'options', 'help']) { await open(s); await shot(s); }
