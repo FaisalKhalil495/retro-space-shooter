@@ -1132,3 +1132,15 @@ and a recommendation. One design at a time leads to rounds of rejections.
   than Gemini, and staying in the same chat kept it the same ship in both pictures.
 - **Judge a painting on the real screen.** The opening one lost a wing on phones and had
   its words on the engine trail until it was moved; neither showed in the picture itself.
+
+## v0.67.0: smooth changes between the menus
+
+- **Keep a copy of the last picture and melt it away.** One copy of the screen gave every
+  screen, the pause and Game Over a smooth change, without any of them knowing about it.
+- **Film it frame by frame before calling it smooth.** The film showed the old title
+  lying over the new one, and the bright game flashing through between two dark menus.
+  Neither shows in a picture of the finished screens.
+- **Old words out first, then the new ones in.** Melting two screens of words into each
+  other is unreadable for a moment and looks cheap.
+- **Measure the still screen too.** Splitting the background from the words made a menu
+  that was just standing there three times as slow; the split is only needed while moving.

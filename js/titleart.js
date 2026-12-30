@@ -1,9 +1,9 @@
-import { PAL } from './config.js?v=0.66.0';
-import { detailCanvas, rgba } from './detail.js?v=0.66.0';
-import { renderShip } from './shipmodel.js?v=0.66.0';
-import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES } from './corsair.js?v=0.66.0';
-import { isNew } from './look.js?v=0.66.0';
-import { newPicture } from './picture.js?v=0.66.0';
+import { PAL } from './config.js?v=0.67.0';
+import { detailCanvas, rgba } from './detail.js?v=0.67.0';
+import { renderShip } from './shipmodel.js?v=0.67.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES } from './corsair.js?v=0.67.0';
+import { isNew } from './look.js?v=0.67.0';
+import { newPicture } from './picture.js?v=0.67.0';
 
 // The title: "EMBER DRIFT" in our own angular, forward-slanted lettering
 // (a metal face lit pale above a dark horizon line and amber below, a
@@ -290,8 +290,8 @@ function loadPainting(src, w, h, dark, done) {
   }, () => {}); // (no painting: the badge stays)
 }
 // (the new look's: the same painting with the Corsair in it, the owner's pick)
-loadPainting(isNew() ? 'img/title-cover2.jpg?v=0.66.0' : 'img/title-cover.jpg?v=0.66.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
-loadPainting(isNew() ? 'img/menu-cover2.jpg?v=0.66.0' : 'img/menu-cover.jpg?v=0.66.0', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
+loadPainting(isNew() ? 'img/title-cover2.jpg?v=0.67.0' : 'img/title-cover.jpg?v=0.67.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
+loadPainting(isNew() ? 'img/menu-cover2.jpg?v=0.67.0' : 'img/menu-cover.jpg?v=0.67.0', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
 
 // Draws a painting over the whole screen (device pixels), cropped to fit
 // it, keeping your ship in view (on the cover it's on the right, in the

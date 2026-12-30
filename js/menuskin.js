@@ -1,14 +1,14 @@
-import { PAL } from './config.js?v=0.66.0';
-import { drawText, textWidth } from './font.js?v=0.66.0';
-import { useDetail, crispOf } from './detail.js?v=0.66.0';
-import { newPicture } from './picture.js?v=0.66.0';
-import { softLight } from './fx.js?v=0.66.0';
-import { gearArt } from './gear.js?v=0.66.0';
-import { art } from './models.js?v=0.66.0';
-import { look, isNew } from './look.js?v=0.66.0';
-import { LEVELS } from './levels.js?v=0.66.0';
-import { titleLogoStacked, cover } from './titleart.js?v=0.66.0';
-import { save, bestScore } from './save.js?v=0.66.0';
+import { PAL } from './config.js?v=0.67.0';
+import { drawText, textWidth } from './font.js?v=0.67.0';
+import { useDetail, crispOf } from './detail.js?v=0.67.0';
+import { newPicture } from './picture.js?v=0.67.0';
+import { softLight } from './fx.js?v=0.67.0';
+import { gearArt } from './gear.js?v=0.67.0';
+import { art } from './models.js?v=0.67.0';
+import { look, isNew } from './look.js?v=0.67.0';
+import { LEVELS } from './levels.js?v=0.67.0';
+import { titleLogoStacked, cover } from './titleart.js?v=0.67.0';
+import { save, bestScore } from './save.js?v=0.67.0';
 
 // The menus in the new look (v0.65.0). menu.js still decides which buttons
 // there are and what they do; this file says where they go (`place`) and draws
@@ -22,6 +22,8 @@ import { save, bestScore } from './save.js?v=0.66.0';
 // A menu hardly ever changes, so each screen is painted once into one picture
 // the size of the screen (`layer`) and copied every frame; it's painted again
 // only when something on it changes. A finger on a button is drawn on top.
+// While the screen has just changed, menu.slide (change.js) says how far off
+// its place it is and how solid.
 
 // Each world as the game draws it, its boss in front, side by side (made by
 // tools/look/bake-worlds.mjs): 120 x 144 game pixels, 4 sharp ones each.
@@ -32,7 +34,7 @@ let postersReady = false;
 function loadPosters() {
   if (posters) return;
   posters = new Image();
-  posters.src = 'img/worlds.jpg?v=0.66.0';
+  posters.src = 'img/worlds.jpg?v=0.67.0';
   posters.decode().then(() => (postersReady = true), () => {}); // (none: dark cards with their names)
 }
 if (isNew()) loadPosters();
@@ -799,6 +801,9 @@ export function drawMenu(ctx, menu) {
   const key = [s, W, H, m.a, m.e, m.f, v.L, v.R, menu.over, glass, !!cover.menu, postersReady, look.k, save.reached, save.finished, bestScore(),
     JSON.stringify([with_.score, with_.newBest, with_.quip, with_.place, with_.level, s === 'scores' && save.scores]),
     B.map((b) => (changes(b) ? '' : b.id + b.label + b.sub + b.kind)).join()].join('|');
+  // (darker where the screen's words lie on the game itself)
+  const dark = s === 'options' || s === 'help' ? 0.9 : 0.66;
+  const shade = (a) => `rgba(8, 11, 22, ${a})`;
   if (!layer || layer.key !== key) {
     if (!layer || layer.pic.width !== W || layer.pic.height !== H) {
       const pic = newPicture(W, H);
@@ -807,9 +812,9 @@ export function drawMenu(ctx, menu) {
     const c = layer.c;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, W, H);
+    c.imageSmoothingEnabled = true;
     if (menu.over) {
-      // (darker where the screen's words lie on the game itself)
-      c.fillStyle = `rgba(8, 11, 22, ${s === 'options' || s === 'help' ? 0.9 : 0.66})`;
+      c.fillStyle = shade(dark);
       c.fillRect(0, 0, W, H);
     } else if (!glass) backdrop(c, W, H);
     c.setTransform(m.a, 0, 0, m.a, m.e, m.f);
@@ -818,14 +823,29 @@ export function drawMenu(ctx, menu) {
     layer.key = key;
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (glass) ctx.globalAlpha = cover.alpha;
-  ctx.drawImage(layer.pic, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.setTransform(m.a, 0, 0, m.a, m.e, m.f);
+  // (whole screen pixels: nothing goes soft while it moves)
+  const dx = Math.round(menu.slide.x * m.a);
+  const dy = Math.round(menu.slide.y * m.a);
+  if (menu.slide.on && !glass) {
+    // While it comes in, what's behind it is already as it will be (the game
+    // exactly as dim: this shade and what there is yet of the picture's own).
+    if (menu.over) {
+      ctx.fillStyle = shade(1 - (1 - dark) / (1 - dark * menu.slide.a));
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      backdrop(ctx, W, H);
+      ctx.imageSmoothingEnabled = false;
+    }
+  }
+  ctx.globalAlpha = menu.slide.a * (glass ? cover.alpha : 1);
+  ctx.drawImage(layer.pic, dx, dy);
+  ctx.globalAlpha = menu.slide.a;
+  ctx.setTransform(m.a, 0, 0, m.a, m.e + dx, m.f + dy);
   if (LIVE[s]) LIVE[s](ctx, v, with_);
   for (const b of B) if (changes(b)) drawOne(ctx, b, false);
   const down = menu.pressed && B.find((b) => b.id === menu.pressed);
   if (down) drawOne(ctx, down, true);
+  ctx.globalAlpha = 1;
 }
 // The game's own button, for screens drawn elsewhere ("to be continued").
 export const drawNewButton = drawOne;

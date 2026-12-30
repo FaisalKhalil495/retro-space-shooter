@@ -593,6 +593,94 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// Smooth changes between screens in the new look (v0.67.0), stepped a frame
+// at a time: nothing cuts (no single frame does more than 45% of a change), a
+// button on the new screen works while it's still coming in, a level's clock
+// waits for the menu to go, and every change ends. Today's look has none.
+{
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 } });
+  const page = await context.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.addInitScript(() => {
+    localStorage.setItem('emberDrift.save.v1', JSON.stringify({ reached: 4, cleared: 3 }));
+    const raf = window.requestAnimationFrame.bind(window);
+    let q = [];
+    let now = 0;
+    window.requestAnimationFrame = (f) => (window.__hand ? q.push(f) : raf(() => (window.__hand ? q.push(f) : f(performance.now()))));
+    window.__tick = (n = 1) => {
+      for (let i = 0; i < n; i++) {
+        now = Math.max(now, performance.now()) + 16.7;
+        const g = q;
+        q = [];
+        g.forEach((f) => f(now));
+      }
+    };
+  });
+  const out = {};
+  for (const look of ['&look=4', '']) {
+    await page.goto(base + '?safe=0' + look);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { window.__hand = true; });
+    await page.waitForTimeout(100);
+    out[look ? 'fresh' : 'today'] = await page.evaluate(async () => {
+      const { change } = await import('/js/change.js' + new URL(document.querySelector('script[type=module]').src).search);
+      const E = window.__ember;
+      const m = E.menu;
+      const cv = document.getElementById('screen');
+      const small = document.createElement('canvas');
+      small.width = 96;
+      small.height = 44;
+      const c = small.getContext('2d', { willReadFrequently: true });
+      const see = () => { c.drawImage(cv, 0, 0, 96, 44); return c.getImageData(0, 0, 96, 44).data; };
+      const far = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return d / a.length; };
+      const bad = [];
+      let ran = 0;
+      const go = (name, act, most = 0.45) => {
+        __tick(60);
+        const views = [see()];
+        act();
+        for (let i = 0; i < 60; i++) { __tick(); if (change.on) ran++; views.push(see()); }
+        const whole = Math.max(...views.map((v) => far(views[0], v)));
+        const steps = views.slice(1).map((v, i) => far(views[i], v));
+        if (Math.max(...steps) > whole * most) bad.push(`${name} cuts (${Math.max(...steps).toFixed(1)} of ${whole.toFixed(1)} at frame ${steps.indexOf(Math.max(...steps))})`);
+        if (change.on) bad.push(`${name} never ends`);
+      };
+      const press = (id) => m.buttons().find((b) => b.id === id).act();
+      m.t = 1;
+      go('to the main menu', () => m.open('title'));
+      for (const s of ['levels', 'scores', 'options', 'help']) { go(s, () => press(s)); go('back from ' + s, () => press('back')); }
+      // (a second tap while the screen is still coming in)
+      press('levels');
+      __tick(3);
+      const b = m.buttons().find((x) => x.id === 'back');
+      m.down(b.x + b.w / 2, b.y + b.h / 2);
+      m.up(b.x + b.w / 2, b.y + b.h / 2);
+      if (m.screen !== 'title') bad.push('a quick tap is lost');
+      __tick(60);
+      press('play');
+      __tick(9);
+      if (E.game.time > 0.05) bad.push(`the level started behind the menu (${E.game.time.toFixed(2)} s)`);
+      __tick(60);
+      if (E.game.time < 0.5) bad.push('the level never started');
+      __tick(200);
+      go('pause', () => window.dispatchEvent(new Event('blur')));
+      go('options from pause', () => press('options'));
+      go('back to pause', () => press('back'));
+      go('resume', () => press('resume'), 0.6);
+      go('pause again', () => window.dispatchEvent(new Event('blur')));
+      go('quit', () => press('quit'));
+      go('into a level', () => press('play'));
+      return { bad, ran };
+    });
+    await page.evaluate(() => { window.__hand = false; });
+  }
+  const ok = !out.fresh.bad.length && out.fresh.ran > 100 && out.today.ran === 0 && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  smooth changes between screens in the new look ${ok ? '' : JSON.stringify(out)} ${errs.join(' ')}`);
+  if (!ok) failures++;
+  await context.close();
+}
+
 // The painted screens (v0.66.0): each look loads its own two paintings (one
 // that didn't load would quietly show the old badge instead), and the parked
 // ship's nose is clear of the main menu's buttons on phones.
