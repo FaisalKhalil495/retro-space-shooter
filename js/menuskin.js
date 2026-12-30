@@ -1,14 +1,14 @@
-import { PAL } from './config.js?v=0.65.0';
-import { drawText, textWidth } from './font.js?v=0.65.0';
-import { useDetail, crispOf } from './detail.js?v=0.65.0';
-import { newPicture } from './picture.js?v=0.65.0';
-import { softLight } from './fx.js?v=0.65.0';
-import { gearArt } from './gear.js?v=0.65.0';
-import { art } from './models.js?v=0.65.0';
-import { look, isNew } from './look.js?v=0.65.0';
-import { LEVELS } from './levels.js?v=0.65.0';
-import { titleLogoStacked, cover } from './titleart.js?v=0.65.0';
-import { save, bestScore } from './save.js?v=0.65.0';
+import { PAL } from './config.js?v=0.66.0';
+import { drawText, textWidth } from './font.js?v=0.66.0';
+import { useDetail, crispOf } from './detail.js?v=0.66.0';
+import { newPicture } from './picture.js?v=0.66.0';
+import { softLight } from './fx.js?v=0.66.0';
+import { gearArt } from './gear.js?v=0.66.0';
+import { art } from './models.js?v=0.66.0';
+import { look, isNew } from './look.js?v=0.66.0';
+import { LEVELS } from './levels.js?v=0.66.0';
+import { titleLogoStacked, cover } from './titleart.js?v=0.66.0';
+import { save, bestScore } from './save.js?v=0.66.0';
 
 // The menus in the new look (v0.65.0). menu.js still decides which buttons
 // there are and what they do; this file says where they go (`place`) and draws
@@ -32,7 +32,7 @@ let postersReady = false;
 function loadPosters() {
   if (posters) return;
   posters = new Image();
-  posters.src = 'img/worlds.jpg?v=0.65.0';
+  posters.src = 'img/worlds.jpg?v=0.66.0';
   posters.decode().then(() => (postersReady = true), () => {}); // (none: dark cards with their names)
 }
 if (isNew()) loadPosters();

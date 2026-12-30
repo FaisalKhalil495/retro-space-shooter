@@ -1,7 +1,9 @@
-import { PAL } from './config.js?v=0.65.0';
-import { detailCanvas, rgba } from './detail.js?v=0.65.0';
-import { renderShip } from './shipmodel.js?v=0.65.0';
-import { newPicture } from './picture.js?v=0.65.0';
+import { PAL } from './config.js?v=0.66.0';
+import { detailCanvas, rgba } from './detail.js?v=0.66.0';
+import { renderShip } from './shipmodel.js?v=0.66.0';
+import { buildCorsair, CORSAIR_MAT, CORSAIR_ENGINES } from './corsair.js?v=0.66.0';
+import { isNew } from './look.js?v=0.66.0';
+import { newPicture } from './picture.js?v=0.66.0';
 
 // The title: "EMBER DRIFT" in our own angular, forward-slanted lettering
 // (a metal face lit pale above a dark horizon line and amber below, a
@@ -129,7 +131,7 @@ function logoWord(S, word, place, { depth = 6, ex = 0.3, ey = 1, glint = 0.3 } =
 }
 
 // A tapering engine trail along a curve (4 control points).
-function trail(S, pts, width) {
+export function trail(S, pts, width) {
   const { W, H, buf } = S;
   const at = (t) => {
     const u = 1 - t;
@@ -176,9 +178,13 @@ export function paintSky(S, sun, seed = 3) {
   }
 }
 
+// The Corsair, for renderShip.
+export const corsairCraft = () => ({ tris: buildCorsair().tris, mats: CORSAIR_MAT, tails: CORSAIR_ENGINES });
+
 // The badge with the ship, onto surface S, scaled by k and moved by
 // (ox, oy) from its 416 x 288 design grid.
-export function paintBadge(S, k = 1, ox = 0, oy = 0) {
+// corsair: with the new look's ship (its two engines each leave a trail).
+export function paintBadge(S, k = 1, ox = 0, oy = 0, corsair = isNew()) {
   const { W, H, buf } = S;
   const P = (x, y) => [ox + x * k, oy + y * k];
   // The plate: an angular slab of dark metal, an amber border inset from
@@ -209,9 +215,8 @@ export function paintBadge(S, k = 1, ox = 0, oy = 0) {
   // from its engine, the letters, then the ship on top.
   const ship = new Uint32Array(W * H);
   const [cx, cy] = P(352, 112);
-  const pos = renderShip(ship, W, H, { yaw: -0.45, pitch: 0.5, roll: 0.75, scale: 5.4 * k, cx, cy, dist: 60 }, rgba);
-  const t = pos.tail;
-  trail(S, [[t.x, t.y], [t.x - 40 * k, t.y + 60 * k], P(200, 186), P(10, 186)], 12 * k);
+  const pos = renderShip(ship, W, H, { yaw: -0.45, pitch: 0.5, roll: 0.75, scale: 5.4 * k, cx, cy, dist: 60 }, rgba, corsair ? corsairCraft() : null);
+  pos.tails.forEach((t, i) => trail(S, [[t.x, t.y], [t.x - 40 * k, t.y + 60 * k], P(200, 186 + i * 9), P(10, 186 + i * 9)], (corsair ? 7 : 12) * k));
   const sc = 4.4 * k;
   const depth = Math.max(3, Math.round(6 * k));
   const word = (w, x0, y0, glint) => logoWord(S, w, (u, v) => {
@@ -262,7 +267,9 @@ export function menuBadge() {
 // whole phone screen, darkened a little where the lettering sits. Loaded
 // as the game opens; until one is ready its screen shows the squadron
 // badge instead.
-export const cover = { canvas: null, menu: null, alpha: 0 };
+// at: where the last one drawn sits on the screen (its top-left corner and
+// scale, in the screen's own pixels).
+export const cover = { canvas: null, menu: null, alpha: 0, at: { x: 0, y: 0, s: 1 } };
 // Loads a painting into a canvas, shaded towards the top-left corner
 // (w, h: how far across and down the shade reaches, as fractions).
 function loadPainting(src, w, h, dark, done) {
@@ -282,8 +289,9 @@ function loadPainting(src, w, h, dark, done) {
     done(c);
   }, () => {}); // (no painting: the badge stays)
 }
-loadPainting('img/title-cover.jpg?v=0.65.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
-loadPainting('img/menu-cover.jpg?v=0.65.0', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
+// (the new look's: the same painting with the Corsair in it, the owner's pick)
+loadPainting(isNew() ? 'img/title-cover2.jpg?v=0.66.0' : 'img/title-cover.jpg?v=0.66.0', 1, 0.36, 0.6, (c) => (cover.canvas = c));
+loadPainting(isNew() ? 'img/menu-cover2.jpg?v=0.66.0' : 'img/menu-cover.jpg?v=0.66.0', 0.55, 0.4, 0.45, (c) => (cover.menu = c));
 
 // Draws a painting over the whole screen (device pixels), cropped to fit
 // it, keeping your ship in view (on the cover it's on the right, in the
@@ -299,7 +307,10 @@ export function drawCover(ctx, w, h, dt, menu = false) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = true; // (a painting, not pixel art)
   ctx.globalAlpha = cover.alpha;
-  ctx.drawImage(c, (w - dw) * (menu ? 0.15 : 0.62), (h - dh) * 0.4, dw, dh);
+  // (the Corsair's cover sits a little higher: its lower wing reaches further down)
+  const corsair = isNew() && !menu;
+  cover.at = { x: (w - dw) * (menu ? 0.15 : corsair ? 0.8 : 0.62), y: (h - dh) * (corsair ? 0.68 : 0.4), s };
+  ctx.drawImage(c, cover.at.x, cover.at.y, dw, dh);
   ctx.restore();
   return true;
 }

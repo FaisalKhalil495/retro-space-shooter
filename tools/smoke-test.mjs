@@ -593,6 +593,44 @@ for (const phone of PHONES) {
   await context.close();
 }
 
+// The painted screens (v0.66.0): each look loads its own two paintings (one
+// that didn't load would quietly show the old badge instead), and the parked
+// ship's nose is clear of the main menu's buttons on phones.
+{
+  const errs = [];
+  const bad = [];
+  for (const [look, w, h, safe, title, menu] of [
+    ['', 915, 412, 0, 'title-cover.jpg', 'menu-cover.jpg'],
+    ['&look=4', 915, 412, 0, 'title-cover2.jpg', 'menu-cover2.jpg'],
+    ['&look=4', 874, 402, 62, 'title-cover2.jpg', 'menu-cover2.jpg'],
+  ]) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    const got = [];
+    page.on('response', (r) => { const m = /img\/((title|menu)-cover\w*\.jpg)/.exec(r.url()); if (m && r.ok()) got.push(m[1]); });
+    await page.goto(base + `?safe=${safe}${look}`);
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(async () => {
+      const { cover } = await import('/js/titleart.js' + new URL(document.querySelector('script[type=module]').src).search);
+      const m = window.__ember.menu;
+      const ready = [cover.canvas?.width, cover.menu?.width];
+      m.open('title');
+      await new Promise((ok) => setTimeout(ok, 300));
+      const L = window.__ember.layout;
+      const left = Math.min(...m.buttons().map((b) => L.game.x + b.x * L.scale)) * devicePixelRatio;
+      return { ready, gap: left - (cover.at.x + 892 * cover.at.s) };
+    });
+    if (got.sort().join() !== [menu, title].sort().join()) bad.push(`${look || 'today'} loaded ${got}`);
+    if (r.ready.join() !== '1672,1672') bad.push(`${look || 'today'} not ready ${r.ready}`);
+    if (look && r.gap < 20) bad.push(`${w} ship under the buttons ${r.gap.toFixed()}`);
+    await context.close();
+  }
+  const ok = !bad.length && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  paintings: each look loads its own, the parked ship clear of the buttons ${bad.join('; ')} ${errs.join(' ')}`);
+  if (!ok) failures++;
+}
+
 // The menus in the new look (v0.65.0), on an Android phone, an iPhone and a
 // tablet, with real taps: every button is on the screen, clear of the others
 // and at least as easy to hit as in today's look; every one does its job; each

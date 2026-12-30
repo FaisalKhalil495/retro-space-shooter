@@ -1,4 +1,4 @@
-import { PAL } from './config.js?v=0.65.0';
+import { PAL } from './config.js?v=0.66.0';
 
 // Your ship as a small 3D model, built from its in-game shape (a long
 // pointed nose with the amber stripe, a glass canopy, swept wings with
@@ -171,8 +171,11 @@ function rotate(p, yaw, pitch, roll) {
 // Draw the ship into a pixel buffer W x H (an ImageData's Uint32 view).
 // view: { yaw, pitch, roll, scale, cx, cy, dist }. Returns the screen
 // position of the engine (for the flame).
-export function renderShip(buf, W, H, view, rgba) {
-  const tris = buildShip();
+// craft: another ship to draw instead ({ tris, mats, tails, nose }: the new
+// look's Corsair).
+export function renderShip(buf, W, H, view, rgba, craft = null) {
+  const tris = craft ? craft.tris : buildShip();
+  const mats = craft ? craft.mats : MAT;
   const zbuf = new Float32Array(W * H).fill(Infinity);
   const part = new Int32Array(W * H).fill(-1);
   const matOf = new Array(W * H);
@@ -191,7 +194,7 @@ export function renderShip(buf, W, H, view, rgba) {
     const C = toScreen(c);
     let n = norm(cross(sub(B.r, A.r), sub(C.r, A.r)));
     if (dot(n, [0, 0, 1]) < 0) n = [-n[0], -n[1], -n[2]]; // face the camera
-    const lit = mat === 'glow' ? 2 : Math.max(0, dot(n, light));
+    const lit = mat === 'glow' || mat === 'energy' ? 2 : Math.max(0, dot(n, light));
     const id = partIds[pname] ?? (partIds[pname] = Object.keys(partIds).length);
     const minX = Math.max(0, Math.floor(Math.min(A.x, B.x, C.x)));
     const maxX = Math.min(W - 1, Math.ceil(Math.max(A.x, B.x, C.x)));
@@ -240,8 +243,9 @@ export function renderShip(buf, W, H, view, rgba) {
       // shades, so curved surfaces shade smoothly in pixel art.
       const d = BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47;
       const level = Math.max(0, Math.min(4, Math.floor(0.5 + litOf[i] * 3.7 + d * 0.3)));
-      buf[i] = rgba(MAT[matOf[i]][level]);
+      buf[i] = rgba(mats[matOf[i]][level]);
     }
   }
-  return { tail: toScreen([-10.6, 0.1, 0]), nose: toScreen([10.6, -0.3, 0]) };
+  const tails = (craft ? craft.tails : [[-10.6, 0.1, 0]]).map(toScreen);
+  return { tail: tails[0], tails, nose: toScreen([10.6, -0.3, 0]) };
 }
