@@ -34,7 +34,10 @@ best"); **the owner makes the characters with an AI painter** (prompts `art/stor
 two sets of heroes, tried in the real screens, I picked **Gemini's** (`art/story/heroes-gemini.jpg`)
 over ChatGPT's: they look at you and stay clear when small; the rest are made in the same Gemini
 chat. The six villains the same way (`villains-gemini.jpg`; they face right, so the game mirrors
-them). Then each person alone with six faces (calm, happy, angry, shocked, sad, determined). (When building the radio: its strip and the "SPREAD SHOT" messages want the same place.) Steps: the characters' faces and a sample
+them). Then each person alone with six faces (calm, happy, angry, shocked, sad, determined).
+**Our five are done** (`art/story/faces/*.jpg`; cut out by `tools/look/cut-faces.py`; ten beats of
+mission 1 with them in the real game: `tools/look/story-sheet.mjs`); the villains' six faces come with
+their levels. (When building the radio: its strip and the "SPREAD SHOT" messages want the same place.) Steps: the characters' faces and a sample
 conversation (a picture first) -> conversations built into levels 1-4 -> level 5.
 
 ## Out of scope (agreed)
