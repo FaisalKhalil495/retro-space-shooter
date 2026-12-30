@@ -1123,3 +1123,12 @@ and a recommendation. One design at a time leads to rounds of rejections.
   too: repainting the whole screen for every letter typed would have stuttered.
 - **Draw the empty and the full states.** No scores yet, an eight-letter name of Ms, a
   phone that can't vibrate: the ordinary picture showed none of what was wrong there.
+
+## v0.66.0: the Corsair in the paintings
+
+- **Edit a picture you already like, don't ask for a new one.** Today's painting plus a
+  reference of the ship from four angles, and a prompt saying what must stay as it is,
+  kept both scenes intact. ChatGPT held to the ship better
+  than Gemini, and staying in the same chat kept it the same ship in both pictures.
+- **Judge a painting on the real screen.** The opening one lost a wing on phones and had
+  its words on the engine trail until it was moved; neither showed in the picture itself.
