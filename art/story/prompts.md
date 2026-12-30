@@ -61,3 +61,71 @@ Bottom row, left to right:
 6. Determined: eyes narrowed, jaw set, looking straight at us.
 
 Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+**Result:** `faces/drift.jpg`, right first time: the same man six times, lined up to the pixel
+(`tools/look/six-faces.py <picture> <out.png>` checks it and shows them at game size). The
+others are asked for "just like the picture of Jonah's six faces".
+
+### Dagny (Magpie; cooler and tougher than in the line-up)
+
+Perfect. Now the same thing for Dagny, the second of the five heroes, exactly as you painted her: the same face, braids, shaved side, white feather, earring, black flight jacket. Make it just like the picture of Jonah's six faces: the same painted style, light and size, two rows of three, the same pose every time with only her expression changing, plain dark navy background, whole head inside the picture. She is a tough, cocky ace pilot, never sweet.
+
+Top row, left to right:
+1. Calm: cool and unimpressed, one eyebrow raised, mouth closed.
+2. Happy: a cocky one-sided smirk that shows her gold tooth.
+3. Angry: brows down, teeth showing, shouting at someone she blames.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, mouth open.
+5. Sad: looking down and away, holding back tears.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+### Captain Stroud
+
+Now the same thing for Captain Stroud, the third hero, exactly as you painted her: the same face, short silver hair, burn scar on her neck, navy uniform with amber bars. Just like the picture of Jonah's six faces: the same painted style, light and size, two rows of three, the same pose every time with only her expression changing, plain dark navy background, whole head inside the picture. She is strict and never loses control, but every mood must still be easy to see.
+
+Top row, left to right:
+1. Calm: stern, mouth closed.
+2. Happy: a small, proud, warm smile.
+3. Angry: a cold hard glare, brows down, speaking sharply through her teeth.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, lips parted.
+5. Sad: guilty, eyes looking down.
+6. Determined: chin up, eyes narrowed, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+### Pell
+
+Now the same thing for Pell, the old mechanic, the fourth hero, exactly as you painted him: the same face, grey beard, brass goggles on his forehead, orange earplugs, stained overalls. Just like the picture of Jonah's six faces: the same painted style, light and size, two rows of three, the same pose every time with only his expression changing, plain dark navy background, whole head inside the picture.
+
+Top row, left to right:
+1. Calm: grumpy, one eyebrow raised, mouth closed.
+2. Happy: a big hearty laugh, eyes creased.
+3. Angry: brows down, mouth wide open, shouting.
+
+Bottom row, left to right:
+4. Shocked: eyes wide, eyebrows high, mouth open.
+5. Sad: tired heavy eyes looking down.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
+
+### Minnow
+
+Now the same thing for Minnow, the radio operator, the fifth hero, exactly as you painted her: the same face, curly hair puffs, orange headphones with the microphone, freckles, green hoodie. Just like the picture of Jonah's six faces: the same painted style, light and size, two rows of three, the same pose every time with only her expression changing, plain dark navy background, both hair puffs fully inside the picture.
+
+Top row, left to right:
+1. Calm: listening carefully, curious, mouth closed.
+2. Happy: a huge excited grin.
+3. Angry: brows down, cross, mouth open, telling someone off.
+
+Bottom row, left to right:
+4. Shocked: eyes very wide, mouth open.
+5. Sad: eyes looking down, lip pressed, close to crying.
+6. Determined: eyes narrowed, jaw set, looking straight at us.
+
+Make the expressions strong and clear, so they can be told apart even when the picture is tiny. No text, no letters, no numbers, no logos.
